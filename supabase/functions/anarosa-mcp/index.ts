@@ -99,7 +99,7 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
   const res = await fetch(url, {
     method: body === undefined ? 'GET' : 'POST',
     headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(endpoint==='mercadolivre-oauth-callback'&&['batch_prepare','batch_apply'].includes(String(body?.action))?110000:24000),
+    signal: AbortSignal.timeout(endpoint==='mercadolivre-oauth-callback'&&['batch_prepare','batch_apply','stock_sync_prepare','stock_sync_apply'].includes(String(body?.action))?110000:24000),
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -626,6 +626,18 @@ const actions: Record<string,Tool> = {
     schema:properties({}),readOnly:true,openWorld:true,
     action:(_a,t)=>requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'batch_scan'}),
   },
+  mercadolivre_preparar_sincronizacao_estoque: {
+    description:'Consulta o saldo atual no Bling por SKU vinculado ao anúncio existente e compara com Mercado Livre. Não lança estoque nem edita anúncio. Apenas origem única local, sem Full e sem multi-origem. Exiba saldo anterior, novo saldo e solicite aprovação explícita. Estoque zero pode pausar o anúncio.',
+    schema:properties({id:S.str('ID MLB do anúncio existente',30)},['id']),
+    readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'stock_sync_prepare',id:requiredText(a,'id',30)}),
+  },
+  mercadolivre_aplicar_sincronizacao_estoque: {
+    description:'Sincroniza o saldo absoluto confirmado pelo Bling para o anúncio existente, exclusivamente após aprovação expressa da prévia exata. Nunca cria entrada de estoque. Não altera fotos, preço ou modalidade. Verifica o resultado oficial; não repetir resposta incerta.',
+    schema:properties({id:S.str('ID MLB da prévia',30),approvalToken:S.str('Prova exata da prévia aprovada',90),confirmar:S.bool('Administrador aprovou anúncio e saldo da prévia')},['id','approvalToken','confirmar']),
+    openWorld:true,
+    action:(a,t)=>{yes(a);return requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'stock_sync_apply',id:requiredText(a,'id',30),approvalToken:requiredText(a,'approvalToken',90),confirmar:true});},
+  },
   mercadolivre_preparar_lote: {
     description:'Valida em lote rascunhos existentes sem publicar; devolve condições comerciais, estoque, cotação e prova de aprovação por SKU. Informe até 30 IDs únicos; continue os IDs restantes retornados até concluir a prévia. Exiba a lista completa das condições e solicite uma única aprovação explícita do lote.',
     schema:properties({items:{type:'array',minItems:1,maxItems:30,items:properties({listingId:S.str('UUID do rascunho',36)},['listingId'])}},['items']),
@@ -738,7 +750,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.7.0'},
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.8.0'},
     instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
   });
   if(data.method==='ping')return ok(data.id,{});
