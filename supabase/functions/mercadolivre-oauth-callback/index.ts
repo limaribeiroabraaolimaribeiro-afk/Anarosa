@@ -2550,18 +2550,38 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     }
   }
   // Reconciliar os anúncios do vendedor ANTES do POST, sem assumir que rascunho é exclusivo.
-  const search=await readMeli('/users/'+row.seller_id+'/items/search?limit=100&offset=0',access);
-  if(!search.ok||!Array.isArray(search.data?.results)||Number(search.data?.paging?.total)>100)
-    return json(req,{ok:false,message:'Não foi possível verificar a lista completa de anúncios para evitar duplicidade.'},502);
-  for(const existingId of search.data.results){
-    const r=await readMeli('/items/'+encodeURIComponent(existingId),access);
-    if(!r.ok)return json(req,{ok:false,message:'Falha na verificação de duplicidade.'},502);
-    const item=r.data;
-    const sku=String((item.attributes||[]).find((x:any)=>x.id==='SELLER_SKU')?.value_name||item.seller_custom_field||'');
-    const similar=String(item.family_name||item.title||'').toLowerCase();
-    if(sku===variant.sku&&item.category_id===a.category_external_id||
-      (a.bling_product_id==='16725286274'&&similar.includes('duzizo')&&similar.includes('body')))
-      return json(req,{ok:false,message:'Anúncio existente detectado. Nenhuma duplicação será feita.',externalListingId:item.id},409);
+  const existingIds:string[]=[];
+  let total=-1;
+  // Offset search is bounded at 1000; fail closed above that until scan support is added.
+  for(let offset=0;total<0||offset<total;){
+    const search=await readMeli('/users/'+row.seller_id+'/items/search?limit=50&offset='+offset,access);
+    const page=search.data?.results;
+    const n=Number(search.data?.paging?.total);
+    if(!search.ok||!Array.isArray(page)||!Number.isInteger(n)||n<0||n>1000||
+      (total>=0&&n!==total)||(!page.length&&offset<n)||page.some((id:any)=>!/^MLB\d{8,16}$/.test(String(id))))
+      return json(req,{ok:false,message:'Não foi possível verificar a lista completa de anúncios para evitar duplicidade.'},502);
+    total=n;
+    existingIds.push(...page);
+    if(!page.length)break;
+    offset+=page.length;
+  }
+  if(existingIds.length!==total||new Set(existingIds).size!==total)
+    return json(req,{ok:false,message:'Lista remota mudou durante a verificação. Revalide.'},409);
+  // Mercado Livre migrou a consulta múltipla para /items/bulk em outubro de 2026.
+  for(let i=0;i<existingIds.length;i+=20){
+    const ids=existingIds.slice(i,i+20);
+    const r=await readMeli('/items/bulk?'+new URLSearchParams({ids:ids.join(',')}),access);
+    if(!r.ok||!Array.isArray(r.data)||r.data.length!==ids.length||
+      ids.some(id=>!r.data.some((v:any)=>Number(v.status_code)===200&&v.body?.id===id&&Number(v.body?.seller_id)===Number(row.seller_id))))
+      return json(req,{ok:false,message:'Falha na verificação completa de duplicidade.'},502);
+    for(const entry of r.data){
+      const item=entry.body;
+      const skuOf=(x:any)=>String((x.attributes||[]).find((v:any)=>v.id==='SELLER_SKU')?.value_name||x.seller_custom_field||'');
+      const skus=[skuOf(item),...(Array.isArray(item.variations)?item.variations.map(skuOf):[])];
+      const similar=String(item.family_name||item.title||'').toLowerCase();
+      if(skus.includes(variant.sku)||(a.bling_product_id==='16725286274'&&similar.includes('duzizo')&&similar.includes('body')))
+        return json(req,{ok:false,message:'Anúncio existente detectado. Nenhuma duplicação será feita.',externalListingId:item.id},409);
+    }
   }
   const familyName=a.bling_product_id==='16725286274'
     ?'Conjunto Bebê Duzizo Body Shorts Faixa Canelado'
