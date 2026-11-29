@@ -203,7 +203,12 @@ test('marketplace videos are selected from product media, not published by draft
  assert.match(backend,/ownedVideos\.includes\(videoUrl\)/);
  assert.match(backend,/video_status: videoUrl \? 'selected' : 'not_selected'/);
  assert.match(backend,/if \(action === 'publish'\)/);
- assert.match(backend,/status: 'blocked'/);
+ // The external publisher now owns the atomic claim; draft save must not publish.
+ const publisher=fs.readFileSync(path.join(__dirname,'..','supabase/functions/mercadolivre-oauth-callback/index.ts'),'utf8');
+ assert.match(backend,/action:body\.dryRun===true\?'validate_listing':'publish_listing'/);
+ assert.match(publisher,/\.update\(\{status:'blocked',last_error:/);
+ assert.match(publisher,/\.eq\('id',a\.id\)\.eq\('status',a\.status\)/);
+ assert.match(publisher,/\.is\('external_listing_id',null\)/);
  assert.match(productRepo,/videos: Array\.isArray\(p\.metadata\?\.videos\)/);
 });
 
