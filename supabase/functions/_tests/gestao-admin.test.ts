@@ -207,15 +207,22 @@ function fakeAdminProductsDb(products: Row[], inventoryByBlingId: Record<string,
         return { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }), in: () => Promise.resolve({ data: [], error: null }) }) };
       }
       if (table === 'store_products') {
-        return {
-          select: () => ({
-            is: () => ({
-              order: () => ({
-                range: () => Promise.resolve({ data: products, error: null, count: products.length }),
-              }),
-            }),
+        const filters: string[] = [];
+        const builder = {
+          is: (column: string, value: unknown) => {
+            assert.equal(value, null);
+            filters.push(column);
+            return builder;
+          },
+          order: () => ({
+            range: () => {
+              assert.ok(filters.includes('parent_bling_id'));
+              assert.ok(filters.includes('deleted_from_bling_at'));
+              return Promise.resolve({ data: products, error: null, count: products.length });
+            },
           }),
         };
+        return { select: () => builder };
       }
       if (table === 'store_product_variants') {
         return { select: () => ({ in: () => Promise.resolve({ data: [], error: null }) }) };
