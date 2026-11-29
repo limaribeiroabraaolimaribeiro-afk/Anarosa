@@ -2365,7 +2365,7 @@ async function verifyBatchProof(token:unknown,snapshot:string){
 async function syncExistingStock(req:Request,adminId:string,body:any){
   const preview=body.action==='stock_sync_prepare';
   const id=String(body.id||'');
-  if(!/^MLB\\d{6,20}$/.test(id)||(!preview&&(body.confirmar!==true||typeof body.approvalToken!=='string')))
+  if(!/^MLB\d{6,20}$/.test(id)||(!preview&&(body.confirmar!==true||typeof body.approvalToken!=='string')))
     return json(req,{ok:false,message:'ID MLB e aprovação da prévia obrigatórios.'},400);
   const {data:allowed,error:rateError}=await db.rpc('rl_check_and_increment',{p_bucket:'meli-stock-sync:'+adminId,p_limit:12,p_window_seconds:60});
   if(rateError||allowed!==true)return json(req,{ok:false,message:'Limite temporário de sincronização.'},429);
@@ -2421,7 +2421,7 @@ async function syncExistingStock(req:Request,adminId:string,body:any){
     !Number.isSafeInteger(item.available_quantity)||item.available_quantity<0)return fail('Anúncio, vendedor, SKU ou logística local não confirmados.');
   const up=String(item.user_product_id||'');
   if(up){
-    if(!/^MLBU\\d+$/.test(up))return fail('User Product inválido.');
+    if(!/^MLBU\d+$/.test(up))return fail('User Product inválido.');
     const inventory=await readMeli('/user-products/'+up+'/stock',access);
     const loc=inventory.data?.locations;
     if(!inventory.ok||inventory.data?.id!==up||String(inventory.data?.user_id)!==String(row.seller_id)||
