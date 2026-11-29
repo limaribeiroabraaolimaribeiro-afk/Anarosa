@@ -1,5 +1,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createContext } from '../_shared/context.ts';
+import { syncStockForProducts } from '../_shared/sync-service.ts';
 
 const APP = Deno.env.get('SUPABASE_URL') || '';
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -2341,6 +2343,70 @@ async function verifyListingFamily(item:any,access:string){
     return {userProductId,familyId,verified:!!family.ok&&members.includes(userProductId),members};
   }catch{return {userProductId,familyId:null,verified:false,members:[] as string[]};}
 }
+// Proof binds the exact validated commercial payload to this seller and administrator.
+const batchUuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+async function batchKey(){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(SERVICE),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+}
+async function batchProof(snapshot:string,expires:number){
+  return expires+'.'+hex(new Uint8Array(await crypto.subtle.sign('HMAC',await batchKey(),new TextEncoder().encode(expires+'\n'+snapshot))));
+}
+async function verifyBatchProof(token:unknown,snapshot:string){
+  if(typeof token!=='string'||!/^\d{13}\.[a-f0-9]{64}$/.test(token))return false;
+  const [until,sig]=token.split('.');
+  const expires=Number(until);
+  if(expires<Date.now()||expires>Date.now()+60*60*1000)return false;
+  const bytes=new Uint8Array(sig.match(/../g)!.map(v=>parseInt(v,16)));
+  return crypto.subtle.verify('HMAC',await batchKey(),bytes,new TextEncoder().encode(until+'\n'+snapshot));
+}
+async function publishBatch(req:Request,adminId:string,body:any){
+  const preview=body.action==='batch_prepare';
+  if(!preview&&body.confirmar!==true)return json(req,{ok:false,message:'Aprovação explícita do lote validado obrigatória.'},403);
+  const items=body.items;
+  if(!Array.isArray(items)||items.length<1||items.length>30||items.some((v:any)=>!batchUuid(v?.listingId)||(!preview&&typeof v.approvalToken!=='string'))||new Set(items.map((v:any)=>v.listingId)).size!==items.length)
+    return json(req,{ok:false,message:'Informe até 30 IDs únicos de rascunhos e, para publicar, as provas exatas da prévia.'},400);
+  const results:any[]=[];
+  const started=Date.now();
+  // Keep calls bounded. The MCP orchestrates remaining items using the same approval.
+  for(const item of items){
+    if(results.length>=3||(results.length>0&&Date.now()-started>12000))break;
+    let r:Response;
+    try{
+      r=await publishAnarosaListing(req,adminId,{listingId:item.listingId,
+        action:preview?'validate_listing':'publish_listing',confirmar:!preview,
+        ...(preview?{}:{batchApprovalToken:item.approvalToken})});
+    }catch{
+      results.push({listingId:item.listingId,ok:false,uncertain:!preview,message:'Resposta interrompida; consulte a situação antes de repetir.'});break;
+    }
+    const v=await r.json().catch(()=>({ok:false,uncertain:!preview,message:'Resposta inválida; não repetir automaticamente.'}));
+    results.push({listingId:item.listingId,httpStatus:r.status,...v});
+    if(v.uncertain||v.verificationPending||(!v.ok&&v.externalListingId&&r.status!==409)||r.status===429)break;
+  }
+  return json(req,{ok:true,preview,results,remaining:items.slice(results.length).map((v:any)=>v.listingId),
+    message:preview?'Revise todas as prévias validadas e suas condições antes de aprovar o lote.':'Consulte o resultado de cada SKU. Continue somente os IDs ainda não tentados; nunca repita resultado incerto.'});
+}
+async function scanPublicationBatch(req:Request){
+  const [products,listings,variants]=await Promise.all([
+    db.from('store_products').select('id,bling_id,parent_bling_id,sku,name,price,active',{count:'exact'}).eq('active',true).limit(1000),
+    db.from('store_marketplace_listings').select('id,bling_product_id,title,price,status,external_listing_id,variation_mapping,attributes,last_error',{count:'exact'}).eq('marketplace','mercado_livre').limit(1000),
+    db.from('store_product_variants').select('product_id,bling_id,sku,size,color,active',{count:'exact'}).eq('active',true).limit(1000)
+  ]);
+  if([products,listings,variants].some(r=>r.error||r.count!==r.data?.length))return json(req,{ok:false,message:'Catálogo incompleto; não é seguro afirmar que todos os produtos foram consultados.'},409);
+  const children=new Set((variants.data||[]).map(v=>String(v.bling_id)));
+  const roots=(products.data||[]).filter(p=>!p.parent_bling_id&&!children.has(String(p.bling_id)));
+  const rows=listings.data||[];
+  const items=roots.flatMap(p=>{
+    const vv=(variants.data||[]).filter(v=>v.product_id===p.id);
+    return (vv.length?vv:[{bling_id:p.bling_id,sku:p.sku,size:null,color:null}]).map(v=>{
+      const linked=rows.filter(a=>String(a.bling_product_id)===String(p.bling_id)&&
+        (a.attributes?.SELLER_SKU===v.sku||(Array.isArray(a.variation_mapping)&&a.variation_mapping.some((x:any)=>x.enabled===true&&String(x.blingId)===String(v.bling_id)))||(!vv.length)));
+      return {blingId:p.bling_id,sku:v.sku,variantBlingId:v.bling_id,title:p.name,price:p.price,size:v.size,color:v.color,
+        status:linked.some(a=>a.external_listing_id)?'linked':linked.some(a=>a.status==='blocked')?'reconcile':linked.some(a=>['ready','draft'].includes(a.status))?'draft':'needs_draft',
+        listings:linked.map(a=>({listingId:a.id,status:a.status,externalListingId:a.external_listing_id,lastError:a.last_error}))};
+    });
+  });
+  return json(req,{ok:true,items,notice:'Vínculos locais não comprovam situação remota. Anúncios legados sem vínculo e duplicidades são verificados pelo validador antes de publicar.'});
+}
 async function publishAnarosaListing(req:Request,adminId:string,body:any){
   const id=String(body?.listingId||'').trim();
   const preview=body?.action==='validate_listing';
@@ -2357,22 +2423,38 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
   if(!/^MLB\d+$/.test(String(a.category_external_id||''))||a.shipping_mode!=='me2'||!Array.isArray(a.images)||!a.images.length)
     return json(req,{ok:false,message:'Categoria, modalidade Mercado Envios 2 ou fotos ausentes.'},422);
   const variations=(Array.isArray(a.variation_mapping)?a.variation_mapping:[]).filter((v:any)=>v.enabled===true);
-  if(variations.length!==1)return json(req,{ok:false,message:'User Products exige exatamente uma variação ativa por item.'},422);
-  const {data:p}=await db.from('store_products').select('id,bling_id,name,brand,price,condition,active,images,metadata')
+  if(variations.length>1)return json(req,{ok:false,message:'User Products exige um SKU por item.'},422);
+  const {data:p}=await db.from('store_products').select('id,bling_id,sku,parent_bling_id,name,brand,price,condition,active,images,metadata')
     .eq('bling_id',a.bling_product_id).maybeSingle();
   if(!p||p.active!==true||Math.abs(Number(p.price)-Number(a.price))>0.001)
     return json(req,{ok:false,message:'Cadastro Bling inativo ou preço divergente.'},409);
-  const v=variations[0];
-  const {data:variant}=await db.from('store_product_variants').select('id,bling_id,sku,color,size,active,price')
-    .eq('product_id',p.id).eq('bling_id',String(v.blingId)).maybeSingle();
-  if(!variant||variant.active!==true||variant.sku!==v.sku||
-    (variant.price!=null&&Math.abs(Number(variant.price)-Number(a.price))>0.001))
-    return json(req,{ok:false,message:'Variação inativa ou divergente do Bling.'},409);
+  let variant:any;
+  if(variations.length===1){
+    const v=variations[0];
+    const result=await db.from('store_product_variants').select('id,bling_id,sku,color,size,active,price')
+      .eq('product_id',p.id).eq('bling_id',String(v.blingId)).maybeSingle();
+    variant=result.data;
+    if(result.error||!variant||variant.active!==true||variant.sku!==v.sku||
+      (variant.price!=null&&Math.abs(Number(variant.price)-Number(a.price))>0.001))
+      return json(req,{ok:false,message:'Variação inativa ou divergente do Bling.'},409);
+  }else{
+    const children=await db.from('store_product_variants').select('id',{count:'exact',head:true}).eq('product_id',p.id);
+    if(children.error||children.count!==0||p.parent_bling_id||!p.sku||String(a.attributes?.SELLER_SKU||'')!==p.sku)
+      return json(req,{ok:false,message:'Selecione uma variação real ou confirme o SKU do produto simples.'},422);
+    // Represent a simple product only in the outbound payload, never create a fake variant.
+    variant={bling_id:p.bling_id,sku:p.sku,color:'',size:'',active:true,price:p.price};
+  }
+  const refreshStarted=Date.now();
+  try{
+    const ctx=createContext();
+    const count=await syncStockForProducts({client:ctx.client(),repo:ctx.repo,logger:ctx.logger,tokenStore:ctx.tokenStore},[String(variant.bling_id)]);
+    if(count<1)throw Error('missing_stock');
+  }catch{return json(req,{ok:false,message:'Não foi possível consultar o saldo atual no Bling. Nenhum anúncio enviado.'},502);}
   const {data:stock}=await db.from('store_inventory').select('available_stock,synced_at')
     .eq('bling_product_id',variant.bling_id).eq('deposit_id','__total__').maybeSingle();
   const qty=Number(stock?.available_stock);
-  if(!Number.isInteger(qty)||qty<1||!stock?.synced_at||Date.now()-Date.parse(stock.synced_at)>7*86400000)
-    return json(req,{ok:false,message:'Estoque não confirmado ou sincronização do Bling antiga.'},409);
+  if(!Number.isInteger(qty)||qty<1||!stock?.synced_at||!Number.isFinite(Date.parse(stock.synced_at))||Date.parse(stock.synced_at)<refreshStarted-5000)
+    return json(req,{ok:false,message:'Estoque positivo não confirmado pelo Bling nesta consulta.'},409);
   const known=new Set((Array.isArray(p.images)?p.images:[]).map((x:any)=>typeof x==='string'?x:x?.url));
   // Permanent Bling image cache is valid only for the same product and source image.
   // Do not accept arbitrary URLs or a cached image from another product.
@@ -2468,18 +2550,38 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     }
   }
   // Reconciliar os anúncios do vendedor ANTES do POST, sem assumir que rascunho é exclusivo.
-  const search=await readMeli('/users/'+row.seller_id+'/items/search?limit=100&offset=0',access);
-  if(!search.ok||!Array.isArray(search.data?.results)||Number(search.data?.paging?.total)>100)
-    return json(req,{ok:false,message:'Não foi possível verificar a lista completa de anúncios para evitar duplicidade.'},502);
-  for(const existingId of search.data.results){
-    const r=await readMeli('/items/'+encodeURIComponent(existingId),access);
-    if(!r.ok)return json(req,{ok:false,message:'Falha na verificação de duplicidade.'},502);
-    const item=r.data;
-    const sku=String((item.attributes||[]).find((x:any)=>x.id==='SELLER_SKU')?.value_name||item.seller_custom_field||'');
-    const similar=String(item.family_name||item.title||'').toLowerCase();
-    if(sku===variant.sku&&item.category_id===a.category_external_id||
-      (a.bling_product_id==='16725286274'&&similar.includes('duzizo')&&similar.includes('body')))
-      return json(req,{ok:false,message:'Anúncio existente detectado. Nenhuma duplicação será feita.',externalListingId:item.id},409);
+  const existingIds:string[]=[];
+  let total=-1;
+  // Offset search is bounded at 1000; fail closed above that until scan support is added.
+  for(let offset=0;total<0||offset<total;){
+    const search=await readMeli('/users/'+row.seller_id+'/items/search?limit=50&offset='+offset,access);
+    const page=search.data?.results;
+    const n=Number(search.data?.paging?.total);
+    if(!search.ok||!Array.isArray(page)||!Number.isInteger(n)||n<0||n>1000||
+      (total>=0&&n!==total)||(!page.length&&offset<n)||page.some((id:any)=>!/^MLB\d{8,16}$/.test(String(id))))
+      return json(req,{ok:false,message:'Não foi possível verificar a lista completa de anúncios para evitar duplicidade.'},502);
+    total=n;
+    existingIds.push(...page);
+    if(!page.length)break;
+    offset+=page.length;
+  }
+  if(existingIds.length!==total||new Set(existingIds).size!==total)
+    return json(req,{ok:false,message:'Lista remota mudou durante a verificação. Revalide.'},409);
+  // Mercado Livre migrou a consulta múltipla para /items/bulk em outubro de 2026.
+  for(let i=0;i<existingIds.length;i+=20){
+    const ids=existingIds.slice(i,i+20);
+    const r=await readMeli('/items/bulk?'+new URLSearchParams({ids:ids.join(',')}),access);
+    if(!r.ok||!Array.isArray(r.data)||r.data.length!==ids.length||
+      ids.some(id=>!r.data.some((v:any)=>Number(v.status_code)===200&&v.body?.id===id&&Number(v.body?.seller_id)===Number(row.seller_id))))
+      return json(req,{ok:false,message:'Falha na verificação completa de duplicidade.'},502);
+    for(const entry of r.data){
+      const item=entry.body;
+      const skuOf=(x:any)=>String((x.attributes||[]).find((v:any)=>v.id==='SELLER_SKU')?.value_name||x.seller_custom_field||'');
+      const skus=[skuOf(item),...(Array.isArray(item.variations)?item.variations.map(skuOf):[])];
+      const similar=String(item.family_name||item.title||'').toLowerCase();
+      if(skus.includes(variant.sku)||(a.bling_product_id==='16725286274'&&similar.includes('duzizo')&&similar.includes('body')))
+        return json(req,{ok:false,message:'Anúncio existente detectado. Nenhuma duplicação será feita.',externalListingId:item.id},409);
+    }
   }
   const familyName=a.bling_product_id==='16725286274'
     ?'Conjunto Bebê Duzizo Body Shorts Faixa Canelado'
@@ -2570,7 +2672,14 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     Array.isArray(validation.causes)&&validation.causes.length>0&&validation.causes.every(safeWarning);
   if(!validation.ok&&!warningOnly)return json(req,{ok:false,published:false,stage:'official_validation',message:'Mercado Livre rejeitou a validação prévia.',validation,shippingDiagnostic},422);
   if(warningOnly)validation={...validation,ok:true,warningOnly:true,shippingVerified:true};
-  if(preview)return json(req,{ok:true,published:false,validated:true,listingId:id,sku:variant.sku,quantity:qty,payload,validation,feeQuote,shippingVerified:eligibleMe2,message:'Validação concluída; nenhum anúncio foi publicado.'});
+  const snapshot=JSON.stringify({adminId,sellerId:String(row.seller_id),id,updatedAt:a.updated_at,payload,feeQuote,description:a.description||''});
+  if(preview){
+    const expires=Date.now()+60*60*1000;
+    return json(req,{ok:true,published:false,validated:true,listingId:id,sku:variant.sku,quantity:qty,payload,validation,feeQuote,shippingVerified:eligibleMe2,
+      approvalToken:await batchProof(snapshot,expires),approvalExpiresAt:new Date(expires).toISOString(),message:'Validação concluída; nenhum anúncio foi publicado.'});
+  }
+  if(body.batchApprovalToken!==undefined&&!(await verifyBatchProof(body.batchApprovalToken,snapshot)))
+    return json(req,{ok:false,published:false,message:'Prévia vencida ou condições do anúncio mudaram. Revalide e solicite nova aprovação.'},409);
   // Consume the creation quota only after all local and official validation succeeds.
   const {data:creationAllowed,error:creationLimitError}=await db.rpc('rl_check_and_increment',{
     p_bucket:'meli-create:'+adminId,p_limit:30,p_window_seconds:3600
@@ -2579,7 +2688,7 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     message:'Limite de segurança para publicações atingido.',retryAfterSeconds:Math.max(1,3600-Math.floor(Date.now()/1000)%3600)},429);
   const {data:claimed,error:ce}=await db.from('store_marketplace_listings')
     .update({status:'blocked',last_error:'Publicação iniciada; não repetir sem reconciliação.'})
-    .eq('id',a.id).eq('status',a.status).is('external_listing_id',null).select('id').maybeSingle();
+    .eq('id',a.id).eq('status',a.status).eq('updated_at',a.updated_at).is('external_listing_id',null).select('id').maybeSingle();
   if(ce||!claimed)return json(req,{ok:false,message:'Publicação concorrente detectada.'},409);
   let creation:any;
   try{
@@ -2793,6 +2902,8 @@ Deno.serve(async(req:Request)=>{
   if(['family_restore_prepare','family_restore_apply'].includes(action))return restoreFamilyWorkflow(req,adminId,body,action);
   if(['family_attributes_prepare','family_attributes_apply','family_attributes_status'].includes(action))return collectiveFamilyWorkflow(req,adminId,body,action);
   if(action==='edit_preview'||action==='edit_apply')return editWorkflow(req,adminId,body);
+  if(action==='batch_scan')return scanPublicationBatch(req);
+  if(action==='batch_prepare'||action==='batch_apply')return publishBatch(req,adminId,body);
   if(action==='publish_listing'||action==='validate_listing')return publishAnarosaListing(req,adminId,body);
   if(['category_schema','chart_schema','chart_detail','chart_template','chart_search'].includes(action))return meliCatalogMetadata(req,adminId,body,action);
   if(action==='chart_prepare'||action==='chart_create')return chartCreation(req,adminId,body,action);

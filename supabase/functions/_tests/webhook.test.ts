@@ -120,7 +120,7 @@ Deno.test('webhook: product.deleted faz soft-disable', async () => {
     // deno-lint-ignore no-explicit-any
     client: {} as any,
     // deno-lint-ignore no-explicit-any
-    repo: { deactivateByBlingId: (id: string) => { disabled = id; return Promise.resolve('product'); } } as any,
+    repo: { markDeletedByBlingId: (id: string) => { disabled = id; return Promise.resolve('product'); } } as any,
     logger,
   });
   assert.equal(outcome, 'processed');

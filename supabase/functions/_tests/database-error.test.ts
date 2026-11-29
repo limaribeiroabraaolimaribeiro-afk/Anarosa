@@ -113,6 +113,7 @@ function fakeCountBuilder(result: { count: number | null; error: unknown }) {
   const builder: any = {
     select: (_cols: string, _opts?: unknown) => builder,
     eq: (_col: string, _val: unknown) => builder,
+    is: (_col: string, _val: unknown) => builder,
     limit: (_n: number) => Promise.resolve(result),
   };
   return builder;
