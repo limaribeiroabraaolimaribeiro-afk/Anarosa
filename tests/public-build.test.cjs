@@ -319,3 +319,26 @@ test('Meta Ads Studio is connected to Gestão and MCP with explicit approval + P
  assert.match(schema,/REVOKE ALL ON TABLE/);
  assert.doesNotMatch(frontend,/graph\.facebook\.com/);
 });
+
+
+test('Mercado Livre stock sync uses absolute verified balance and explicit preview', () => {
+ const publisher=fs.readFileSync(path.join(__dirname,'..','supabase/functions/mercadolivre-oauth-callback/index.ts'),'utf8');
+ const mcp=fs.readFileSync(path.join(__dirname,'..','supabase/functions/anarosa-mcp/index.ts'),'utf8');
+ const fn=publisher.slice(publisher.indexOf('async function syncExistingStock('),publisher.indexOf('async function publishBatch('));
+ assert.ok(fn.length>0);
+ const itemPattern=fn.match(/if\(!\/(\^MLB[^/]+)\/\.test\(id\)/);
+ const upPattern=fn.match(/if\(!\/(\^MLBU[^/]+)\/\.test\(up\)/);
+ assert.ok(itemPattern && upPattern);
+ assert.ok(new RegExp(itemPattern[1]).test('MLB8070822134'));
+ assert.ok(new RegExp(upPattern[1]).test('MLBU6096812904'));
+ assert.ok(!new RegExp(itemPattern[1]).test('MLBU6096812904'));
+ assert.match(fn,/syncStockForProducts/);
+ assert.match(fn,/warehouse_management/);
+ assert.match(fn,/selling_address/);
+ assert.match(fn,/verifyBatchProof/);
+ assert.match(fn,/writeMeli\('\/items\/'\+id,access,\{available_quantity:target\}\)/);
+ assert.match(fn,/check\.data\?\.available_quantity===target/);
+ assert.doesNotMatch(fn,/createStock|adjustStock|createStockEntry/);
+ assert.match(mcp,/mercadolivre_preparar_sincronizacao_estoque/);
+ assert.match(mcp,/mercadolivre_aplicar_sincronizacao_estoque/);
+});
