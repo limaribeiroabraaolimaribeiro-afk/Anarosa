@@ -99,7 +99,7 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
   const res = await fetch(url, {
     method: body === undefined ? 'GET' : 'POST',
     headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(24000),
+    signal: AbortSignal.timeout(endpoint==='mercadolivre-oauth-callback'&&['batch_prepare','batch_apply'].includes(String(body?.action))?110000:24000),
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -621,6 +621,23 @@ const actions: Record<string,Tool> = {
     action:(a,t)=>{yes(a);if(!a.dados||typeof a.dados!=='object'||Array.isArray(a.dados))throw Error('Objeto de anúncio inválido.');
       return requestAdmin('admin-marketplace-listings',t,undefined,{...(a.dados as Args),action:a.acao});},
   },
+  mercadolivre_listar_pendencias_publicacao: {
+    description:'Levanta todo o catálogo ativo da Gestão por SKU e identifica vínculos existentes, rascunhos, itens sem rascunho e bloqueados. Não publica. Confira vínculos legados e estoque antes de preparar.',
+    schema:properties({}),readOnly:true,openWorld:true,
+    action:(_a,t)=>requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'batch_scan'}),
+  },
+  mercadolivre_preparar_lote: {
+    description:'Valida em lote rascunhos existentes sem publicar; devolve condições comerciais, estoque, cotação e prova de aprovação por SKU. Informe até 30 IDs únicos; continue os IDs restantes retornados até concluir a prévia. Exiba a lista completa das condições e solicite uma única aprovação explícita do lote.',
+    schema:properties({items:{type:'array',minItems:1,maxItems:30,items:properties({listingId:S.str('UUID do rascunho',36)},['listingId'])}},['items']),
+    readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'batch_prepare',items:a.items}),
+  },
+  mercadolivre_publicar_lote: {
+    description:'Publicação real e sequencial de um lote de SKUs após aprovação explícita da prévia completa pelo administrador. Envie os IDs e approvalToken exatos das validações; nunca invente tokens. Continue apenas os IDs restantes com a mesma aprovação, sem repetir confirmações para itens já aprovados. Não repita resultado incerto; reconcilie antes de prosseguir. Produto criado mas pausado não é ativo.',
+    schema:properties({confirmar:S.bool('Administrador aprovou expressamente todos os itens e condições desta prévia'),items:{type:'array',minItems:1,maxItems:30,items:properties({listingId:S.str('UUID exato validado',36),approvalToken:S.str('Prova exata devolvida na prévia',90)},['listingId','approvalToken'])}},['confirmar','items']),
+    openWorld:true,
+    action:(a,t)=>{yes(a);return requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'batch_apply',items:a.items,confirmar:true});},
+  },
   solicitar_publicacao_anuncio: {
     description:'Solicitar publicação real ao Mercado Livre, com revisão de categoria, SKU, estoque, imagens, deduplicação e verificação de ID MLB. Requer confirmação administrativa. Não repetir automaticamente após resultado incerto. Para testar sem publicar, use mercadolivre_validar_anuncio.',
     schema:properties({confirmar:S.bool('Administrador autorizou publicar'),dados:S.obj('Dados e ID do anúncio preparados; dryRun:true executa apenas a validação.')},['confirmar','dados']),
@@ -721,8 +738,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.6.0'},
-    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.7.0'},
+    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
   });
   if(data.method==='ping')return ok(data.id,{});
   if(data.method==='tools/list')return ok(data.id,{tools:toolIndex});
