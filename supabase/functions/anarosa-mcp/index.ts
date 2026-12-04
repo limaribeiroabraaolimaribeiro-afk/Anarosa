@@ -118,7 +118,7 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
       if(payload.validation&&typeof payload.validation==='object')diagnostics.validation={httpStatus:payload.validation.httpStatus,error:clean(payload.validation.error),causes:causes(payload.validation.causes)};
       if(payload.shippingDiagnostic&&typeof payload.shippingDiagnostic==='object'){
         const d=payload.shippingDiagnostic;
-        diagnostics.shippingDiagnostic={category:d.category,domainAttributes:d.domainAttributes,eligibilityStatus:d.eligibilityStatus,eligibility:d.eligibility};
+        diagnostics.shippingDiagnostic={category:d.category,domainAttributes:d.domainAttributes,eligibilityStatus:d.eligibilityStatus,eligibility:d.eligibility,requestedShipping:d.requestedShipping,mandatoryFree:d.mandatoryFree,eligibleLogistic:d.eligibleLogistic,requestedLogistic:d.requestedLogistic,confirmedLogistic:d.confirmedLogistic};
       }
       if(payload.uncertain===true)diagnostics.uncertain=true;
       if(payload.verificationPending===true)diagnostics.verificationPending=true;
@@ -625,11 +625,16 @@ const actions: Record<string,Tool> = {
       return requestAdmin('admin-meta-ads',t,undefined,{action:'publish_paused',id:requiredText(a,'id',36),revision:a.revision,confirmar:true});},
   },
   salvar_anuncio: {
-    description:'Salvar rascunho ou preparar revisão de anúncio de Mercado Livre/Shopee ligado a um produto Bling; preparar NÃO publica.',
+    description:'Salvar rascunho, preparar revisão ou atualizar somente condições comerciais de rascunho Mercado Livre. Nenhuma ação publica. Para frete use freeShipping (booleano), logisticType (drop_off, cross_docking ou xd_drop_off), shippingMode me2, saleListingType gold_special (Clássico) ou gold_pro (Premium). Confirme com o vendedor e confira commercialOptions retornado.',
     schema:properties({confirmar:S.bool('Administrador aprovou criação/alteração do rascunho'),
-      acao:{type:'string',enum:['save','prepare']}, dados:S.obj('Objeto com blingId, marketplace, title, price, categoryExternalId, shippingMode, images, variations, attributes e campos opcionais.')},['confirmar','acao','dados']),
+      acao:{type:'string',enum:['save','prepare','update_options']},
+      freeShipping:S.bool('Frete grátis explicitamente autorizado pela loja'),
+      logisticType:{type:'string',enum:['drop_off','cross_docking','xd_drop_off'],description:'Tipo de logística a ser conferido pela API'},
+      shippingMode:{type:'string',enum:['me2']},saleListingType:{type:'string',enum:['gold_special','gold_pro'],description:'Clássico ou Premium'},
+      maxSaleFee:{type:'number',minimum:0,description:'Teto de tarifa em BRL aprovado para Premium'},
+      dados:S.obj('Objeto com id do rascunho existente, blingId, marketplace=mercado_livre, title, price, categoryExternalId, shippingMode, images, variations, attributes. Também aceita freeShipping, logisticType, saleListingType e maxSaleFee diretamente em dados. Em update_options envie apenas id, blingId, marketplace e opções confirmadas; preserve foto, preço e atributos.')},['confirmar','acao','dados']),
     action:(a,t)=>{yes(a);if(!a.dados||typeof a.dados!=='object'||Array.isArray(a.dados))throw Error('Objeto de anúncio inválido.');
-      return requestAdmin('admin-marketplace-listings',t,undefined,{...(a.dados as Args),action:a.acao});},
+      return requestAdmin('admin-marketplace-listings',t,undefined,{...(a.dados as Args),...jsonParams(a,['freeShipping','logisticType','shippingMode','saleListingType','maxSaleFee']),action:a.acao,confirmar:true});},
   },
   mercadolivre_listar_pendencias_publicacao: {
     description:'Levanta todo o catálogo ativo da Gestão por SKU e identifica vínculos existentes, rascunhos, itens sem rascunho e bloqueados. Não publica. Confira vínculos legados e estoque antes de preparar.',
@@ -759,7 +764,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.9.0'},
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.9.1'},
     instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
   });
   if(data.method==='ping')return ok(data.id,{});
