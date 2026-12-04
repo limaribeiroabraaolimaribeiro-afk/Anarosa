@@ -85,7 +85,9 @@ export function validateMerchandising(raw: Row): {
 
 export const productRevision = (raw: Row) => sha256Hex(JSON.stringify(productEditorView(raw)));
 export function buildProductEditorPayload(raw: Row, current: Row | null = null, imagesAllowed = false): Row {
-  const b = validateProductAdminInput(raw);
+  // PATCH: validate the complete identity against the current record, but
+  // write only fields explicitly supplied by the caller.
+  const b = validateProductAdminInput(current ? {...productEditorView(current), ...raw} : raw);
   if (!b.sku) throw new ValidationError('Informe um SKU único para o produto.');
   const out: Row = {
     nome: b.nome,
@@ -95,6 +97,11 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
     marca: b.marca ?? '',
     descricaoCurta: b.descricaoCurta ?? '',
   };
+  if (current) {
+    for (const [input, output] of [['nome','nome'],['sku','codigo'],['preco','preco'],['ativo','situacao'],['marca','marca'],['descricaoCurta','descricaoCurta']]) {
+      if (raw[input] === undefined) delete out[output];
+    }
+  }
   if (raw.unidade != null && String(raw.unidade).trim() !== '') {
     const unidade = String(raw.unidade).trim().toUpperCase();
     if (!/^[A-Z]{1,6}$/.test(unidade)) throw new ValidationError('Unidade de venda inválida.');
@@ -115,7 +122,7 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
     out.gtin = gtin;
   }
   if (!current) Object.assign(out, { tipo: 'P', formato: 'S', condicao: 0 });
-  if (b.categoriaId) out.categoria = { id: Number(b.categoriaId) };
+  if (b.categoriaId && (!current || raw.categoriaId !== undefined)) out.categoria = { id: Number(b.categoriaId) };
   if (raw.descricaoComplementar !== undefined) {
     out.descricaoComplementar = String(raw.descricaoComplementar).slice(0, 10000);
   }
@@ -128,8 +135,14 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
       out[k] = n;
     }
   }
-  if (raw.dimensoes) {
-    out.dimensoes = { ...(current?.dimensoes ?? {}), unidadeMedida: 1 };
+  if (raw.dimensoes !== undefined) {
+    if (!raw.dimensoes || typeof raw.dimensoes !== 'object' || Array.isArray(raw.dimensoes)) throw new ValidationError('Dimensões inválidas.');
+    if (Object.keys(raw.dimensoes).some(k => !['largura','altura','profundidade','unidadeMedida'].includes(k))) throw new ValidationError('Campo de dimensão inválido.');
+    const oldUnit = Number(current?.dimensoes?.unidadeMedida ?? 0);
+    const unit = raw.dimensoes.unidadeMedida ?? (oldUnit || 1);
+    if (![1,2,3].includes(unit)) throw new ValidationError('Unidade de medida inválida.');
+    if (current && oldUnit && unit !== oldUnit && ['largura','altura','profundidade'].some(k => raw.dimensoes[k] == null || raw.dimensoes[k] === '')) throw new ValidationError('Ao alterar a unidade, informe as três dimensões.');
+    out.dimensoes = { ...(current?.dimensoes ?? {}), unidadeMedida: unit };
     for (const k of ['largura', 'altura', 'profundidade']) {
       if (raw.dimensoes[k] == null || raw.dimensoes[k] === '') continue;
       const n = Number(raw.dimensoes[k]);
@@ -137,10 +150,13 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
       out.dimensoes[k] = n;
     }
   }
-  if (raw.tributacao) {
+  if (raw.tributacao !== undefined) {
+    if (!raw.tributacao || typeof raw.tributacao !== 'object' || Array.isArray(raw.tributacao)) throw new ValidationError('Tributação inválida.');
+    if (Object.keys(raw.tributacao).some(k => !['ncm','cest','origem'].includes(k))) throw new ValidationError('Campo fiscal não suportado.');
     out.tributacao = { ...(current?.tributacao ?? {}) };
     for (const [k, len] of [['ncm', 8], ['cest', 7]] as const) {
       if (raw.tributacao[k] === undefined) continue;
+      if (typeof raw.tributacao[k] !== 'string') throw new ValidationError('Informe o código fiscal como texto.');
       const v = String(raw.tributacao[k]).replace(/[.\s]/g, '');
       if (v && !new RegExp(`^\\d{${len}}$`).test(v)) {
         throw new ValidationError(`${k.toUpperCase()} inválido.`);

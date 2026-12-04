@@ -39,8 +39,9 @@ export function productSave(update: boolean): Handler {
       if (body.categoriaId && !await ctx.repo.findCategoryIdByBlingId(body.categoriaId)) {
         throw new ValidationError('Categoria não encontrada.');
       }
+      if (update && Object.keys(payload).length === 0) throw new ValidationError('Informe pelo menos um campo para atualizar.');
       const skus = [
-        payload.codigo,
+        payload.codigo ?? current?.codigo,
         ...(payload.variacoes ?? []).map((v: Record<string, unknown>) => v.codigo),
       ];
       const matches = (await ctx.client().findProductsBySku(skus)).data ?? [];
