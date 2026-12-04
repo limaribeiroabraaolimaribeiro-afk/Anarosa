@@ -2697,6 +2697,9 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
   const defaultLogistic=(me2Logistics?.types||[]).find((l:any)=>l.default===true);
   if(!defaultLogistic?.type||!['drop_off','cross_docking','xd_drop_off'].includes(defaultLogistic.type))
     return json(req,{ok:false,message:'Modalidade de postagem padrão do vendedor não confirmada.'},422);
+  const requestedLogistic=a.attributes?.ANAROSA_LOGISTIC_TYPE;
+  if(requestedLogistic!==undefined&&requestedLogistic!==defaultLogistic.type)
+    return json(req,{ok:false,published:false,message:'Logística solicitada diverge da modalidade padrão confirmada para o vendedor.',shippingDiagnostic:{requestedLogistic,confirmedLogistic:defaultLogistic.type}},422);
   const fees=await readMeli('/sites/MLB/listing_prices?'+new URLSearchParams({
     price:String(a.price),category_id:a.category_external_id,listing_type_id:listingType,
     currency_id:'BRL',shipping_mode:'me2',logistic_type:defaultLogistic.type}).toString(),access);
@@ -2758,7 +2761,9 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
       return ageDef?.tags?.read_only===true&&!!ageValue?.id&&String(w.message||'').includes('Attribute [AGE_GROUP] to be added with values [('+ageValue.id+',null)]');
     return false;
   };
-  if(!eligibleMe2)return json(req,{ok:false,published:false,message:'Logística escolhida não confirmada pela API.',shippingDiagnostic,feeQuote},422);
+  if(!eligibleMe2)return json(req,{ok:false,published:false,stage:'shipping_eligibility',
+    message:mandatoryFree&&!freeShipping?'Frete grátis obrigatório; autorize freeShipping=true no rascunho e revalide.':'Logística escolhida não confirmada pela API.',
+    shippingDiagnostic:{...shippingDiagnostic,requestedShipping:payload.shipping,mandatoryFree,eligibleLogistic:!!eligibleLogistic},feeQuote,validation},422);
   const warningOnly=validation.httpStatus===400&&eligibleMe2&&
     Array.isArray(validation.causes)&&validation.causes.length>0&&validation.causes.every(safeWarning);
   if(!validation.ok&&!warningOnly)return json(req,{ok:false,published:false,stage:'official_validation',message:'Mercado Livre rejeitou a validação prévia.',validation,shippingDiagnostic},422);
