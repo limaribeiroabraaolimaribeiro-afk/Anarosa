@@ -118,7 +118,7 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
       if(payload.validation&&typeof payload.validation==='object')diagnostics.validation={httpStatus:payload.validation.httpStatus,error:clean(payload.validation.error),causes:causes(payload.validation.causes)};
       if(payload.shippingDiagnostic&&typeof payload.shippingDiagnostic==='object'){
         const d=payload.shippingDiagnostic;
-        diagnostics.shippingDiagnostic={category:d.category,domainAttributes:d.domainAttributes,eligibilityStatus:d.eligibilityStatus,eligibility:d.eligibility};
+        diagnostics.shippingDiagnostic={category:d.category,domainAttributes:d.domainAttributes,eligibilityStatus:d.eligibilityStatus,eligibility:d.eligibility,requestedShipping:d.requestedShipping,mandatoryFree:d.mandatoryFree,eligibleLogistic:d.eligibleLogistic,requestedLogistic:d.requestedLogistic,confirmedLogistic:d.confirmedLogistic};
       }
       if(payload.uncertain===true)diagnostics.uncertain=true;
       if(payload.verificationPending===true)diagnostics.verificationPending=true;
