@@ -23,6 +23,13 @@
 import type { Db } from './supabase.ts';
 import { UnauthorizedError } from './errors.ts';
 
+/** Preserva compatibilidade com os endpoints administrativos existentes. */
+export class AdminAccessError extends UnauthorizedError {
+  constructor(readonly reason: 'invalid_session' | 'forbidden' | 'unavailable', message: string) {
+    super(message);
+  }
+}
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -38,19 +45,18 @@ function bearerToken(req: Request): string | null {
 
 /**
  * Resolve e autoriza o usuário administrativo da requisição.
- * Lança UnauthorizedError (401) em qualquer falha — nunca revela qual
- * etapa falhou (token ausente vs inválido vs fora da allowlist), para
- * não ajudar tentativas de descoberta.
+ * Lança AdminAccessError (subclasse de UnauthorizedError). O MCP usa
+ * a razão para distinguir sessão inválida, falta de acesso e indisponibilidade.
  */
 export async function requireAdminUser(req: Request, db: Db): Promise<AdminUser> {
   const token = bearerToken(req);
   if (!token) {
-    throw new UnauthorizedError('Sessão administrativa ausente.');
+    throw new AdminAccessError('invalid_session', 'Sessão administrativa ausente.');
   }
 
   const { data: userData, error: userError } = await db.auth.getUser(token);
   if (userError || !userData?.user) {
-    throw new UnauthorizedError('Sessão administrativa inválida ou expirada.');
+    throw new AdminAccessError('invalid_session', 'Sessão administrativa inválida ou expirada.');
   }
 
   const { data: admin, error: adminError } = await db
@@ -60,10 +66,10 @@ export async function requireAdminUser(req: Request, db: Db): Promise<AdminUser>
     .maybeSingle();
 
   if (adminError) {
-    throw new UnauthorizedError('Não foi possível verificar a permissão administrativa.');
+    throw new AdminAccessError('unavailable', 'Não foi possível verificar a permissão administrativa.');
   }
   if (!admin || admin.active !== true) {
-    throw new UnauthorizedError('Usuário não autorizado a acessar o painel administrativo.');
+    throw new AdminAccessError('forbidden', 'Usuário não autorizado a acessar o painel administrativo.');
   }
 
   return { id: admin.user_id, email: admin.email, name: admin.name ?? null };
