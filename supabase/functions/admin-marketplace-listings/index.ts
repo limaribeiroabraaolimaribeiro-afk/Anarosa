@@ -7,6 +7,7 @@ import { serve } from '../_shared/context.ts';
 import { requireAdminUser } from '../_shared/admin-user-auth.ts';
 import { json, methodNotAllowed } from '../_shared/responses.ts';
 import { ValidationError } from '../_shared/errors.ts';
+import { listingCommercialOptions, listingShippingMode, savedCommercialOptions } from '../_shared/listing-commercial-options.ts';
 import { isPublishedProductVideoUrl } from '../_shared/product-video.ts';
 
 type Obj = Record<string, unknown>;
@@ -59,12 +60,32 @@ serve(async (req, ctx) => {
   if (rlError || permitted !== true) return json(req, { ok: false, message: 'Muitas operações. Tente novamente em instantes.' }, 429);
   const body = await req.json() as Obj;
   const action = text(body.action, 20);
-  if (!['save','prepare','publish','link'].includes(action)) throw new ValidationError('Ação inválida.');
+  if (!['save','prepare','publish','link','update_options'].includes(action)) throw new ValidationError('Ação inválida.');
   const blingId = text(body.blingId, 19);
   if (!/^[1-9]\d{0,18}$/.test(blingId)) throw new ValidationError('Selecione um produto existente no Bling.');
   const channel = text(body.marketplace, 30);
   if (!['mercado_livre','shopee'].includes(channel)) throw new ValidationError('Canal inválido.');
 
+  if (action === 'update_options') {
+    if (body.confirmar !== true || channel !== 'mercado_livre') throw new ValidationError('Confirme a edição do rascunho Mercado Livre.');
+    const id = text(body.id,40);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ValidationError('Informe o ID do rascunho existente.');
+    const {data:old,error:readError} = await ctx.db.from('store_marketplace_listings')
+      .select('id,status,external_listing_id,attributes,shipping_mode,updated_at,price')
+      .eq('id',id).eq('bling_product_id',blingId).eq('marketplace',channel).maybeSingle();
+    if (readError || !old || old.external_listing_id || !['draft','ready'].includes(old.status))
+      return json(req,{ok:false,message:'Rascunho não editável; confira vínculo e situação.'},409);
+    const attributes = dataObject(listingCommercialOptions(body,{},dataObject(old.attributes)));
+    // Preserve every non-commercial attribute; this operation changes options only.
+    const merged = dataObject({...dataObject(old.attributes),...attributes});
+    const shippingMode = listingShippingMode(body,old.shipping_mode);
+    const {data:saved,error} = await ctx.db.from('store_marketplace_listings')
+      .update({attributes:merged,shipping_mode:shippingMode,updated_by:admin.id,updated_at:new Date().toISOString()})
+      .eq('id',id).eq('status',old.status).eq('updated_at',old.updated_at).is('external_listing_id',null)
+      .select('id,status,attributes,shipping_mode,price,updated_at').maybeSingle();
+    if(error||!saved)return json(req,{ok:false,message:'Não foi possível confirmar a alteração; consulte o rascunho antes de repetir.'},409);
+    return json(req,{ok:true,item:saved,commercialOptions:savedCommercialOptions(saved),published:false,message:'Condições gravadas. Valide antes de publicar.'});
+  }
   if (action === 'publish' && channel === 'mercado_livre' && body.familyVariantGreen === true) {
     if (body.confirmar !== true || blingId !== '16725286274' ||
         body.redItemId !== 'MLB5529252361') {
@@ -391,7 +412,7 @@ serve(async (req, ctx) => {
   const description = text(body.description, 7000);
   const category = text(body.categoryExternalId, 60);
   const listingType = text(body.listingType, 30) || 'marketplace';
-  const shippingMode = text(body.shippingMode, 100);
+  const shippingMode = channel === 'mercado_livre' && (body.freeShipping !== undefined || body.logisticType !== undefined || body.saleListingType !== undefined || body.shipping !== undefined) ? listingShippingMode(body) : text(body.shippingMode, 100);
   const price = Number(body.price);
   if (title.length < 3 || !Number.isFinite(price) || price <= 0) throw new ValidationError('Informe título e preço válidos.');
   const images = uniqueImages(body.images, channel === 'shopee' ? 9 : 12);
@@ -404,7 +425,7 @@ serve(async (req, ctx) => {
     throw new ValidationError('Selecione um vídeo já salvo na galeria deste produto na ANAROSA.');
   }
 
-  const attributes = dataObject(body.attributes);
+  const attributes = channel === 'mercado_livre' ? dataObject(listingCommercialOptions(body,dataObject(body.attributes))) : dataObject(body.attributes);
   const raws = body.variations;
   if (!Array.isArray(raws) || raws.length > 100) throw new ValidationError('Grade de variações inválida.');
   const { data: allVariants, error: variantsError } = await ctx.db.from('store_product_variants')
@@ -494,20 +515,22 @@ serve(async (req, ctx) => {
   };
   if (currentId) {
     if (!/^[0-9a-f-]{36}$/i.test(currentId)) throw new ValidationError('ID de anúncio inválido.');
-    const { data: existing } = await ctx.db.from('store_marketplace_listings').select('status,bling_product_id,marketplace')
+    const { data: existing } = await ctx.db.from('store_marketplace_listings').select('status,bling_product_id,marketplace,external_listing_id,updated_at,attributes')
       .eq('id',currentId).maybeSingle();
     if (!existing) throw new ValidationError('Anúncio não encontrado.');
-    if (existing.status === 'published') throw new ValidationError('Um anúncio publicado não pode ser substituído como rascunho.');
+    if (existing.external_listing_id || !['draft','ready'].includes(existing.status)) throw new ValidationError('Um anúncio vinculado, publicado ou bloqueado não pode ser substituído como rascunho.');
     if (existing.bling_product_id !== blingId || existing.marketplace !== channel)
       throw new ValidationError('Para trocar o produto ou o canal, crie outro anúncio.');
     const { data: saved, error } = await ctx.db.from('store_marketplace_listings')
-      .update(data).eq('id',currentId).select('id,status').single();
+      .update({...data,attributes:channel === 'mercado_livre' ? dataObject(listingCommercialOptions(body,attributes,dataObject(existing.attributes))) : attributes})
+      .eq('id',currentId).eq('status',existing.status).eq('updated_at',existing.updated_at).is('external_listing_id',null)
+      .select('id,status,shipping_mode,attributes,price,updated_at').single();
     if (error) throw new Error('marketplace_listing_update_failed');
-    return json(req, { ok: true, item:saved, missing: errors, message: action === 'prepare' ? 'Anúncio pronto para revisão. Ainda não publicado.' : 'Rascunho salvo.' });
+    return json(req, { ok: true, item:saved, commercialOptions:channel==='mercado_livre'?savedCommercialOptions(saved):null, missing: errors, message: action === 'prepare' ? 'Anúncio pronto para revisão. Ainda não publicado.' : 'Rascunho salvo.' });
   }
   const { data: saved, error } = await ctx.db.from('store_marketplace_listings')
-    .insert({ ...data,created_by:admin.id }).select('id,status').single();
+    .insert({ ...data,created_by:admin.id }).select('id,status,shipping_mode,attributes,price,updated_at').single();
   if (error) throw new Error('marketplace_listing_create_failed');
-  return json(req, { ok: true,item:saved,missing:errors,
+  return json(req, { ok: true,item:saved,commercialOptions:channel==='mercado_livre'?savedCommercialOptions(saved):null,missing:errors,
     message: action === 'prepare' ? 'Anúncio pronto para revisão. Ainda não publicado.' : 'Rascunho salvo.' }, 201);
 });
