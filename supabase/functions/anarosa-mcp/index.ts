@@ -13,7 +13,8 @@
  * finge que criou imagem quando não há um provedor configurado.
  */
 import { getServiceClient } from '../_shared/supabase.ts';
-import { requireAdminUser } from '../_shared/admin-user-auth.ts';
+import { AdminAccessError, requireAdminUser } from '../_shared/admin-user-auth.ts';
+import { mcpAuthFailure } from '../_shared/mcp-auth-response.ts';
 
 type Args = Record<string, unknown>;
 type JsonRpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Args };
@@ -731,13 +732,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(req.method!=='POST')return failure('Use MCP Streamable HTTP via POST.',405);
   const authHeader=req.headers.get('authorization')||'';
   const token=/^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim();
-  if(!token)return new Response(JSON.stringify({error:'Login administrativo necessário.'}),{
-    status:401,headers:{'Content-Type':'application/json','Cache-Control':'no-store',
-      'WWW-Authenticate':'Bearer resource_metadata="' + metadataUrl + '"'},
-  });
+  if(!token)return mcpAuthFailure('missing_session',metadataUrl);
   let admin;
   try { admin=await requireAdminUser(req,getServiceClient()); }
-  catch {return failure('Sessão inválida ou usuário não autorizado para Gestão ANAROSA.',403);}
+  catch (error) {
+    return mcpAuthFailure(error instanceof AdminAccessError ? error.reason : 'unavailable',metadataUrl);
+  }
   const length=Number(req.headers.get('content-length')||0);
   if(length>MAX_INPUT+10000)return failure('Solicitação acima do limite.',413);
   let raw: string;
@@ -750,7 +750,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.8.0'},
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.8.1'},
     instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
   });
   if(data.method==='ping')return ok(data.id,{});

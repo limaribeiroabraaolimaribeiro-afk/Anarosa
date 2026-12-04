@@ -122,7 +122,11 @@ test('ANAROSA MCP is restricted to commercial tools and private authentication',
  const panel=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8');
  assert.match(mcp,/requireAdminUser/);
  assert.match(mcp,/oauth-protected-resource/);
- assert.match(mcp,/WWW-Authenticate/);
+ const authResponse=fs.readFileSync(path.join(__dirname,'..','supabase/functions/_shared/mcp-auth-response.ts'),'utf8');
+ assert.match(mcp,/mcpAuthFailure\('missing_session',metadataUrl\)/);
+ assert.match(mcp,/mcpAuthFailure\(error instanceof AdminAccessError/);
+ assert.match(authResponse,/WWW-Authenticate/);
+ assert.match(authResponse,/invalid_token/);
  assert.match(mcp,/tools\/list/);
  assert.match(mcp,/confirmar=true/);
  assert.match(mcp,/cadastrar_produto/);
