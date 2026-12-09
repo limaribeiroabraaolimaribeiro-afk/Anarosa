@@ -1285,3 +1285,49 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
 .ads-empty{padding:20px 12px;color:var(--muted);text-align:center;font-size:13px;}
 .ads-meta-panel{margin-top:12px;}
 @media(max-width:400px){.ads-channel{padding:10px 7px;gap:6px}.ads-channel img{width:26px}.ads-channel strong{font-size:12px}.ads-channel small{font-size:10px}.ads-metrics>div{padding:9px}.ads-record{gap:8px;padding:8px}.ads-photo{flex-basis:54px;height:60px}.ads-filters button{font-size:11px}.ads-readonly{font-size:9px}}
+
+/* Configurações — menu compacto, ações e formulários sob demanda. */
+[data-page="configuracoes"] .settings-layout{display:grid;gap:14px;width:100%;max-width:650px;min-width:0;}
+[data-page="configuracoes"] .settings-card{margin:0;min-width:0;max-width:100%;padding:16px;border:1px solid var(--admin-line,#e9e1d7);border-radius:13px;background:#fffdfb;box-shadow:0 1px 4px #59381506;}
+[data-page="configuracoes"] .settings-card>h2{font-family:inherit;font-size:17px;line-height:1.3;font-weight:650;color:#765321;margin:0 0 12px;}
+.settings-account-row{display:flex;align-items:center;gap:13px;min-width:0;}
+.settings-avatar{display:grid;place-items:center;flex:0 0 55px;width:55px;height:55px;border-radius:50%;background:#eee3d0;color:#82632e;font:36px/1 var(--font-heading);}
+.settings-account-copy{flex:1;min-width:0;overflow-wrap:anywhere;}
+.settings-email-details{min-width:0;}
+.settings-email-details summary{cursor:pointer;list-style:none;font-size:15px;font-weight:650;color:var(--text);overflow-wrap:anywhere;}
+.settings-email-details summary::-webkit-details-marker{display:none;}
+.settings-email-details p{margin:5px 0;font-size:12px;overflow-wrap:anywhere;color:var(--muted);}
+.settings-account-copy>.gestao-note{margin:4px 0 0;font-size:12px;}
+.settings-option{min-width:0;}
+.settings-option+ .settings-option{border-top:1px solid var(--admin-line,#e9e1d7);}
+.settings-option>summary{display:flex;align-items:center;gap:13px;min-height:52px;list-style:none;cursor:pointer;padding:9px 0;color:var(--text);font-size:14px;line-height:1.4;}
+.settings-option>summary::-webkit-details-marker{display:none;}
+.settings-icon{width:23px;height:23px;flex:none;color:#82632e;}
+.settings-option-label{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:550;}
+.settings-option-label small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:3px;}
+.settings-option-label [data-mfa-status]{font-weight:400;}
+.settings-option-label [data-mfa-status][data-enabled="true"]{color:#2d623e;}
+.settings-chevron{flex:none;font-size:25px;line-height:1;color:#82632e;transition:transform .15s;}
+.settings-option[open]>summary>.settings-chevron{transform:rotate(90deg);}
+.settings-option-body{padding:4px 0 14px;min-width:0;}
+.settings-option-body .gestao-note{font-size:12px;line-height:1.5;margin:0 0 10px;}
+[data-page="configuracoes"] .settings-option-body .gestao-password-form{width:100%;max-width:none;margin:0;padding:0;border:0;}
+[data-page="configuracoes"] .settings-option-body .gestao-password-form label{margin:10px 0;}
+[data-page="configuracoes"] .settings-option-body .gestao-password-form .password-hint{margin:5px 0 10px;}
+[data-page="configuracoes"] .settings-option-body input{font-size:16px;min-width:0;max-width:100%;}
+[data-page="configuracoes"] .settings-option-body .btn{min-height:44px;max-width:100%;white-space:normal;}
+[data-page="configuracoes"] .settings-option-body [data-password-change-submit]{width:100%;}
+.settings-history-heading{display:flex;align-items:start;justify-content:space-between;gap:8px;}
+.settings-history-heading .gestao-note{flex:1;min-width:0;}
+.settings-history-heading button{flex:none;}
+[data-security-history]{font-size:12px;max-height:300px;overflow-y:auto;overflow-wrap:anywhere;}
+[data-page="configuracoes"] .settings-about{padding-block:5px;}
+[data-page="configuracoes"] .settings-about .settings-option-body{padding-left:36px;}
+[data-page="configuracoes"] .settings-logout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:47px;border-radius:10px;font-size:14px;}
+.settings-option>summary:focus-visible,.settings-email-details summary:focus-visible{outline:2px solid #82632e;outline-offset:2px;border-radius:5px;}
+@media(max-width:600px){
+ .gestao-view[data-page="configuracoes"]{padding:14px 14px 24px;}
+ [data-page="configuracoes"] .settings-card{padding:13px 14px;}
+ [data-page="configuracoes"] .settings-about{padding-block:3px;}
+ .settings-option>summary{min-height:50px;gap:11px;}
+}

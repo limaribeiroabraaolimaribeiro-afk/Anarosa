@@ -12,7 +12,7 @@
 
   <link rel="stylesheet" href="../css/reset.css">
   <link rel="stylesheet" href="../css/variables.css">
-  <link rel="stylesheet" href="css/gestao.css">
+  <link rel="stylesheet" href="css/gestao.css?v=20261209-settings-menu">
   <link rel="stylesheet" href="css/product-editor.css?v=20261209-fixed-textareas">
 </head>
 <body>
@@ -431,15 +431,27 @@
 
       <!-- ---------------- CONFIGURAÇÕES ---------------- -->
       <section class="gestao-view" data-page="configuracoes" hidden>
-        <div class="gestao-card">
-          <h2>Sua conta</h2>
-          <p><strong>E-mail:</strong> <span data-settings-email>—</span></p>
-          <div class="gestao-actions">
-            <button type="button" class="btn btn-outline" data-logout-settings>Sair da conta</button>
-          </div>
+        <div class="settings-layout">
+          <section class="gestao-card settings-card settings-account-card" aria-labelledby="settings-account-title">
+            <h2 id="settings-account-title">Sua conta</h2>
+            <div class="settings-account-row">
+              <span class="settings-avatar" aria-hidden="true">A</span>
+              <div class="settings-account-copy">
+                <details class="settings-email-details" data-settings-email-details>
+                  <summary data-settings-email-mask title="Mostrar e-mail completo">—</summary>
+                  <p data-settings-email>—</p>
+                </details>
+                <p class="gestao-note">Conta administrativa</p>
+              </div>
+            </div>
+          </section>
+          <section class="gestao-card settings-card security-panel" data-security-panel aria-labelledby="settings-security-title">
+            <h2 id="settings-security-title">Segurança</h2>
+            <details class="settings-option" data-settings-password-details>
+              <summary><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span class="settings-option-label">Alterar senha</span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+              <div class="settings-option-body">
           <form class="gestao-password-form" data-password-change-form novalidate>
-            <h3>Alterar senha</h3>
-            <p class="gestao-note">Por segurança, informe sua senha atual. A nova senha deve ter pelo menos 15 caracteres.</p>
+            <p class="gestao-note">Confirme sua senha atual para escolher uma nova.</p>
             <label>Senha atual
               <span class="password-field"><input type="password" name="currentPassword" autocomplete="current-password" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
             </label>
@@ -452,10 +464,25 @@
             <p class="gestao-feedback" data-password-feedback role="status" aria-live="polite" hidden></p>
             <button type="submit" class="btn btn-primary" data-password-change-submit>Salvar nova senha</button>
           </form>
-        </div>
-        <section class="gestao-card security-panel" data-security-panel>
-          <h2>Segurança</h2>
-          <div class="security-status-row"><span>Verificação em duas etapas</span><strong data-mfa-status>Consultando…</strong></div>
+              </div>
+            </details>
+            <details class="settings-option">
+              <summary><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="settings-option-label">Sessões</span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+              <div class="settings-option-body">
+                <p class="gestao-note">Encerre as outras sessões da sua conta sem sair desta sessão. Isso pode desconectar o MCP.</p>
+                <button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button>
+              </div>
+            </details>
+            <details class="settings-option">
+              <summary><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span class="settings-option-label">Histórico de acessos</span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+              <div class="settings-option-body">
+                <div class="settings-history-heading"><p class="gestao-note">Últimos 50 eventos em até 90 dias.</p><button type="button" class="gestao-link-btn" data-security-refresh>Atualizar</button></div>
+                <div data-security-history role="region" aria-label="Histórico de acessos">Consultando…</div>
+              </div>
+            </details>
+            <details class="settings-option" data-settings-mfa-details>
+              <summary><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 4v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/></svg><span class="settings-option-label">Verificação em duas etapas <small><strong data-mfa-status>Consultando…</strong></small></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+              <div class="settings-option-body">
           <p class="gestao-note" data-mfa-description>Proteja sua conta com um aplicativo autenticador.</p>
           <form data-mfa-start hidden novalidate>
             <label>Confirme sua senha atual<input type="password" autocomplete="current-password" data-mfa-current-password required></label>
@@ -469,17 +496,17 @@
             <div class="gestao-actions"><button type="submit" class="btn btn-primary" data-mfa-enroll-submit>Ativar proteção</button><button type="button" class="btn btn-outline" data-mfa-enroll-cancel>Cancelar</button></div>
             <p class="gestao-note">Ao ativar, outras sessões podem ser encerradas, inclusive a conexão MCP desta conta. Guarde o acesso ao autenticador.</p>
           </form>
+
+              </div>
+            </details>
           <p class="gestao-feedback" data-security-message role="status" aria-live="polite" hidden></p>
-          <div class="security-divider"></div>
-          <div class="security-status-row"><h3>Sessões</h3><button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button></div>
-          <div class="security-divider"></div>
-          <div class="security-status-row"><h3>Histórico de acessos</h3><button type="button" class="gestao-link-btn" data-security-refresh>Atualizar</button></div>
-          <p class="gestao-note">Últimos 50 eventos administrativos em até 90 dias.</p>
-          <div data-security-history role="region" aria-label="Histórico de acessos">Consultando…</div>
-        </section>
-        <div class="gestao-card">
-          <h2>Sobre este painel</h2>
-          <p class="gestao-note">Gestão Anarosa reúne pedidos, produtos, clientes e o status da integração com o Bling num só lugar. Mais opções chegam em versões futuras.</p>
+
+          </section>
+          <details class="gestao-card settings-card settings-about settings-option">
+            <summary><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span class="settings-option-label">Sobre o painel</span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+            <div class="settings-option-body"><p class="gestao-note">A Gestão ANAROSA reúne pedidos, produtos, clientes e integrações com o Bling em um só lugar.</p></div>
+          </details>
+          <button type="button" class="btn btn-outline settings-logout" data-logout-settings><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H4v18h6M9 12h13m-5-5 5 5-5 5"/></svg><span>Sair da conta</span></button>
         </div>
       </section>
     </div>
@@ -564,6 +591,6 @@
   <script src="js/marketplace-listings.js"></script>
   <script src="js/mercadolivre-connect.js"></script>
   <script src="js/meta-ads.js"></script>
-  <script src="js/gestao.js?v=20261209-editor-width"></script>
+  <script src="js/gestao.js?v=20261209-settings-menu"></script>
 </body>
 </html>

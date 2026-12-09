@@ -123,6 +123,12 @@
     clearEnrollment();$('[data-mfa-start]').hidden=true;
     $('[data-security-message]').hidden=true;
     $('[data-security-history]').replaceChildren();
+    const settings=$('[data-page="configuracoes"]');
+    settings.querySelectorAll('details[open]').forEach(d=>{d.open=false;});
+    $('[data-password-change-form]').reset();
+    $('[data-password-feedback]').hidden=true;
+    $('[data-settings-email]').textContent='—';
+    $('[data-settings-email-mask]').textContent='—';
     if(factor&&!factor.busy)window.GestaoAuth.cancelMfa(factor.id).catch(()=>{});
   }
   async function authorizePanel(){
@@ -1474,10 +1480,19 @@
   async function loadSettings() {
     const session = await window.GestaoAuth.getSession();
     const email = session?.user?.email || '—';
+    if(appView.hidden||currentPage()!=='configuracoes')return;
     $('[data-settings-email]').textContent = email;
+    const at=email.lastIndexOf('@');
+    $('[data-settings-email-mask]').textContent=at>0?email.slice(0,1)+'•••'+email.slice(at):email;
     await loadSecurity();
   }
 
+  $('[data-settings-password-details]').addEventListener('toggle',event=>{
+    if(!event.currentTarget.open&&!$('[data-password-change-submit]').disabled){
+      $('[data-password-change-form]').reset();
+      $('[data-password-feedback]').hidden=true;
+    }
+  });
   $('[data-password-change-form]')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
