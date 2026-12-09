@@ -648,3 +648,26 @@ test('marketplace form and retry remain available if listing service temporarily
   await expect(page.locator('[data-marketplace-message]')).toContainText('Rascunhos e produtos carregados.');
   expect(calls).toBe(2);
 });
+
+test('product list scrolls as one page and long labels remain inside cards on mobile', async ({page}) => {
+  await page.setViewportSize({width:360,height:640});
+  const items=Array.from({length:12},(_,i)=>({...product,blingId:String(1000+i),sku:'SKU-'+i,name:'CAMISETA '+('Tamanho:M;Cor:Branco'.repeat(6))}));
+  await page.route('**/admin-products*',r=>r.fulfill({json:{ok:true,items,total:items.length}}));
+  await page.goto('/gestao/#/produtos');
+  await expect(page.locator('.gestao-product-card')).toHaveCount(items.length);
+  const main=page.locator('.gestao-main');
+  const heading=page.locator('[data-page-title]');
+  const initial=await heading.boundingBox();
+  await main.evaluate(el=>{el.scrollTop=500;});
+  await expect.poll(async()=>await main.evaluate(el=>el.scrollTop)).toBeGreaterThan(300);
+  const final=await heading.boundingBox();
+  expect(final.y).toBeLessThan(initial.y-300);
+  expect(await page.locator('[data-products-scroll]').evaluate(el=>({overflow:getComputedStyle(el).overflowY,scrollTop:el.scrollTop}))).toEqual({overflow:'visible',scrollTop:0});
+  expect(await page.locator('.gestao-product-card').evaluateAll(cards=>cards.every(card=>{
+    const bounds=card.getBoundingClientRect();
+    const label=card.querySelector('.gestao-product-name');
+    const r=label.getBoundingClientRect();
+    return r.right<=bounds.right+1&&r.left>=bounds.left-1&&label.scrollWidth<=label.clientWidth+1;
+  }))).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

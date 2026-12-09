@@ -317,35 +317,23 @@ body {
   flex-shrink: 0;
 }
 
-/* O painel (menu e cabeçalho) não rola junto aos produtos.
-   Somente a listagem rola verticalmente; filtros ficam acessíveis. */
+/* Produtos: um único fluxo de rolagem, no .gestao-main.
+   O título, filtros, informações e catálogo rolam juntos. Só a barra
+   superior permanece fixa, com fundo opaco para evitar sobreposição. */
 .gestao-app.is-products-route .gestao-main {
-  overflow-y: hidden;
+  overflow-y: auto;
 }
 body:not(.product-editor-open) .gestao-app.is-products-route .gestao-view[data-page="produtos"] {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.gestao-view[data-page="produtos"] > .gestao-filters,
-.gestao-view[data-page="produtos"] > .gestao-note,
-.gestao-view[data-page="produtos"] > .gestao-state {
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 .gestao-products-scroll {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-gutter: stable;
+  min-width: 0;
+  overflow: visible;
   padding-bottom: 16px;
 }
-body.product-editor-open .gestao-app.is-products-route .gestao-main {
-  overflow-y: auto;
+body:not(.product-editor-open) .gestao-app.is-products-route .gestao-page-heading {
+  flex-shrink: 0;
 }
 
 /* ---------------------------------------------------------
@@ -1035,3 +1023,32 @@ body.product-editor-open .gestao-app.is-products-route .gestao-main {
 [data-page="integracao"] .integration-tile--wa:has([data-wa-qr]:not([hidden])){grid-column:auto}
 @media(max-width:600px){.gestao-view[data-page="integracao"]{padding:12px 16px 24px}[data-page="integracao"] .integration-tile{padding:14px;gap:11px}[data-page="integracao"] .integration-logo{flex-basis:84px;width:84px;height:49px}[data-page="integracao"] .integration-identity{gap:12px}[data-page="integracao"] .integration-tile h2{font-size:21px}}
 @media(max-width:340px){[data-page="integracao"] .integration-logo{flex-basis:65px;width:65px}[data-page="integracao"] .integration-buttons .btn{font-size:12px;padding:8px 5px}}
+
+/* Catálogo administrativo: conteúdo contido, fotos inteiras e títulos legíveis. */
+body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
+  background: #fcfaf7;
+  backdrop-filter: none;
+}
+[data-page="produtos"] .gestao-product-grid {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+[data-page="produtos"] .gestao-product-card {display:flex;flex-direction:column;min-width:0}
+[data-page="produtos"] .gestao-product-card figure {flex-shrink:0;overflow:hidden}
+[data-page="produtos"] .gestao-product-card img {object-fit:contain}
+[data-page="produtos"] .gestao-product-info {display:flex;flex-direction:column;flex:1;min-width:0}
+[data-page="produtos"] .gestao-product-name, [data-page="produtos"] .gestao-product-meta {overflow-wrap:anywhere;word-break:normal;max-width:100%}
+[data-page="produtos"] .gestao-product-actions {margin-top:auto;padding-top:8px}
+[data-page="produtos"] .gestao-stock-pill {align-self:flex-start;max-width:100%;overflow-wrap:anywhere}
+[data-page="produtos"] .gestao-products-help {margin:0 0 12px;color:var(--muted);font-size:12px}
+[data-page="produtos"] .gestao-products-help summary {cursor:pointer;padding:4px 0 6px}
+[data-page="produtos"] .gestao-products-help p {margin:0 0 8px}
+@media(min-width:900px) {
+  [data-page="produtos"] .gestao-product-grid {grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}
+}
+@media(max-width:899px) {
+  [data-page="produtos"] .gestao-product-grid {gap:12px}
+  [data-page="produtos"] .gestao-product-name {font-size:13px;line-height:1.4}
+  [data-page="produtos"] .gestao-product-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  [data-page="produtos"] .gestao-product-actions .btn {min-width:0;padding:6px 3px;font-size:11px;min-height:36px;line-height:1.2;overflow-wrap:anywhere}
+}
+@media(max-width:340px) {
+  [data-page="produtos"] .gestao-product-grid {grid-template-columns:minmax(0,1fr)}
+}
