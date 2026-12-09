@@ -114,3 +114,7 @@ verify_jwt = false
 # verificam sessão real e store_admins na Edge Function ANAROSA.
 [functions.anarosa-mcp]
 verify_jwt = false
+
+[functions.admin-whatsapp-connection]
+verify_jwt = false
+# A função valida sessão e allowlist pela API administrativa existente.

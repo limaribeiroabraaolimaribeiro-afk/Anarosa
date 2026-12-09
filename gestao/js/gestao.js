@@ -1261,3 +1261,51 @@
 
   boot();
 })();
+
+
+/* QR exclusivo ANAROSA; o segredo Evolution permanece no servidor. */
+(function(){
+  'use strict';
+  const card=document.querySelector('[data-whatsapp-connection]');
+  if(!card)return;
+  const get=s=>card.querySelector(s),status=get('[data-wa-status]'),qr=get('[data-wa-qr]'),image=get('[data-wa-image]'),connect=get('[data-wa-connect]'),check=get('[data-wa-check]'),hide=get('[data-wa-hide]');
+  let timer=null,expiry=null,busy=false,epoch=0;
+  function clear(){epoch++;clearInterval(timer);clearTimeout(expiry);timer=null;expiry=null;qr.hidden=true;hide.hidden=true;image.removeAttribute('src');}
+  function setBusy(v){busy=v;connect.disabled=v;check.disabled=v;}
+  function active(){return location.hash==='#/integracao'&&!document.querySelector('[data-view="app"]')?.hidden;}
+  async function request(method){
+    const session=await window.GestaoAuth.getSession();
+    if(!session?.access_token)throw Error('Entre novamente na Gestão.');
+    const cfg=window.ANAROSA_CONFIG;
+    const url=cfg.supabaseUrl.replace(/\/+$/,'')+'/functions/v1/admin-whatsapp-connection';
+    const res=await fetch(url,{method,headers:{Authorization:'Bearer '+session.access_token,apikey:cfg.supabaseAnonKey},cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.ok)throw Error(data.message||'Não foi possível consultar a conexão.');
+    return data;
+  }
+  async function run(method,poll=false){
+    if(busy||!active())return;
+    const ticket=epoch;setBusy(true);
+    if(!poll)status.textContent=method==='POST'?'Gerando QR Code…':'Verificando conexão…';
+    try{
+      const data=await request(method);
+      if(ticket!==epoch||!active())return;
+      if(data.state==='open'){clear();status.textContent='WhatsApp conectado. Respostas automáticas ainda dependem da ativação na VPS.';return;}
+      if(method==='POST'){
+        if(typeof data.qr==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.qr)&&data.qr.length<300000){
+          clear();image.src=data.qr;qr.hidden=false;hide.hidden=false;status.textContent='Escaneie o QR Code para conectar.';
+          timer=setInterval(()=>run('GET',true),5000);
+          expiry=setTimeout(()=>{clear();status.textContent='O QR Code foi ocultado por segurança. Verifique a conexão ou gere outro.';},45000);
+        }else{clear();status.textContent='QR Code ainda não disponível. Aguarde alguns segundos e toque em Gerar QR Code novamente.';}
+      }else if(!poll){status.textContent=data.state==='connecting'?'Aguardando conexão.':'WhatsApp não conectado.';}
+    }catch(err){if(ticket===epoch&&active()){clear();status.textContent=err.message||'Falha na conexão.';}}
+    finally{setBusy(false);}
+  }
+  connect.addEventListener('click',()=>{clear();run('POST');});
+  check.addEventListener('click',()=>run('GET'));
+  hide.addEventListener('click',()=>{clear();status.textContent='QR Code ocultado.';});
+  window.addEventListener('hashchange',()=>{clear();if(active())run('GET');});
+  window.addEventListener('pagehide',clear);
+  window.GestaoAuth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clear();});
+  if(active())run('GET');
+})();
