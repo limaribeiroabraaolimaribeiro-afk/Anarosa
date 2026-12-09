@@ -261,7 +261,6 @@
     const page = currentPage();
     $('[data-view="app"]').classList.toggle('is-products-route', page === 'produtos');
     $('.gestao-main').scrollTop = 0;
-    if (page === 'produtos') $('[data-products-scroll]').scrollTop = 0;
     $$('[data-page]').forEach((el) => { el.hidden = el.dataset.page !== page; });
     $$('[data-nav]').forEach((el) => el.classList.toggle('is-active', el.dataset.nav === page));
     $('[data-page-title]').textContent = PAGE_TITLES[page];
@@ -494,7 +493,7 @@
   async function loadProducts(resetOffset) {
     if (resetOffset !== false) {
       productsOffset = 0;
-      $('[data-products-scroll]').scrollTop = 0;
+      $('.gestao-main').scrollTop = 0;
     }
     renderState('produtos', 'loading');
     $('[data-products-grid]').hidden = true;
@@ -542,12 +541,12 @@
         <button type="button" class="btn btn-outline" data-products-next ${productsOffset + items.length >= total ? 'disabled' : ''}>Próxima ›</button>`;
       $('[data-products-prev]')?.addEventListener('click', () => {
         productsOffset = Math.max(0, productsOffset - PRODUCTS_PAGE_SIZE);
-        $('[data-products-scroll]').scrollTop = 0;
+        $('.gestao-main').scrollTop = 0;
         loadProducts(false);
       });
       $('[data-products-next]')?.addEventListener('click', () => {
         productsOffset += PRODUCTS_PAGE_SIZE;
-        $('[data-products-scroll]').scrollTop = 0;
+        $('.gestao-main').scrollTop = 0;
         loadProducts(false);
       });
     } catch (err) {
