@@ -108,22 +108,21 @@
   }
   setInterval(lockInactivePanel,15000);
   document.addEventListener('visibilitychange',lockInactivePanel);
-  let pendingFactor=null,securityEpoch=0;
+  let securityEpoch=0, teamEpoch=0, currentRole='unassigned';
   const mfaLogin=$('[data-mfa-login]');
+  const roleLabels={legacy_admin:'Administrador',owner:'Proprietário',manager:'Gerente',employee:'Funcionário',unassigned:'Sem autorização'};
   function needsMfa(m){return m.current!=='aal2'&&(m.next==='aal2'||m.factors.length>0);}
-  function clearEnrollment(){
-    pendingFactor=null;
-    $('[data-mfa-enrollment]').reset();$('[data-mfa-enrollment]').hidden=true;
-    $('[data-mfa-qr]').removeAttribute('src');$('[data-mfa-secret]').textContent='';
-    $('[data-mfa-current-password]').value='';
+  function setRole(role){
+    currentRole=Object.hasOwn(roleLabels,role)?role:'unassigned';
+    document.body.dataset.gestaoRole=currentRole;
   }
+  function fullAdmin(){return currentRole==='legacy_admin'||currentRole==='owner';}
   function leaveSecurity(){
-    securityEpoch++;
-    const factor=pendingFactor;
-    clearEnrollment();$('[data-mfa-start]').hidden=true;
+    securityEpoch++;teamEpoch++;
     $('[data-security-message]').hidden=true;
     $('[data-security-history]').replaceChildren();
-    if(factor&&!factor.busy)window.GestaoAuth.cancelMfa(factor.id).catch(()=>{});
+    $('[data-team-message]').hidden=true;$('[data-team-list]').replaceChildren();
+    $('[data-team-form]').reset();$('[data-team-manage]').hidden=true;
   }
   async function authorizePanel(){
     const state=await window.GestaoAuth.mfaState();
@@ -134,7 +133,9 @@
       for(const f of state.factors){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||'Aplicativo autenticador';select.append(o);}
       $('[data-mfa-code]').value='';$('[data-mfa-error]').hidden=true;$('[data-mfa-code]').focus();return false;
     }
-    await window.GestaoApi.getDashboardSummary();
+    const result=await window.GestaoApi.getDashboardSummary();
+    setRole(result.role);
+    if(currentRole==='unassigned')throw Error('Conta sem autorização.');
     mfaLogin.hidden=true;return true;
   }
   mfaLogin.addEventListener('submit',async e=>{
@@ -149,55 +150,73 @@
   $('[data-mfa-back]').addEventListener('click',async()=>{try{await window.GestaoAuth.signOut();}finally{showLogin();}});
   function securityMessage(message,error=false){const el=$('[data-security-message]');el.textContent=message;el.dataset.kind=error?'error':'success';el.hidden=false;}
   async function loadSecurity(){
-    const epoch=++securityEpoch,status=$('[data-mfa-status]'),start=$('[data-mfa-start]'),revoke=$('[data-security-revoke]'),history=$('[data-security-history]');
+    const epoch=++securityEpoch,revoke=$('[data-security-revoke]'),history=$('[data-security-history]');
     const active=()=>epoch===securityEpoch&&!appView.hidden&&currentPage()==='configuracoes';
-    status.textContent='Consultando…';start.hidden=true;revoke.disabled=true;history.textContent='Consultando…';
-    const [m,h]=await Promise.allSettled([window.GestaoAuth.mfaState(),window.GestaoApi.securityHistory()]);
-    if(!active())return;
-    if(m.status==='fulfilled'){
-      const enabled=m.value.factors.length>0||m.value.next==='aal2';
-      status.textContent=enabled?'Ativada':'Não configurada';status.dataset.enabled=String(enabled);
-      $('[data-mfa-description]').textContent=enabled?'Seu acesso requer um código temporário. Se perder o autenticador, procure o responsável pela conta.':'Use um aplicativo autenticador para proteger o acesso.';
-      start.hidden=enabled||Boolean(pendingFactor);revoke.disabled=false;
-    }else status.textContent='Indisponível';
-    if(h.status!=='fulfilled'||!Array.isArray(h.value.events)){history.textContent='Não foi possível consultar o histórico.';return;}
+    revoke.disabled=true;history.textContent='Consultando…';
+    try{
+      const h=await window.GestaoApi.securityHistory();
+      if(!active())return;
+      revoke.disabled=false;
+      if(!Array.isArray(h.events))throw Error('Histórico inválido.');
     history.replaceChildren();
     const labels={session_started:'Acesso autorizado',revoked:'Sessão revogada ou inexistente',idle:'Sessão expirada por inatividade',max_age:'Sessão expirada pelo limite de tempo',mfa_required:'Segundo fator necessário'};
-    if(!h.value.events.length){history.textContent='Nenhum acesso registrado.';return;}
+    if(!h.events.length){history.textContent='Nenhum acesso registrado.';return;}
     const list=document.createElement('ul');list.className='security-history-list';
-    for(const event of h.value.events){const row=document.createElement('li'),title=document.createElement('strong'),time=document.createElement('small');title.textContent=labels[event.event]||'Evento de segurança';time.textContent=fmtDate(event.occurred_at);row.append(title,time);list.append(row);}history.append(list);
+    for(const event of h.events){const row=document.createElement('li'),title=document.createElement('strong'),time=document.createElement('small');title.textContent=labels[event.event]||'Evento de segurança';time.textContent=fmtDate(event.occurred_at);row.append(title,time);list.append(row);}history.append(list);
+    }catch{if(active())history.textContent='Não foi possível consultar o histórico.';}
   }
-  $('[data-mfa-start]').addEventListener('submit',async e=>{
-    e.preventDefault();const form=e.currentTarget,b=$('[data-mfa-start-submit]'),input=$('[data-mfa-current-password]'),password=input.value,epoch=securityEpoch;
-    if(b.disabled||pendingFactor)return;
-    if(!password)return securityMessage('Informe sua senha atual.',true);
-    input.value='';b.disabled=true;
+  function teamMessage(message,error=false){const el=$('[data-team-message]');el.textContent=message;el.dataset.kind=error?'error':'success';el.hidden=false;}
+  async function loadTeam(){
+    const epoch=++teamEpoch,root=$('[data-team-list]'),manage=$('[data-team-manage]');
+    const active=()=>epoch===teamEpoch&&!appView.hidden&&currentPage()==='configuracoes';
+    manage.hidden=true;root.replaceChildren();$('[data-team-role]').textContent=roleLabels[currentRole]||'Sem autorização';
     try{
-      const d=await window.GestaoAuth.enrollMfa(password);
-      if(epoch!==securityEpoch||currentPage()!=='configuracoes'||appView.hidden){await window.GestaoAuth.cancelMfa(d.id);return;}
-      const qr=d?.totp?.qr_code;
-      if(typeof qr!=='string'||!/^data:image\/svg\+xml[;,]/i.test(qr)||typeof d.totp.secret!=='string'){await window.GestaoAuth.cancelMfa(d.id);throw Error('QR inválido');}
-      pendingFactor={id:d.id,busy:false};
-      $('[data-mfa-qr]').src=qr;$('[data-mfa-secret]').textContent=d.totp.secret;
-      $('[data-mfa-enrollment]').hidden=false;form.hidden=true;$('[data-security-message]').hidden=true;
-    }catch(err){if(epoch===securityEpoch)securityMessage(err?.message==='A senha atual está incorreta.'?err.message:'Não foi possível iniciar a configuração do autenticador.',true);}
-    finally{b.disabled=false;}
+      const data=await window.GestaoApi.team();
+      if(!active())return;
+      setRole(data.role);$('[data-team-role]').textContent=roleLabels[currentRole]||'Sem autorização';
+      $('[data-team-description]').textContent=data.canManage?'Convide pessoas e configure o acesso de cada membro.':'Seu acesso é definido pelo administrador.';
+      if(!data.canManage)return;
+      manage.hidden=false;
+      if(!Array.isArray(data.users))throw Error('Equipe inválida.');
+      for(const u of data.users){
+        const row=document.createElement('div');row.className='team-user';
+        const title=document.createElement('strong');title.textContent=u.name||u.email;row.append(title);
+        const info=document.createElement('small');info.textContent=u.email+' · '+(roleLabels[u.role]||'Sem cargo')+' · '+(u.active?'Ativo':'Inativo');row.append(info);
+        if(['manager','employee'].includes(u.role)){
+          const edit=document.createElement('form');edit.className='team-edit';
+          const role=document.createElement('select');role.setAttribute('aria-label','Cargo de '+u.email);
+          for(const [v,label] of [['manager','Gerente'],['employee','Funcionário']]){const option=document.createElement('option');option.value=v;option.textContent=label;role.append(option);}role.value=u.role;
+          const status=document.createElement('select');status.setAttribute('aria-label','Status de '+u.email);
+          for(const [v,label] of [['true','Ativo'],['false','Inativo']]){const option=document.createElement('option');option.value=v;option.textContent=label;status.append(option);}status.value=String(u.active);
+          const pass=document.createElement('input');pass.type='password';pass.autocomplete='current-password';pass.placeholder='Sua senha atual';pass.setAttribute('aria-label','Confirme sua senha atual');pass.required=true;
+          const save=document.createElement('button');save.className='btn btn-outline';save.type='submit';save.textContent='Salvar';
+          edit.append(role,status,pass,save);row.append(edit);
+          edit.addEventListener('submit',async e=>{
+            e.preventDefault();if(save.disabled||!pass.value)return;
+            if(!confirm('Alterar o acesso desta conta?')){pass.value='';return;}
+            const password=pass.value;pass.value='';save.disabled=true;
+            try{const result=await window.GestaoApi.teamAction({action:'update',id:u.id,name:u.name,role:role.value,active:status.value==='true',password});if(active()){teamMessage(result.message||'Acesso atualizado.');await loadTeam();}}
+            catch(err){if(active())teamMessage(err.message||'Não foi possível alterar a conta.',true);}
+            finally{save.disabled=false;}
+          });
+        }else{const protect=document.createElement('small');protect.textContent='Conta administrativa protegida';row.append(protect);}
+        root.append(row);
+      }
+    }catch(err){if(active())teamMessage(err.message||'Não foi possível consultar a equipe.',true);}
+  }
+  $('[data-team-form]').addEventListener('submit',async e=>{
+    e.preventDefault();const form=e.currentTarget,action=e.submitter?.value,epoch=teamEpoch;
+    if(!['invite','authorize'].includes(action)||!fullAdmin())return;
+    const email=form.elements.namedItem('email'),pass=form.elements.namedItem('password');
+    if(!email.value.trim()||!email.checkValidity()||!pass.value)return teamMessage('Informe e-mail válido e sua senha atual.',true);
+    if(!confirm(action==='invite'?'Enviar convite para este e-mail?':'Autorizar esta conta com o cargo selecionado?')){pass.value='';return;}
+    const body={action,email:email.value.trim(),name:form.elements.namedItem('name').value,role:form.elements.namedItem('role').value,active:true,password:pass.value};
+    pass.value='';const buttons=form.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+    try{const result=await window.GestaoApi.teamAction(body);if(epoch===teamEpoch){teamMessage(result.message||'Operação concluída.');if(action==='authorize')form.reset();await loadTeam();}}
+    catch(err){if(epoch===teamEpoch)teamMessage(err.message||'Não foi possível concluir.',true);}
+    finally{buttons.forEach(b=>b.disabled=false);}
   });
-  $('[data-mfa-enrollment]').addEventListener('submit',async e=>{
-    e.preventDefault();const f=pendingFactor,b=$('[data-mfa-enroll-submit]'),cancel=$('[data-mfa-enroll-cancel]');
-    if(!f||f.busy)return;f.busy=true;b.disabled=true;cancel.disabled=true;
-    try{
-      await window.GestaoAuth.verifyMfa(f.id,$('[data-mfa-enroll-code]').value.trim());
-      if(pendingFactor===f){clearEnrollment();securityMessage('Autenticador ativado.');await loadSecurity();}
-    }catch{if(pendingFactor===f)securityMessage('Não foi possível validar o código. Confira e tente novamente.',true);}
-    finally{f.busy=false;b.disabled=false;cancel.disabled=false;}
-  });
-  $('[data-mfa-enroll-cancel]').addEventListener('click',async()=>{
-    const f=pendingFactor;if(!f||f.busy)return;f.busy=true;
-    try{await window.GestaoAuth.cancelMfa(f.id);if(pendingFactor===f){clearEnrollment();await loadSecurity();}}
-    catch{if(pendingFactor===f)securityMessage('Não foi possível cancelar. Tente novamente.',true);}
-    finally{f.busy=false;}
-  });
+  $('[data-team-refresh]').addEventListener('click',()=>loadTeam());
   $('[data-security-revoke]').addEventListener('click',async()=>{
     if(!confirm('Encerrar as outras sessões? Isso pode desconectar o MCP desta conta.'))return;
     try{await window.GestaoAuth.revokeOtherSessions();securityMessage('Outras sessões encerradas.');await loadSecurity();}
@@ -207,7 +226,7 @@
 
   function showLogin(message) {
     appView.hidden = true;
-    mfaLogin.hidden=true;mfaLogin.reset();leaveSecurity();
+    mfaLogin.hidden=true;mfaLogin.reset();leaveSecurity();setRole('unassigned');
     for(const name of ['order','product','stock']){
       const drawer=$('[data-'+name+'-drawer]'),overlay=$('[data-'+name+'-drawer-overlay]');
       if(drawer)drawer.hidden=true;if(overlay)overlay.hidden=true;
@@ -386,6 +405,7 @@
     if(appView.hidden)return;
     closeProductDrawer();
     const page = currentPage();
+    if(!fullAdmin()&&['integracao','anuncios'].includes(page)){window.location.hash='#/dashboard';return;}
     $('[data-view="app"]').classList.toggle('is-products-route', page === 'produtos');
     $('.gestao-main').scrollTop = 0;
     $$('[data-page]').forEach((el) => { el.hidden = el.dataset.page !== page; });
@@ -499,12 +519,12 @@
       $('[data-stat="lastWebhookAtLabel"]').textContent=fmtDate(summary.lastWebhookAt);
       renderState('dashboard',null);
       $('[data-dashboard-stats]').hidden=false;$('[data-dashboard-extra]').hidden=false;
-      await Promise.all([loadDashboardChart(),loadDashboardRecent(epoch)]);
+      if(currentRole!=='employee')await Promise.all([loadDashboardChart(),loadDashboardRecent(epoch)]);
     }catch(err){if(epoch!==dashboardSequence||currentPage()!=='dashboard')return;if(err.status===401)return handleSessionExpired('dashboard');renderState('dashboard','error','Não foi possível carregar o resumo agora.');}
     finally{if(epoch===dashboardSequence)refresh.disabled=false;}
   }
   $('[data-dashboard-refresh]').addEventListener('click',()=>loadDashboard());
-  $('[data-dashboard-period]').addEventListener('change',()=>loadDashboardChart());
+  $('[data-dashboard-period]').addEventListener('change',()=>{if(currentRole!=='employee')loadDashboardChart();});
   $('[data-dash-new]').addEventListener('click',()=>openProductDrawer('create',null));
   $$('[data-dash-stock]').forEach(btn=>btn.addEventListener('click',()=>{
     const filter=btn.dataset.dashStock;
@@ -1472,7 +1492,7 @@
     const session = await window.GestaoAuth.getSession();
     const email = session?.user?.email || '—';
     $('[data-settings-email]').textContent = email;
-    await loadSecurity();
+    await Promise.all([loadSecurity(),loadTeam()]);
   }
 
   $('[data-password-change-form]')?.addEventListener('submit', async (event) => {

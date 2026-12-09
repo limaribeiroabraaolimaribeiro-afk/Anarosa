@@ -21,7 +21,7 @@ Deno.test('MCP permission denials and outages do not request OAuth renewal', () 
 });
 function mockDb(valid: boolean, active: boolean | null, dbError=false): Db {
   return {auth:{getUser:()=>Promise.resolve({data:{user:valid?{id:'test-user'}:null},error:valid?null:{}})},
-    rpc:()=>Promise.resolve({data:{ok:true},error:null}),
+    rpc:()=>Promise.resolve({data:{ok:true,role:'legacy_admin'},error:null}),
     from:()=>({select:()=>({eq:()=>({maybeSingle:()=>Promise.resolve({data:active===null?null:{user_id:'test-user',email:'test@example.invalid',name:null,active},error:dbError?{}:null})})})})} as unknown as Db;
 }
 Deno.test('administrative allowlist stays fail-closed', async () => {

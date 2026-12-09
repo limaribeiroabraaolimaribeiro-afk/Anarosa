@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { requireAdminUser } from '../_shared/admin-user-auth.ts';
+import { requireAdminUser, adminEndpoint } from '../_shared/admin-user-auth.ts';
 import { UnauthorizedError } from '../_shared/errors.ts';
 import { AdminRepository } from '../_shared/admin-repo.ts';
 import { CatalogRepository, type AdminProductListItem } from '../_shared/catalog-repo.ts';
@@ -27,7 +27,7 @@ function fakeAuthDb(opts: {
       getUser: (_token: string) =>
         Promise.resolve(opts.getUserResult ?? { data: { user: { id: 'user-1' } }, error: null }),
     },
-    rpc: () => Promise.resolve(opts.sessionResult??{data:{ok:true},error:null}),
+    rpc: () => Promise.resolve(opts.sessionResult??{data:{ok:true,role:'legacy_admin'},error:null}),
     from: (_table: string) => ({
       select: () => ({
         eq: () => ({
@@ -66,7 +66,7 @@ Deno.test('requireAdminUser: sessão válida + admin ativo → retorna o usuári
   const db = fakeAuthDb({ adminRow: { user_id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja', active: true } });
   // deno-lint-ignore no-explicit-any
   const admin = await requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any);
-  assert.deepEqual(admin, { id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja' });
+  assert.deepEqual(admin, { id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja', role:'legacy_admin' });
 });
 
 Deno.test('requireAdminUser: falha ao consultar store_admins → 401 (fecha, não abre)', async () => {
@@ -314,4 +314,11 @@ Deno.test('session security: RPC outage fails closed',async()=>{
  const db=fakeAuthDb({adminRow:{user_id:'user-1',active:true},sessionResult:{data:null,error:{message:'unavailable'}}});
  // deno-lint-ignore no-explicit-any
  await assert.rejects(()=>requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'),db as any),UnauthorizedError);
+});
+
+Deno.test('RBAC route cannot be changed by appending a path suffix',()=>{
+ assert.equal(adminEndpoint('https://x.test/functions/v1/admin-product-delete/admin-products'),'admin-product-delete');
+ assert.equal(adminEndpoint('https://x.test/admin-product-delete/admin-products'),'admin-product-delete');
+ assert.equal(adminEndpoint('https://x.test/admin-products?path=admin-product-delete'),'admin-products');
+ assert.equal(adminEndpoint('https://x.test/'),'legacy');
 });

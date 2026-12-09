@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
     const data = name === 'admin-dashboard-summary'
       ? {
         ok: true,
-        summary: { revenueToday: 0, revenueMonth: 0, newOrders: 1, ordersToday: 1, dailyRevenue: [] },
+        role:'legacy_admin',summary: { revenueToday: 0, revenueMonth: 0, newOrders: 1, ordersToday: 1, dailyRevenue: [] },
       }
       : name === 'admin-products'
       ? { ok: true, items: [product], total: 1 }
@@ -716,7 +716,7 @@ test('mobile orders filters, quick tabs, date range and empty state work',async(
 
 test('dashboard mobile shows real metrics, zero-sales graph and quick actions',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.route('**/admin-dashboard-summary',r=>r.fulfill({json:{ok:true,summary:{newOrders:0,ordersToday:0,customers:0,revenueToday:0,revenueMonth:0,lowStockProducts:27,outOfStockProducts:0,activeProducts:35,pendingPayments:0,paidToday:0,blingSyncFailed:0,blingConnected:true}}}));
+  await page.route('**/admin-dashboard-summary',r=>r.fulfill({json:{ok:true,role:'legacy_admin',summary:{newOrders:0,ordersToday:0,customers:0,revenueToday:0,revenueMonth:0,lowStockProducts:27,outOfStockProducts:0,activeProducts:35,pendingPayments:0,paidToday:0,blingSyncFailed:0,blingConnected:true}}}));
   await page.route('**/admin-orders*',r=>r.fulfill({json:{ok:true,items:[],total:0}}));
   await page.goto('/gestao/#/dashboard');
   await expect(page.locator('[data-dashboard-stats] .dash-kpi')).toHaveCount(5);
@@ -772,6 +772,24 @@ test('verified MFA is required before the dashboard opens',async({page})=>{
 test('security history is rendered from the server without HTML injection',async({page})=>{
  await page.route('**/admin-security-history',r=>r.fulfill({json:{ok:true,events:[{event:'session_started',occurred_at:'2026-12-09T13:00:00Z'}]}}));
  await page.goto('/gestao/#/configuracoes');
- await expect(page.locator('[data-mfa-status]')).toHaveText('Não configurada');
+ await expect(page.locator('[data-mfa-start]')).toHaveCount(0);
  await expect(page.locator('[data-security-history]')).toContainText('Acesso autorizado');
+});
+
+test('employee dashboard hides financial indicators and restricted navigation',async({page})=>{
+ await page.route('**/admin-dashboard-summary',r=>r.fulfill({json:{ok:true,role:'employee',summary:{newOrders:0,ordersToday:0,customers:0,activeProducts:1,lowStockProducts:0,outOfStockProducts:0}}}));
+ await page.goto('/gestao/#/dashboard');
+ await expect(page.locator('[data-view="app"]')).toBeVisible();
+ await expect(page.locator('body')).toHaveAttribute('data-gestao-role','employee');
+ await expect(page.locator('.dash-kpi-money').first()).toBeHidden();
+ await expect(page.locator('[data-nav="integracao"]')).toBeHidden();
+ await page.goto('/gestao/#/integracao');
+ await expect(page.locator('[data-page="dashboard"]')).toBeVisible();
+});
+test('team card displays protected administrator and restricted user',async({page})=>{
+ await page.route('**/admin-team',r=>r.fulfill({json:{ok:true,role:'legacy_admin',canManage:true,users:[{id:'1',name:'Administrador',email:'admin@example.invalid',role:'legacy_admin',active:true},{id:'2',name:'Equipe',email:'staff@example.invalid',role:'employee',active:true}]}}));
+ await page.goto('/gestao/#/configuracoes');
+ await expect(page.locator('[data-team-list]')).toContainText('Conta administrativa protegida');
+ await expect(page.locator('[data-team-list] .team-edit')).toHaveCount(1);
+ await expect(page.locator('[data-mfa-start]')).toHaveCount(0);
 });

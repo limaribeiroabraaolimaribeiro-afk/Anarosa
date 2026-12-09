@@ -15,7 +15,7 @@ Deno.serve(async(req)=>{
   const p=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
   const claims=JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));
   if(claims.sub!==data.user.id||typeof claims.session_id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(claims.session_id))return reply(401,{message:'Sessão inválida.'});
-  const check=await db.rpc('gestao_session_check_v2',{p_user:data.user.id,p_session:claims.session_id,p_aal:claims.aal??'aal1'});
+  const check=await db.rpc('gestao_session_check_v3',{p_user:data.user.id,p_session:claims.session_id,p_aal:claims.aal??'aal1',p_endpoint:'admin-security-history',p_method:req.method});
   if(check.error)return reply(503,{message:'Não foi possível validar a sessão.'});
   if(check.data?.ok!==true)return reply(401,{message:'Acesso não autorizado.'});
   const history=await db.rpc('gestao_access_history',{p_user:data.user.id});
