@@ -294,41 +294,99 @@
   // ---------------------------------------------------------------
   // DASHBOARD
   // ---------------------------------------------------------------
-  async function loadDashboard() {
-    renderState('dashboard', 'loading');
-    $('[data-dashboard-stats]').hidden = true;
-    $('[data-dashboard-extra]').hidden = true;
-    try {
-      const { summary } = await window.GestaoApi.getDashboardSummary();
-      renderState('dashboard', null);
 
-      const cards = [
-        ['Pedidos novos', summary.newOrders],
-        ['Pedidos hoje', summary.ordersToday],
-        ['Recebido hoje', fmtMoney(summary.revenueToday)],
-        ['Vendas no mês', fmtMoney(summary.revenueMonth)],
-        ['Clientes', summary.customers],
-      ];
-      $('[data-dashboard-stats]').innerHTML = cards.map(([label, value]) => `
-        <div class="gestao-stat-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
-      `).join('');
-      $('[data-dashboard-stats]').hidden = false;
-
-      $('[data-stat="lowStockProducts"]').textContent = summary.lowStockProducts;
-      $('[data-stat="outOfStockProducts"]').textContent = summary.outOfStockProducts;
-      $('[data-stat="activeProducts"]').textContent = summary.activeProducts;
-      $('[data-stat="pendingPayments"]').textContent = summary.pendingPayments;
-      $('[data-stat="paidToday"]').textContent = summary.paidToday;
-      $('[data-stat="blingSyncFailed"]').textContent = summary.blingSyncFailed;
-      $('[data-stat="blingConnectedLabel"]').textContent = summary.blingConnected ? 'Conectado' : 'Não conectado';
-      $('[data-stat="lastSyncAtLabel"]').textContent = fmtDate(summary.lastSyncAt);
-      $('[data-stat="lastWebhookAtLabel"]').textContent = fmtDate(summary.lastWebhookAt);
-      $('[data-dashboard-extra]').hidden = false;
-    } catch (err) {
-      if (err.status === 401) return handleSessionExpired('dashboard');
-      renderState('dashboard', 'error', 'Não foi possível carregar o resumo agora.');
-    }
+  let dashboardSequence=0, dashboardChartSequence=0;
+  const dashboardIcons={"bag":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 7h14l1 14H4Z M8 8V6a4 4 0 0 1 8 0v2\"/></svg>","box":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 7 9-4 9 4v10l-9 4-9-4Z M3 7l9 4 9-4 M12 11v10 M7 5l10 5v4\"/></svg>","users":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-3a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v3 M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 7 M18 14a4 4 0 0 1 3 4v3\"/></svg>","wallet":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5h16a2 2 0 0 1 2 2v12H3V5z M3 5l14-3v3 M21 10h-6v5h6 M17 12.5h1\"/></svg>","chart":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20h16 M7 16V10 M12 16V5 M17 16V8\"/></svg>","bolt":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m13 2-9 12h7l-1 8 10-13h-7z\"/></svg>","tag":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3h8l10 10-8 8L3 11z M7 7h.01\"/></svg>","link":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m8 12 5-5a4 4 0 0 1 6 6l-3 3 M16 12l-5 5a4 4 0 0 1-6-6l3-3\"/></svg>","clock":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v6l4 2\"/></svg>","alert":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3 10 18H2z M12 9v4 M12 17h.01\"/></svg>","check":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12l5 5L20 6\"/></svg>","out":"<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5l14 14 M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20\"/></svg>"};
+  function dashboardSeries(orders,days,now=new Date()){
+ const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+ const key=d=>{const p=fmt.formatToParts(d);return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
+ const today=key(now),map=new Map();
+ for(let n=days-1;n>=0;n--){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);map.set(d.toISOString().slice(0,10),0);}
+ for(const o of orders){const date=new Date(o.createdAt);if(o.status==='cancelled'||!Number.isFinite(date.getTime())||o.total==null||!Number.isFinite(Number(o.total)))continue;const k=key(date);if(map.has(k))map.set(k,map.get(k)+Math.round(Number(o.total)*100));}
+ return [...map].map(([date,cents])=>({date,value:cents/100}));
+}
+  function dashboardNumber(value,money=false){
+    if(value==null||!Number.isFinite(Number(value)))return '—';
+    return money?fmtMoney(value):Number(value).toLocaleString('pt-BR');
   }
+  function renderDashboardChart(series){
+    const el=$('[data-dashboard-chart]'),total=series.reduce((s,d)=>s+Math.round(d.value*100),0)/100;
+    $('[data-dashboard-chart-total]').textContent=fmtMoney(total);
+    const W=360,H=144,L=47,R=12,T=10,B=27, baseline=H-B;
+    const max=Math.max(1,...series.map(d=>d.value)),min=Math.min(0,...series.map(d=>d.value)),range=max-min;
+    const x=i=>L+(W-L-R)*(i/(series.length-1||1));
+    const y=v=>T+(max-v)/range*(baseline-T);
+    const pts=series.map((d,i)=>[x(i),y(d.value)]);
+    const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' ');
+    const axis=Array.from({length:4},(_,i)=>{const v=min+range*i/3,yy=y(v);return '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#e9dfd0"/><text x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end" fill="#786954" font-size="9">'+escapeHtml(new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(v))+'</text>';}).join('');
+    const labels=series.map((d,i)=>((series.length<=7||i===0||i===series.length-1||i%7===0)?'<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="#786954" font-size="9">'+d.date.slice(8)+'/'+d.date.slice(5,7)+'</text>':'')).join('');
+    const dots=pts.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(series.length<=7?3:1.8)+'" fill="white" stroke="#89652e" stroke-width="1.5"><title>'+escapeHtml(series[i].date+' · '+fmtMoney(series[i].value))+'</title></circle>').join('');
+    el.innerHTML='<svg class="dash-line-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Valor diário dos pedidos em reais"><defs><linearGradient id="dash-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#b88c45" stop-opacity=".32"/><stop offset="100%" stop-color="#b88c45" stop-opacity=".03"/></linearGradient></defs>'+axis+'<path d="'+path+' L'+x(series.length-1)+' '+y(0)+' L'+x(0)+' '+y(0)+' Z" fill="url(#dash-area)"/><path d="'+path+'" fill="none" stroke="#89652e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+labels+'</svg>'+(series.every(d=>d.value===0)?'<p class="dash-chart-empty">Nenhum valor registrado no período.</p>':'')+'<details class="dash-chart-data"><summary>Ver valores por dia</summary><ul>'+series.map(d=>'<li><span>'+d.date.slice(8)+'/'+d.date.slice(5,7)+'</span><strong>'+fmtMoney(d.value)+'</strong></li>').join('')+'</ul></details>';
+  }
+  async function loadDashboardChart(){
+    const token=++dashboardChartSequence,epoch=dashboardSequence,el=$('[data-dashboard-chart]');
+    const active=()=>token===dashboardChartSequence&&epoch===dashboardSequence&&currentPage()==='dashboard';
+    $('[data-dashboard-chart-total]').textContent='—';el.textContent='Carregando gráfico…';
+    try{
+      const period=$('[data-dashboard-period]').value==='30'?'30':'7',now=new Date(),dates=orderDates(period,'','',now);
+      const rows=[],ids=new Set(),batch=100,cap=2000;
+      for(let offset=0;;offset+=batch){
+        const data=await window.GestaoApi.listOrders({...dates,limit:batch,offset});
+        if(!active())return;
+        if(!Array.isArray(data.items)||!Number.isInteger(data.total)||data.total<0)throw Error('invalid');
+        if(data.total>cap)throw Error('limit');
+        for(const o of data.items){if(!o?.id||ids.has(o.id))throw Error('changed');ids.add(o.id);rows.push(o);}
+        if(rows.length===data.total)break;
+        if(rows.length>data.total||data.items.length<batch)throw Error('incomplete');
+      }
+      if(active())renderDashboardChart(dashboardSeries(rows,Number(period),now));
+    }catch(err){if(!active())return;if(err.status===401)return handleSessionExpired('dashboard');el.textContent=err.message==='limit'?'Muitos pedidos neste período. Selecione 7 dias.':'Não foi possível carregar o gráfico.';}
+  }
+  async function loadDashboardRecent(epoch){
+    const el=$('[data-dashboard-recent]');el.textContent='Carregando pedidos…';
+    try{
+      const data=await window.GestaoApi.listOrders({limit:3,offset:0});
+      if(epoch!==dashboardSequence||currentPage()!=='dashboard')return;
+      if(!Array.isArray(data.items))throw Error('invalid');
+      if(!data.items.length){el.innerHTML='<div class="dash-recent-empty">'+dashboardIcons.bag+'<p>Nenhum pedido registrado.</p></div>';return;}
+      el.innerHTML=data.items.slice(0,3).map(o=>'<button type="button" class="dash-recent-row" data-dash-order="'+escapeHtml(o.id)+'"><span class="dash-recent-icon">'+dashboardIcons.bag+'</span><span class="dash-recent-main"><strong>Pedido #'+escapeHtml(o.orderNumber||String(o.id).slice(0,8))+'</strong><small>'+escapeHtml(fmtDate(o.createdAt))+'</small></span><span class="dash-recent-value"><strong>'+dashboardNumber(o.total,true)+'</strong>'+paymentStatusBadgeHTML(o.paymentStatus)+'</span><span aria-hidden="true" class="dash-arrow">›</span></button>').join('');
+      el.querySelectorAll('[data-dash-order]').forEach(btn=>btn.addEventListener('click',()=>openOrderDrawer(btn.dataset.dashOrder)));
+    }catch(err){if(epoch!==dashboardSequence||currentPage()!=='dashboard')return;if(err.status===401)return handleSessionExpired('dashboard');el.textContent='Não foi possível carregar os últimos pedidos.';}
+  }
+  async function loadDashboard(){
+    const epoch=++dashboardSequence;
+    dashboardChartSequence++;
+    renderState('dashboard','loading');
+    $('[data-dashboard-stats]').hidden=true;$('[data-dashboard-extra]').hidden=true;
+    const refresh=$('[data-dashboard-refresh]');refresh.disabled=true;
+    try{
+      const {summary}=await window.GestaoApi.getDashboardSummary();
+      if(epoch!==dashboardSequence||currentPage()!=='dashboard')return;
+      if(!summary)throw Error('invalid');
+      const cards=[['Pedidos novos',summary.newOrders,'bag',false],['Pedidos hoje',summary.ordersToday,'box',false],['Clientes',summary.customers,'users',false],['Vendas hoje',summary.revenueToday,'wallet',true],['Vendas no mês',summary.revenueMonth,'chart',true]];
+      $('[data-dashboard-stats]').innerHTML=cards.map(([label,value,ic,money])=>'<div class="gestao-stat-card dash-kpi '+(money?'dash-kpi-money':'')+'"><span class="dash-kpi-icon">'+dashboardIcons[ic]+'</span><span class="dash-kpi-label">'+escapeHtml(label)+'</span><strong>'+escapeHtml(dashboardNumber(value,money))+'</strong></div>').join('');
+      for(const key of ['lowStockProducts','outOfStockProducts','activeProducts','pendingPayments','paidToday','blingSyncFailed'])$('[data-stat="'+key+'"]').textContent=dashboardNumber(summary[key]);
+      $('[data-stat="blingConnectedLabel"]').textContent=summary.blingConnected?'Conectado':'Não conectado';
+      $('[data-stat="lastSyncAtLabel"]').textContent=fmtDate(summary.lastSyncAt);
+      $('[data-stat="lastWebhookAtLabel"]').textContent=fmtDate(summary.lastWebhookAt);
+      renderState('dashboard',null);
+      $('[data-dashboard-stats]').hidden=false;$('[data-dashboard-extra]').hidden=false;
+      await Promise.all([loadDashboardChart(),loadDashboardRecent(epoch)]);
+    }catch(err){if(epoch!==dashboardSequence||currentPage()!=='dashboard')return;if(err.status===401)return handleSessionExpired('dashboard');renderState('dashboard','error','Não foi possível carregar o resumo agora.');}
+    finally{if(epoch===dashboardSequence)refresh.disabled=false;}
+  }
+  $('[data-dashboard-refresh]').addEventListener('click',()=>loadDashboard());
+  $('[data-dashboard-period]').addEventListener('change',()=>loadDashboardChart());
+  $('[data-dash-new]').addEventListener('click',()=>openProductDrawer('create',null));
+  $$('[data-dash-stock]').forEach(btn=>btn.addEventListener('click',()=>{
+    const filter=btn.dataset.dashStock;
+    $('[data-products-active]').value='true';
+    $('[data-products-stock]').value=filter==='active'?'':filter;
+    $('[data-products-photo]').value='all';
+    $('[data-products-group]').checked=true;
+    $('[data-products-search]').value='';
+    window.location.hash='#/produtos';
+  }));
 
   // ---------------------------------------------------------------
   // PEDIDOS

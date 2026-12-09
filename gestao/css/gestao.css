@@ -1137,3 +1137,74 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
  [data-page="pedidos"] [data-order-row] td:nth-child(5),[data-page="pedidos"] [data-order-row] td:nth-child(8){display:none}
  [data-page="pedidos"] [data-order-row] td:nth-child(7){font-weight:700;color:#634015;font-size:15px}
 }
+
+/* Visão geral ANAROSA — indicadores compactos e hierarquia visual. */
+[data-page="dashboard"] .dash-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 13px}
+[data-page="dashboard"] .dash-intro p{font-size:12px;color:var(--muted);line-height:1.45}
+[data-page="dashboard"] .dash-refresh{font-size:12px;min-height:36px;white-space:nowrap;padding:7px 11px}
+[data-page="dashboard"] .dash-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0 0 12px}
+[data-page="dashboard"] .dash-kpis[hidden],[data-page="dashboard"] .dash-content[hidden]{display:none}
+[data-page="dashboard"] .dash-kpi{grid-column:span 2;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;column-gap:7px;row-gap:3px;padding:11px 9px;border-radius:12px;min-width:0;box-shadow:0 2px 6px #63401508}
+[data-page="dashboard"] .dash-kpi-icon{grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;background:#eee3d0;color:#82632e;border-radius:8px}
+[data-page="dashboard"] .dash-kpi-icon .icon{width:19px;height:19px}
+[data-page="dashboard"] .dash-kpi-label{font-size:11px;line-height:1.2;color:#6d6257;overflow-wrap:anywhere}
+[data-page="dashboard"] .dash-kpi strong{font-family:inherit;font-size:22px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+[data-page="dashboard"] .dash-kpi-money{grid-column:span 3;grid-template-columns:34px minmax(0,1fr);padding:14px 10px;background:linear-gradient(125deg,#92733e,#745524);border-color:#82632e}
+[data-page="dashboard"] .dash-kpi-money .dash-kpi-label,[data-page="dashboard"] .dash-kpi-money strong{color:#fff}
+[data-page="dashboard"] .dash-kpi-money .dash-kpi-icon{background:#ffffff20;color:#fff;width:34px;height:34px}
+[data-page="dashboard"] .dash-kpi-money strong{font-size:19px}
+[data-page="dashboard"] .dash-content{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+[data-page="dashboard"] .dash-content>.gestao-card{margin:0;padding:13px;border-radius:12px;min-width:0;box-shadow:0 2px 6px #63401508}
+[data-page="dashboard"] .dash-chart-card,[data-page="dashboard"] .dash-recent-card,[data-page="dashboard"] .dash-diagnostics{grid-column:1/-1}
+[data-page="dashboard"] .dash-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+[data-page="dashboard"] .dash-section-head h2{display:flex;align-items:center;gap:7px;margin:0;font-size:19px;line-height:1.15;min-width:0}
+[data-page="dashboard"] .dash-section-head .icon{width:21px;height:21px;color:#82632e;flex-shrink:0}
+[data-page="dashboard"] .dash-section-head select{border:1px solid var(--border-soft);background:var(--white);border-radius:7px;padding:7px 5px;font:inherit;font-size:11px;color:#634015;max-width:140px;min-width:0}
+[data-page="dashboard"] .dash-chart-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+[data-page="dashboard"] .dash-chart-total strong{font-size:18px;color:#634015}
+[data-page="dashboard"] [data-dashboard-chart],[data-page="dashboard"] [data-dashboard-recent]{font-size:12px;color:var(--muted)}
+[data-page="dashboard"] .dash-line-chart{display:block;width:100%;height:auto;max-height:230px;margin-top:8px}
+[data-page="dashboard"] .dash-caption,[data-page="dashboard"] .dash-chart-empty{font-size:10px;color:var(--muted);line-height:1.45;margin:5px 0}
+[data-page="dashboard"] .dash-chart-data{font-size:11px;color:var(--muted);margin:3px 0 6px}
+[data-page="dashboard"] .dash-chart-data summary{cursor:pointer}
+[data-page="dashboard"] .dash-chart-data ul{list-style:none;padding:5px 0;margin:0}
+[data-page="dashboard"] .dash-chart-data li{display:flex;justify-content:space-between;padding:3px 0}
+[data-page="dashboard"] .dash-stock-card .gestao-mini-list{gap:0}
+[data-page="dashboard"] .dash-stock-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;background:none;border:0;border-bottom:1px solid var(--beige);padding:11px 0;color:#34271e;text-align:left;cursor:pointer;font:inherit;font-size:12px}
+[data-page="dashboard"] .dash-stock-card li:last-child .dash-stock-row{border-bottom:0}
+[data-page="dashboard"] .dash-stock-label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;line-height:1.25}
+[data-page="dashboard"] .dash-stock-label .icon{width:17px;height:17px;flex-shrink:0;color:#82632e}
+[data-page="dashboard"] .dash-stock-count{font-size:12px;min-width:25px;text-align:center;padding:4px 6px;border-radius:99px;color:#634015;background:#f3e8d1}
+[data-page="dashboard"] .dash-stock-count.low{background:#fff0ce;color:#8a5a00}
+[data-page="dashboard"] .dash-stock-count.out{background:#fbe5e2;color:#a1352b}
+[data-page="dashboard"] .dash-stock-count.active{background:#e3f1e7;color:#2d623e}
+[data-page="dashboard"] .dash-arrow{font-size:19px;color:#82632e;flex-shrink:0}
+[data-page="dashboard"] .dash-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+[data-page="dashboard"] .dash-actions-grid a,[data-page="dashboard"] .dash-actions-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px;min-height:64px;border:1px solid var(--border-soft);border-radius:8px;background:#fcfaf7;font:inherit;font-size:11px;color:#634015;text-decoration:none;cursor:pointer;text-align:center}
+[data-page="dashboard"] .dash-actions-grid .icon{width:22px;height:22px}
+[data-page="dashboard"] .dash-view-all{font-size:11px;color:#82632e;text-decoration:none;white-space:nowrap}
+[data-page="dashboard"] .dash-recent-row{display:flex;align-items:center;gap:9px;width:100%;min-width:0;text-align:left;border:1px solid var(--border-soft);background:#fcfaf7;border-radius:8px;padding:9px;margin-top:6px;color:#34271e;cursor:pointer;font:inherit}
+[data-page="dashboard"] .dash-recent-icon{display:grid;place-items:center;width:32px;height:35px;background:#eee3d0;border-radius:7px;color:#82632e;flex-shrink:0}
+[data-page="dashboard"] .dash-recent-icon .icon{width:20px;height:20px}
+[data-page="dashboard"] .dash-recent-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere;font-size:12px}
+[data-page="dashboard"] .dash-recent-main small{font-size:10px;color:var(--muted)}
+[data-page="dashboard"] .dash-recent-value{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px}
+[data-page="dashboard"] .dash-recent-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px}
+[data-page="dashboard"] .dash-recent-empty .icon{width:28px;height:28px;color:#a58b61}
+[data-page="dashboard"] .dash-diagnostics summary{cursor:pointer;font-size:12px;color:#634015}
+[data-page="dashboard"] .dash-diagnostics ul{margin-top:12px}
+[data-page="dashboard"] .dash-diagnostics li{gap:10px;overflow-wrap:anywhere}
+[data-page="dashboard"] .dash-diagnostics li strong{text-align:right}
+[data-page="dashboard"] button:focus-visible,[data-page="dashboard"] a:focus-visible,[data-page="dashboard"] select:focus-visible{outline:2px solid #82632e;outline-offset:2px}
+@media(max-width:650px){
+ [data-page="dashboard"] .dash-kpi:not(.dash-kpi-money){grid-template-columns:1fr;padding:9px 7px;gap:4px}
+ [data-page="dashboard"] .dash-kpi:not(.dash-kpi-money) .dash-kpi-icon{grid-row:auto;width:28px;height:28px}
+ [data-page="dashboard"] .dash-kpi:not(.dash-kpi-money) strong{font-size:20px}
+ [data-page="dashboard"] .dash-kpi-money{grid-template-columns:1fr;gap:5px;padding:10px}
+ [data-page="dashboard"] .dash-kpi-money .dash-kpi-icon{grid-row:auto;width:29px;height:29px}
+ [data-page="dashboard"] .dash-kpi-money strong{font-size:17px}
+ [data-page="dashboard"] .dash-content{gap:9px}
+ [data-page="dashboard"] .dash-stock-card,[data-page="dashboard"] .dash-actions-card{grid-column:1/-1}
+ [data-page="dashboard"] .dash-actions-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:340px){[data-page="dashboard"] .dash-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
