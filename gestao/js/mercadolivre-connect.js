@@ -32,11 +32,13 @@
     try{
       const s=await window.GestaoApi.mercadoLivreControl(live?'verify':'status');
       if(s.connected){
-        el.textContent='Conectado à conta '+(s.sellerNickname||'Mercado Livre')+'.';
-        if(btn)btn.textContent='Reconectar Mercado Livre';
+        el.textContent='Conectado';
+        el.title=s.sellerNickname||'Mercado Livre';
+        if(btn)btn.textContent='Reconectar';
       }else{
-        el.textContent=callbackMessages[callbackOutcome] || 'Conta Mercado Livre ainda não autorizada. Clique em Conectar Mercado Livre.';
-        if(btn)btn.textContent='Conectar Mercado Livre';
+        el.textContent='Não autorizado';
+        if(feedback&&callbackMessages[callbackOutcome])feedback.textContent=callbackMessages[callbackOutcome];
+        if(btn)btn.textContent='Conectar';
       }
       if(live&&feedback){
         if(s.verified){
@@ -50,12 +52,12 @@
     }catch(e){
       const message=e?.message || 'falha de rede';
       if(live&&feedback)feedback.textContent='Falha na verificação da API: '+message;
-      else el.textContent='Não foi possível verificar a conexão: '+message+'.';
+      else {el.textContent='Não verificado';if(feedback)feedback.textContent=message;}
     }finally{
       inFlight=false;
       if(refresh){
         refresh.disabled=false;
-        refresh.textContent='Verificar conexão';
+        refresh.textContent='Verificar';
         refresh.removeAttribute('aria-busy');
       }
     }

@@ -979,3 +979,36 @@ body.product-editor-open .gestao-app.is-products-route .gestao-main {
 .meta-ad-details .gestao-actions{display:flex;flex-wrap:wrap;gap:7px}
 .meta-ad-details .gestao-actions .btn{font-size:11px;padding:8px 10px;min-height:35px}
 @media(max-width:680px){.meta-ads-fields{grid-template-columns:1fr}.meta-ads-preview{gap:10px}.meta-ads-preview>img{width:84px;max-height:120px}.meta-ad-media{width:64px;flex-basis:64px}.meta-ad-media img{height:90px}.meta-ad-card{gap:9px;padding:10px}}
+
+/* Integrações ANAROSA — layout compacto, sem alterar outras páginas. */
+[data-page="integracao"] .integration-intro {margin:0 0 18px;color:var(--muted);font-size:14px}
+[data-page="integracao"] .integration-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;max-width:920px}
+[data-page="integracao"] .integration-tile {display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:8px;padding:16px 12px;margin:0;border-radius:14px;box-shadow:0 2px 8px rgba(70,45,22,.035)}
+[data-page="integracao"] .integration-tile[hidden], [data-page="integracao"] [hidden]{display:none!important}
+[data-page="integracao"] .integration-logo {height:46px;width:88px;display:flex;align-items:center;justify-content:center;margin:1px auto 0}
+[data-page="integracao"] .integration-logo svg{height:100%;max-width:100%;display:block}
+[data-page="integracao"] .integration-tile h2{font-family:var(--font-heading);font-size:21px;line-height:1.12;margin:0;overflow-wrap:anywhere;color:var(--brown-dark)}
+[data-page="integracao"] .integration-status {font-size:12px;font-weight:600;line-height:1.4;max-width:100%;overflow-wrap:anywhere;margin:0;color:var(--muted);min-height:22px}
+[data-page="integracao"] .integration-status[data-kind="connected"]{background:#e3f1e7;color:#2d623e;border-radius:100px;padding:4px 10px}
+[data-page="integracao"] .integration-status[data-kind="pending"]{background:#fff0d3;color:#845a18;border-radius:100px;padding:4px 10px}
+[data-page="integracao"] .integration-status[data-kind="neutral"]{background:#f0ece6;border-radius:100px;padding:4px 10px}
+[data-page="integracao"] .integration-status[data-kind="error"]{color:#9c342a}
+[data-page="integracao"] .integration-caption{font-size:12px;line-height:1.4;color:var(--muted);margin:0 0 4px;min-height:34px}
+[data-page="integracao"] .integration-buttons{width:100%;display:grid;grid-template-columns:1fr;gap:7px;margin-top:auto}
+[data-page="integracao"] .integration-buttons .btn{width:100%;min-width:0;min-height:44px;padding:9px 7px;font-size:12px;white-space:normal;line-height:1.25;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+[data-page="integracao"] .integration-details{width:100%;margin-top:2px;text-align:left;color:var(--muted);font-size:12px}
+[data-page="integracao"] .integration-details summary{cursor:pointer;min-height:32px;padding:6px 0;text-align:center}
+[data-page="integracao"] .integration-details-body{padding-top:8px;border-top:1px solid var(--border-soft)}
+[data-page="integracao"] .integration-details-body .gestao-mini-list li{flex-direction:column;gap:4px;overflow-wrap:anywhere;text-align:left;font-size:12px}
+[data-page="integracao"] .integration-feedback{font-size:11px;overflow-wrap:anywhere;margin:0}
+[data-page="integracao"] .integration-feedback:empty{display:none}
+[data-page="integracao"] .integration-tile--wa:has([data-wa-qr]:not([hidden])){grid-column:1/-1}
+[data-page="integracao"] [data-wa-qr]{width:100%;text-align:center}
+[data-page="integracao"] [data-wa-image]{display:block;margin:8px auto}
+[data-page="integracao"] .integration-extra{max-width:920px;margin:20px 0 0;border:1px solid var(--border-soft);border-radius:12px;background:var(--white)}
+[data-page="integracao"] .integration-extra>summary{cursor:pointer;padding:14px;font-size:13px;color:var(--brown-dark)}
+[data-page="integracao"] .integration-extra-content{padding:0 12px 12px}
+[data-page="integracao"] .integration-extra-content>.gestao-card:last-child{margin-bottom:0}
+@media(min-width:1050px){[data-page="integracao"] .integration-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media(max-width:600px){.gestao-view[data-page="integracao"]{padding:12px 10px 24px}[data-page="integracao"] .integration-grid{gap:10px}[data-page="integracao"] .integration-tile{padding:13px 9px;gap:7px}[data-page="integracao"] .integration-tile h2{font-size:19px}}
+@media(max-width:320px){[data-page="integracao"] .integration-grid{grid-template-columns:1fr}}
