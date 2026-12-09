@@ -1012,3 +1012,26 @@ body.product-editor-open .gestao-app.is-products-route .gestao-main {
 @media(min-width:1050px){[data-page="integracao"] .integration-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
 @media(max-width:600px){.gestao-view[data-page="integracao"]{padding:12px 10px 24px}[data-page="integracao"] .integration-grid{gap:10px}[data-page="integracao"] .integration-tile{padding:13px 9px;gap:7px}[data-page="integracao"] .integration-tile h2{font-size:19px}}
 @media(max-width:320px){[data-page="integracao"] .integration-grid{grid-template-columns:1fr}}
+
+/* Lista vertical de integrações, logos originais de arquivos de marca do Bling. */
+[data-page="integracao"] .integration-grid{grid-template-columns:minmax(0,1fr);gap:12px;max-width:780px;margin-inline:auto}
+[data-page="integracao"] .integration-tile{align-items:stretch;text-align:left;padding:16px;gap:12px;border-radius:12px;box-shadow:none}
+[data-page="integracao"] .integration-identity{display:flex;align-items:center;gap:16px;min-width:0}
+[data-page="integracao"] .integration-logo{flex:0 0 96px;width:96px;height:54px;margin:0;display:flex;align-items:center;justify-content:center}
+[data-page="integracao"] .integration-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+[data-page="integracao"] .integration-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+[data-page="integracao"] .integration-tile h2{font-size:22px;line-height:1.15;margin:0}
+[data-page="integracao"] .integration-caption{font-size:12px;min-height:0;margin:0;line-height:1.4}
+[data-page="integracao"] .integration-status{min-height:0;font-size:12px;line-height:1.35}
+[data-page="integracao"] .integration-buttons{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:8px}
+[data-page="integracao"] .integration-buttons .btn{font-size:13px;min-height:44px;padding:9px 10px}
+[data-page="integracao"] .integration-buttons [data-wa-hide]{grid-column:1/-1}
+[data-page="integracao"] .integration-details{margin:0;border-top:1px solid var(--border-soft)}
+[data-page="integracao"] .integration-details summary{text-align:left;min-height:30px;padding:7px 0 0}
+[data-page="integracao"] .integration-details-body .gestao-mini-list li{flex-direction:row;justify-content:space-between;gap:12px}
+[data-page="integracao"] .integration-details-body .gestao-mini-list li strong{text-align:right}
+[data-page="integracao"] .integration-extra{max-width:780px;margin:16px auto 0}
+[data-page="integracao"] .integration-feedback{text-align:left}
+[data-page="integracao"] .integration-tile--wa:has([data-wa-qr]:not([hidden])){grid-column:auto}
+@media(max-width:600px){.gestao-view[data-page="integracao"]{padding:12px 16px 24px}[data-page="integracao"] .integration-tile{padding:14px;gap:11px}[data-page="integracao"] .integration-logo{flex-basis:84px;width:84px;height:49px}[data-page="integracao"] .integration-identity{gap:12px}[data-page="integracao"] .integration-tile h2{font-size:21px}}
+@media(max-width:340px){[data-page="integracao"] .integration-logo{flex-basis:65px;width:65px}[data-page="integracao"] .integration-buttons .btn{font-size:12px;padding:8px 5px}}

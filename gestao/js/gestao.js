@@ -1312,6 +1312,8 @@
   window.addEventListener('hashchange',()=>{clear();if(active())run('GET');});
   window.addEventListener('pagehide',clear);
   window.GestaoAuth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clear();});
+  const appView=document.querySelector('[data-view="app"]');
+  if(appView)new MutationObserver(()=>{if(active())run('GET');else clear();}).observe(appView,{attributes:true,attributeFilter:['hidden']});
   if(active())run('GET');
 })();
 
