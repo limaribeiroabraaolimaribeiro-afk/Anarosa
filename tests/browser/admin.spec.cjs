@@ -732,3 +732,29 @@ test('dashboard mobile shows real metrics, zero-sales graph and quick actions',a
   await expect(page.locator('[data-products-stock]')).toHaveValue('baixo');
   await expect(page.locator('[data-products-photo]')).toHaveValue('all');
 });
+
+test('login password visibility and invalid email validation',async({page})=>{
+  await page.route('**/admin-dashboard-summary',r=>r.fulfill({status:401,json:{ok:false}}));
+  await page.goto('/gestao/');
+  const form=page.locator('[data-login-form]');
+  await expect(form).toBeVisible();
+  const input=form.locator('[name="password"]');
+  await input.fill('senha-antiga');
+  await form.locator('[data-password-toggle]').click();
+  await expect(input).toHaveAttribute('type','text');
+  await form.locator('[data-password-toggle]').click();
+  await expect(input).toHaveAttribute('type','password');
+  await form.locator('[name="email"]').fill('email-invalido');
+  await form.locator('[data-login-submit]').click();
+  await expect(form.locator('[data-login-error]')).toHaveText('Informe um e-mail válido.');
+});
+test('new password length is checked in account settings',async({page})=>{
+  await page.goto('/gestao/#/configuracoes');
+  const form=page.locator('[data-password-change-form]');
+  await form.locator('[name="currentPassword"]').fill('senha-atual');
+  await form.locator('[name="newPassword"]').fill('curta');
+  await form.locator('[name="confirmPassword"]').fill('curta');
+  await form.locator('[data-password-change-submit]').click();
+  await expect(form.locator('[data-password-feedback]')).toContainText('15 caracteres');
+  expect(await page.evaluate(()=>window.__changedPassword)).toBeUndefined();
+});

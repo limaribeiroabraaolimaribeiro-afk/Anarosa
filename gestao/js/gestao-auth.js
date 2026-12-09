@@ -55,6 +55,8 @@
 
   /** Confirma a senha atual antes de permitir a alteração na conta logada. */
   async function changePassword(currentPassword, newPassword) {
+    const issue = window.AnarosaPassword.validate(newPassword);
+    if (issue) throw new Error(issue);
     const auth = assertClient().auth;
     const { data: userData, error: userError } = await auth.getUser();
     const user = userData?.user;
@@ -73,6 +75,8 @@
 
   /** Só pode ser chamado após validar uma sessão de recuperação no link. */
   async function finishPasswordRecovery(newPassword) {
+    const issue = window.AnarosaPassword.validate(newPassword);
+    if (issue) throw new Error(issue);
     const auth = assertClient().auth;
     const { data } = await auth.getSession();
     if (!data?.session) throw new Error('Link de recuperação inválido ou expirado.');

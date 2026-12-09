@@ -1208,3 +1208,27 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
  [data-page="dashboard"] .dash-actions-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:340px){[data-page="dashboard"] .dash-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Login ANAROSA — campos acessíveis e identidade original. */
+.gestao-login {min-height:100dvh;padding:20px}
+.gestao-login-card {border-radius:16px;padding:28px 24px;max-width:400px;box-shadow:0 8px 30px #6340150a}
+.gestao-login-logo {height:88px;max-width:180px;object-fit:contain;margin-bottom:9px}
+.gestao-login-card h1 {font-size:28px;line-height:1.2;color:#34271e}
+.login-brand-caption {font-size:10px;letter-spacing:.2em;color:#82632e;margin:0 0 12px}
+.gestao-login-sub {line-height:1.5;margin-bottom:24px}
+.gestao-login-card input,.gestao-password-form input {min-height:46px;width:100%;min-width:0;background:#fff}
+.gestao-login-card label {font-weight:500}
+.password-field {display:flex;position:relative;width:100%;min-width:0}
+.password-field input {width:100%;padding-right:46px!important}
+.password-field button {position:absolute;right:1px;top:1px;bottom:1px;width:44px;display:grid;place-items:center;background:transparent;border:0;border-radius:7px;color:#82632e;cursor:pointer}
+.password-field button .password-eye-slash {display:none}
+.password-field button[aria-pressed="true"] .password-eye-slash {display:block}
+.password-field button:focus-visible,.gestao-login-card input:focus-visible,.gestao-password-form input:focus-visible {outline:2px solid #82632e;outline-offset:2px}
+.gestao-login-card .login-forgot {display:block;text-align:right;margin:0 0 12px auto;font-size:12px}
+.gestao-login-card [data-login-submit],.gestao-login-card [data-recovery-submit],.gestao-login-card [data-reset-submit] {min-height:46px;background:#82632e}
+.login-security {display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid var(--border-soft);padding-top:14px;margin:18px 0 0;color:var(--muted);font-size:11px}
+.login-security .icon {width:16px;height:16px;color:#82632e}
+.password-hint {text-align:left;font-size:12px;line-height:1.45;color:var(--muted);margin:0 0 12px}
+.password-hint[data-kind="pending"] {color:#8a5a00}
+.password-hint[data-kind="ok"] {color:#2d623e}
+@media(max-width:400px){.gestao-login{padding:16px}.gestao-login-card{padding:24px 20px}.gestao-login-card h1{font-size:25px}}
