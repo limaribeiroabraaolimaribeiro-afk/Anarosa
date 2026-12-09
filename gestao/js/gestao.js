@@ -455,66 +455,72 @@
   // ---------------------------------------------------------------
   // PRODUTOS
   // ---------------------------------------------------------------
-  let productsOffset = 0;
-  const PRODUCTS_PAGE_SIZE = 24;
+  function catalogView(rows, filters) {
+  const normalize = v => String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const hasPhoto = p => typeof p.image==='string' && p.image.trim()!=='' && !/placeholder|sem[-_ ]foto/i.test(p.image);
+  const list=[...new Map(rows.filter(p=>p&&p.blingId!=null).map(p=>[String(p.blingId),p])).values()];
+  const owners=new Map();
+  for(const p of list) for(const v of (p.variants||[])) {
+    if(v.blingId==null || String(v.blingId)===String(p.blingId))continue;
+    const id=String(v.blingId), pid=String(p.blingId);
+    if(!owners.has(id))owners.set(id,new Set());
+    owners.get(id).add(pid);
+  }
+  const grouped=filters.group?list.filter(p=>!(p.variants||[]).length&&owners.get(String(p.blingId))?.size===1?false:true):list;
+  const search=normalize(filters.search);
+  const matched=grouped.filter(p=>{
+    if(filters.active==='true'&&p.active!==true || filters.active==='false'&&p.active!==false)return false;
+    const n=p.availableStock;
+    if(filters.stock==='baixo'&&!(n!=null&&n>0&&n<=5))return false;
+    if(filters.stock==='esgotado'&&!(n!=null&&n<=0))return false;
+    if(filters.stock==='disponivel'&&!(n!=null&&n>0))return false;
+    if(search&&!normalize([p.name,p.sku,...(p.variants||[]).flatMap(v=>[v.name,v.sku,v.color,v.size])].join(' ')).includes(search))return false;
+    return true;
+  });
+  const missing=matched.filter(p=>!hasPhoto(p)).length;
+  const items=matched.filter(p=>filters.photo==='with'?hasPhoto(p):filters.photo==='without'?!hasPhoto(p):true);
+  if(filters.sort==='name')items.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR'));
+  if(filters.sort==='price')items.sort((a,b)=>Number(a.promotionalPrice??a.price??0)-Number(b.promotionalPrice??b.price??0));
+  return {items,missing};
+}
 
+  let productsOffset=0, productsLoadSequence=0, catalogRows=[], catalogReady=false;
+  const PRODUCTS_PAGE_SIZE=24;
+  let productsByBlingId=new Map();
+  function productDataset(card){return {blingId:card.dataset.productBlingId,hasVariants:card.dataset.productHasVariants==='1'};}
   function productCardHTML(p) {
-    const stockLabel = p.availableStock == null ? 'Sem info. de estoque'
-      : p.availableStock <= 0 ? 'Esgotado'
-      : `${p.availableStock} em estoque`;
-    const stockClass = p.availableStock == null ? '' : p.availableStock <= 0 ? 'is-out' : p.availableStock <= 5 ? 'is-low' : '';
-    const hasVariants = p.variants.length > 0;
-    return `
-      <div class="gestao-product-card" data-product-bling-id="${escapeHtml(p.blingId)}" data-product-has-variants="${hasVariants ? '1' : '0'}">
-        <figure><img src="${escapeHtml(p.image || '../assets/products/placeholder.svg')}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='../assets/products/placeholder.svg';"></figure>
-        <div class="gestao-product-info">
-          <p class="gestao-product-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</p>
-          <p class="gestao-product-meta" title="SKU ${escapeHtml(p.sku || '—')} · ${escapeHtml(p.category || 'Sem categoria')}">SKU ${escapeHtml(p.sku || '—')} · ${escapeHtml(p.category || 'Sem categoria')}</p>
-          <p class="gestao-product-price">${fmtMoney(p.promotionalPrice ?? p.price)}${p.promotionalPrice != null ? ` <s>${fmtMoney(p.price)}</s>` : ''}</p>
-          <p class="gestao-stock-pill ${stockClass}">${escapeHtml(stockLabel)}</p>
-          ${hasVariants ? `<p class="gestao-product-meta">${escapeHtml(p.variants.length)} variação(ões)</p>` : ''}
-          <p class="gestao-product-meta">${p.active ? 'Ativo' : 'Inativo'} · atualizado ${fmtDate(p.updatedAt)}</p>
-          <div class="gestao-product-actions">
-            <button type="button" class="btn btn-outline" data-product-edit>Editar</button>
-            <button type="button" class="btn btn-outline" data-product-stock aria-label="Ajustar estoque de ${escapeHtml(p.name)}" title="Ajustar estoque no Bling">Estoque</button>
-            <button type="button" class="btn btn-outline" data-product-toggle-active>${p.active ? 'Desativar' : 'Ativar'}</button>
-            <button type="button" class="btn btn-outline gestao-btn-delete" data-product-delete aria-label="Excluir produto ${escapeHtml(p.name)}">Excluir</button>
-          </div>
-        </div>
-      </div>`;
+    const n=p.availableStock, variants=(p.variants||[]).length;
+    const stockLabel=n==null?'Estoque a confirmar':n<=0?'Esgotado':n+' em estoque';
+    const stockClass=n==null?'':n<=0?'is-out':n<=5?'is-low':'';
+    const icon=(d)=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+    const esc=escapeHtml, fallback='../assets/products/placeholder.svg';
+    const photo=p.image&& !/placeholder|sem[-_ ]foto/i.test(p.image)?p.image:fallback;
+    return '<article class="gestao-product-card" data-product-bling-id="'+esc(p.blingId)+'" data-product-has-variants="'+(variants?'1':'0')+'">'+
+      '<figure><img src="'+esc(photo)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'../assets/products/placeholder.svg\';"></figure>'+
+      '<div class="gestao-product-info"><div class="product-card-heading"><p class="gestao-product-name" title="'+esc(p.name)+'">'+esc(p.name)+'</p><span class="product-active-label '+(p.active?'is-active':'is-inactive')+'">'+(p.active?'Ativo':'Inativo')+'</span></div>'+
+      '<p class="gestao-product-price">'+fmtMoney(p.promotionalPrice??p.price)+(p.promotionalPrice!=null?' <s>'+fmtMoney(p.price)+'</s>':'')+'</p>'+
+      '<div class="product-card-facts"><span class="gestao-stock-pill '+stockClass+'">'+esc(stockLabel)+'</span>'+(variants?'<span class="product-variant-pill">'+variants+(variants===1?' variação':' variações')+'</span>':'')+'</div>'+
+      '<div class="gestao-product-actions"><button type="button" class="btn btn-outline" data-product-edit aria-label="Editar '+esc(p.name)+'" title="Editar">'+icon('m13 6 5 5 M4 20l4-1 12-12-3-3L5 16z')+'<span>Editar</span></button>'+
+      '<button type="button" class="btn btn-outline" data-product-stock aria-label="Ajustar estoque de '+esc(p.name)+'" title="Estoque">'+icon('m3 7 9-4 9 4v10l-9 4-9-4Z M3 7l9 4 9-4 M12 11v10 M7 5l10 5v4')+'<span>Estoque</span></button>'+
+      '<details class="product-card-more"><summary class="btn btn-outline" aria-label="Mais opções de '+esc(p.name)+'" title="Mais opções"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></summary><div class="product-card-extra"><p class="gestao-product-meta">SKU: '+esc(p.sku||'—')+'</p><p class="gestao-product-meta">'+esc(p.category||'Sem categoria')+' · '+esc(fmtDate(p.updatedAt))+'</p><button type="button" class="btn btn-outline" data-product-toggle-active>'+(p.active?'Desativar':'Ativar')+'</button><button type="button" class="btn btn-outline gestao-btn-delete" data-product-delete aria-label="Excluir produto '+esc(p.name)+'">Excluir</button></div></details></div></div></article>';
   }
-
-  function productDataset(card) {
-    return { blingId: card.dataset.productBlingId, hasVariants: card.dataset.productHasVariants === '1' };
+  function readProductFilters(){
+    return {active:$('[data-products-active]').value,stock:$('[data-products-stock]').value,photo:$('[data-products-photo]').value,group:$('[data-products-group]').checked,search:$('[data-products-search]').value.trim(),sort:$('[data-products-sort]').value};
   }
-
-  let productsByBlingId = new Map();
-
-  async function loadProducts(resetOffset) {
-    if (resetOffset !== false) {
-      productsOffset = 0;
-      $('.gestao-main').scrollTop = 0;
-    }
-    renderState('produtos', 'loading');
-    $('[data-products-grid]').hidden = true;
-    $('[data-products-pagination]').hidden = true;
-    try {
-      const params = {
-        active: $('[data-products-active]').value || undefined,
-        stock: $('[data-products-stock]').value || undefined,
-        search: $('[data-products-search]').value.trim() || undefined,
-        limit: PRODUCTS_PAGE_SIZE,
-        offset: productsOffset,
-      };
-      const { items, total } = await window.GestaoApi.listProducts(params);
-      productsByBlingId = new Map(items.map((p) => [p.blingId, p]));
-      if (items.length === 0) {
-        renderState('produtos', 'empty', 'Nenhum produto encontrado com esses filtros.');
-        return;
-      }
-      renderState('produtos', null);
-      $('[data-products-grid]').innerHTML = items.map(productCardHTML).join('');
-      $('[data-products-grid]').hidden = false;
+  function renderProductList(resetOffset=false){
+    if(!catalogReady)return;
+    if(resetOffset){productsOffset=0;$('.gestao-main').scrollTop=0;}
+    const filters=readProductFilters(), view=catalogView(catalogRows,filters), total=view.items.length;
+    if(productsOffset>=total)productsOffset=Math.max(0,Math.floor((total-1)/PRODUCTS_PAGE_SIZE)*PRODUCTS_PAGE_SIZE);
+    const items=view.items.slice(productsOffset,productsOffset+PRODUCTS_PAGE_SIZE);
+    const count=$('[data-products-count]'), missing=$('[data-products-missing]'),grid=$('[data-products-grid]'),pageEl=$('[data-products-pagination]');
+    count.textContent=total+(total===1?' produto encontrado':' produtos encontrados');
+    missing.hidden=!view.missing||filters.photo==='without';
+    missing.textContent=view.missing+' sem foto · Ver produtos';
+    grid.hidden=!items.length;pageEl.hidden=!items.length;
+    grid.innerHTML=items.map(productCardHTML).join('');
+    renderState('produtos',items.length?null:'empty',items.length?undefined:'Nenhum produto encontrado com esses filtros.');
+    if(!items.length)return;
       $$('[data-product-edit]').forEach((btn) => btn.addEventListener('click', (e) => {
         const { blingId } = productDataset(e.target.closest('[data-product-bling-id]'));
         openProductDrawer('edit', productsByBlingId.get(blingId));
@@ -533,28 +539,45 @@
         const { blingId } = productDataset(card);
         deleteProductFromCatalog(productsByBlingId.get(blingId), btn);
       }));
-      const pageEl = $('[data-products-pagination]');
-      pageEl.hidden = false;
-      pageEl.innerHTML = `
-        <button type="button" class="btn btn-outline" data-products-prev ${productsOffset === 0 ? 'disabled' : ''}>‹ Anterior</button>
-        <span>${productsOffset + 1}–${productsOffset + items.length} de ${total}</span>
-        <button type="button" class="btn btn-outline" data-products-next ${productsOffset + items.length >= total ? 'disabled' : ''}>Próxima ›</button>`;
-      $('[data-products-prev]')?.addEventListener('click', () => {
-        productsOffset = Math.max(0, productsOffset - PRODUCTS_PAGE_SIZE);
-        $('.gestao-main').scrollTop = 0;
-        loadProducts(false);
-      });
-      $('[data-products-next]')?.addEventListener('click', () => {
-        productsOffset += PRODUCTS_PAGE_SIZE;
-        $('.gestao-main').scrollTop = 0;
-        loadProducts(false);
-      });
-    } catch (err) {
-      if (err.status === 401) return handleSessionExpired('produtos');
-      renderState('produtos', 'error', 'Não foi possível carregar os produtos agora.');
+
+    const pages=Math.ceil(total/PRODUCTS_PAGE_SIZE),current=Math.floor(productsOffset/PRODUCTS_PAGE_SIZE)+1;
+    pageEl.innerHTML='<button type="button" class="btn btn-outline" data-products-prev '+(current===1?'disabled':'')+'>‹ Anterior</button><span>Página '+current+' de '+pages+'</span><button type="button" class="btn btn-outline" data-products-next '+(current===pages?'disabled':'')+'>Próxima ›</button>';
+    $('[data-products-prev]').addEventListener('click',()=>{productsOffset=Math.max(0,productsOffset-PRODUCTS_PAGE_SIZE);$('.gestao-main').scrollTop=0;renderProductList();});
+    $('[data-products-next]').addEventListener('click',()=>{productsOffset+=PRODUCTS_PAGE_SIZE;$('.gestao-main').scrollTop=0;renderProductList();});
+  }
+  async function loadProducts(resetOffset){
+    const sequence=++productsLoadSequence;
+    catalogReady=false;
+    if(resetOffset!==false){productsOffset=0;$('.gestao-main').scrollTop=0;}
+    renderState('produtos','loading');
+    $('[data-products-grid]').hidden=true;$('[data-products-pagination]').hidden=true;
+    $('[data-products-count]').textContent='';$('[data-products-missing]').hidden=true;
+    try{
+      const rows=[], ids=new Set(), batch=100, cap=2000;
+      let total=0;
+      for(let offset=0;;offset+=batch){
+        const data=await window.GestaoApi.listProducts({limit:batch,offset});
+        if(sequence!==productsLoadSequence)return;
+        if(!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw Error('Catálogo inválido');
+        total=Number(data.total);
+        if(total>cap)throw Error('Catálogo acima do limite de leitura');
+        for(const p of data.items){if(p?.blingId==null)throw Error('Produto sem ID');const id=String(p.blingId);if(ids.has(id))throw Error('Catálogo mudou durante a consulta');ids.add(id);rows.push(p);}
+        if(rows.length===total)break;
+        if(!data.items.length||rows.length>total||data.items.length<batch)throw Error('Catálogo incompleto');
+      }
+      catalogRows=rows;productsByBlingId=new Map(rows.map(p=>[String(p.blingId),p]));catalogReady=true;
+      renderProductList();
+    }catch(err){
+      if(sequence!==productsLoadSequence)return;
+      if(err.status===401)return handleSessionExpired('produtos');
+      renderState('produtos','error','Não foi possível carregar o catálogo completo. Tente novamente.');
     }
   }
-  $('[data-products-filter]')?.addEventListener('click', () => loadProducts(true));
+  $('[data-products-filter]').addEventListener('click',()=>catalogReady?renderProductList(true):loadProducts(true));
+  $('[data-products-search]').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();catalogReady?renderProductList(true):loadProducts(true);}});
+  for(const selector of ['[data-products-active]','[data-products-stock]','[data-products-photo]','[data-products-group]','[data-products-sort]'])$(selector).addEventListener('change',()=>catalogReady?renderProductList(true):loadProducts(true));
+  $('[data-products-missing]').addEventListener('click',()=>{$('[data-products-photo]').value='without';renderProductList(true);});
+
 
   // ---------------------------------------------------------------
   // Drawer: criar/editar produto (Bling é a fonte de verdade — grava

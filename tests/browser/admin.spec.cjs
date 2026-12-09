@@ -10,6 +10,7 @@ const variants = ['P', 'M', 'G', 'GG', 'XG'].map((size, i) => ({
 const product = {
   blingId: '101',
   name: 'Bermuda de teste',
+  image: '../assets/products/fixture.jpg',
   sku: 'TEST',
   price: 100,
   active: true,
@@ -506,43 +507,38 @@ test('integration audit identifies catalog problems and never writes to Bling', 
   expect(calls).toBe(1);
 });
 
-test('desktop product cards use a dense grid with small photos and keep actions accessible', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/gestao/#/produtos');
-  const card = page.locator('.gestao-product-card').first();
-  await expect(card).toBeVisible();
-  const metrics = await card.evaluate((node) => {
-    const figure = node.querySelector('figure');
-    const grid = node.parentElement;
-    return {
-      cardWidth: node.getBoundingClientRect().width,
-      photoHeight: figure.getBoundingClientRect().height,
-      gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-      nameTitle: node.querySelector('.gestao-product-name').title,
-    };
-  });
-  expect(metrics.cardWidth).toBeLessThan(180);
-  expect(metrics.photoHeight).toBeLessThanOrEqual(120);
-  expect(metrics.gridColumns).toBeGreaterThanOrEqual(5);
-  expect(metrics.nameTitle).toBe(product.name);
-  await expect(card.locator('[data-product-stock]')).toHaveAttribute('aria-label', /Ajustar estoque/);
-  await card.locator('[data-product-stock]').click();
-  await expect(page.locator('[data-stock-drawer]')).toBeVisible();
-});
 
-test('mobile product cards keep the original two-column layout', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/gestao/#/produtos');
-  const card = page.locator('.gestao-product-card').first();
-  await expect(card).toBeVisible();
-  const result = await card.evaluate((node) => ({
-    columns: getComputedStyle(node.parentElement).gridTemplateColumns.split(' ').length,
-    aspectRatio: getComputedStyle(node.querySelector('figure')).aspectRatio,
-  }));
-  expect(result.columns).toBe(2);
-  expect(result.aspectRatio.replace(/\s+/g, '')).toBe('4/5');
+test('desktop product cards use compact horizontal rows and keep actions accessible', async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});await page.goto('/gestao/#/produtos');
+  const card=page.locator('.gestao-product-card').first();await expect(card).toBeVisible();
+  expect(await card.evaluate(node=>getComputedStyle(node.parentElement).gridTemplateColumns.split(' ').length)).toBe(1);
+  expect(await card.locator('figure').evaluate(node=>node.getBoundingClientRect().height)).toBeLessThanOrEqual(110);
+  await expect(card.locator('.gestao-product-name')).toHaveAttribute('title',product.name);
+  await card.locator('[data-product-stock]').click();await expect(page.locator('[data-stock-drawer]')).toBeVisible();
 });
-
+test('mobile product list groups linked IDs, preserves unrelated products and filters photos',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const child={...product,blingId:'201',name:'Bermuda tamanho P',sku:'TEST-P',variants:[],image:null};
+  const missing={...child,blingId:'999',name:'Produto sem foto',sku:'OTHER'};
+  await page.route('**/admin-products*',r=>r.fulfill({json:{ok:true,items:[child,product,missing],total:3}}));
+  await page.goto('/gestao/#/produtos');
+  await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+  await expect(page.locator('[data-product-bling-id="101"]')).toBeVisible();
+  await expect(page.locator('[data-products-missing]')).toContainText('1 sem foto');
+  await page.locator('[data-products-missing]').click();
+  await expect(page.locator('[data-product-bling-id="999"]')).toBeVisible();
+  await page.locator('[data-products-photo]').selectOption('all');
+  await expect(page.locator('.gestao-product-card')).toHaveCount(2);
+  await page.locator('[data-products-group]').uncheck();
+  await expect(page.locator('.gestao-product-card')).toHaveCount(3);
+  await page.locator('[data-products-group]').check();
+  await page.locator('[data-products-search]').fill('TEST-P');
+  await page.locator('[data-products-filter]').click();
+  await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+  await expect(page.locator('[data-product-bling-id="101"]')).toBeVisible();
+  await page.locator('.product-card-more summary').click();
+  await expect(page.locator('[data-product-delete]')).toBeVisible();
+});
 test('marketplace announcement drafts are created without falsely claiming publication', async ({ page }) => {
   await page.route('**/admin-marketplace-listings', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({
