@@ -19,33 +19,43 @@
   form.id = 'product-form';
   form.innerHTML = `
     <div class="product-page-head">
-      <div><div class="product-breadcrumb"><button type="button" data-product-drawer-close>Produtos</button><span>›</span><span data-editor-breadcrumb>Novo produto</span></div>
-      <h1 data-product-drawer-title>Novo Produto</h1><p>Cadastre um novo produto na sua loja e gerencie todas as informações em um só lugar.</p></div>
+      <div class="product-title-block"><div class="product-breadcrumb"><button type="button" data-product-drawer-close>‹ Produtos</button><span class="editor-breadcrumb-extra" data-editor-breadcrumb>Novo produto</span></div>
+      <h1 data-product-drawer-title>Novo Produto</h1><p class="product-editor-identity" data-editor-identity hidden></p></div>
       <div class="product-head-actions">
         <button type="submit" class="btn btn-outline" data-save-draft>Salvar rascunho</button>
-        <button type="button" class="btn btn-outline" data-preview-open>◉ &nbsp; Visualizar</button>
+        <button type="button" class="btn btn-outline" data-preview-open>Visualizar</button>
         <button type="submit" class="btn btn-primary" data-product-form-submit>Publicar produto</button>
       </div>
     </div>
+    <nav class="product-section-nav" aria-label="Seções do produto">
+      <button type="button" data-check-target="product-photos">Fotos</button>
+      <button type="button" data-check-target="product-basics">Dados</button>
+      <button type="button" data-check-target="product-pricing">Preço</button>
+      <button type="button" data-check-target="product-variants">Variações</button>
+      <button type="button" data-check-target="product-logistics">Logística</button>
+      <button type="button" data-check-target="product-videos">Vídeos</button>
+    </nav>
     <p class="gestao-form-error" role="alert" data-product-form-error hidden></p>
     <p class="editor-loading" role="status" data-editor-loading>Carregando informações do produto…</p>
     <div class="product-layout">
       <div class="product-fields">
         <section class="product-section" id="product-photos" aria-labelledby="photos-title">
-          <div class="section-heading"><div><h2 id="photos-title"><b>1.</b> Fotos do produto</h2><p>A primeira imagem será a principal do produto.</p></div><span class="photo-tip">Imagens nítidas, em WebP ou JPG.<br>Recomendado: 1200 × 1200 px.</span></div>
-          <div class="product-gallery" data-editor-gallery></div>
-          <div class="catalog-file-upload">
-            <label for="catalog-image-files">Adicionar fotos do celular ou computador</label>
-            <input id="catalog-image-files" type="file" accept="image/jpeg,image/png,image/webp" multiple data-image-files disabled>
-            <p class="field-note">Até 12 fotos no total, JPG/PNG/WebP e até 3 MB por arquivo. Arquivos são enviados pelo painel ao salvar.</p>
-            <div class="catalog-pending-photos" data-pending-photos aria-live="polite"></div>
+          <div class="section-heading editor-photo-heading">
+            <div><h2 id="photos-title">Fotos do produto</h2><p data-photo-count>0 / 12 fotos</p></div>
+            <button type="button" class="btn btn-outline editor-add-photo" data-photo-add disabled>+ Adicionar</button>
           </div>
-          <p class="field-note" data-image-capability></p>
-          <details class="image-url-editor"><summary>Adicionar ou editar links de imagens</summary><label>Links HTTPS, um por linha (até 12)<textarea name="images" rows="3" placeholder="https://…"></textarea></label></details>
-          <p class="field-note">O envio de fotos exige autorização no Bling e armazenamento configurado no Supabase. Se estiver indisponível, confira a conexão antes de cadastrar.</p>
+          <input id="catalog-image-files" type="file" accept="image/jpeg,image/png,image/webp" multiple data-image-files disabled hidden aria-label="Selecionar fotos do produto">
+          <div class="product-gallery" data-editor-gallery></div>
+          <div class="catalog-pending-photos" data-pending-photos aria-live="polite"></div>
+          <p class="field-note editor-photo-feedback" data-image-capability role="status"></p>
+          <details class="image-url-editor"><summary>Links de imagens e requisitos</summary>
+            <label>Links HTTPS, um por linha (até 12)<textarea name="images" rows="3" placeholder="https://…"></textarea></label>
+            <p class="field-note">Até 12 fotos JPG, PNG ou WebP, de até 3 MB cada. Os arquivos são enviados ao salvar. O envio requer autorização no Bling e armazenamento no Supabase.</p>
+          </details>
         </section>
         <section class="product-section" id="product-videos" aria-labelledby="videos-title">
-          <div class="section-heading"><div><h2 id="videos-title"><b>1b.</b> Vídeos do produto</h2><p>Demonstre o caimento e os detalhes da peça em movimento.</p></div><span class="photo-tip">Até 3 vídeos em MP4 ou WebM.<br>Máximo de 30 MB por vídeo.</span></div>
+          <details class="editor-video-disclosure">
+            <summary><h2 id="videos-title">Vídeos do produto <small data-editor-video-count></small></h2><span aria-hidden="true">⌄</span></summary>
           <div class="catalog-file-upload">
             <label for="catalog-video-files">Adicionar vídeos do celular ou computador</label>
             <input id="catalog-video-files" type="file" accept="video/mp4,video/webm" multiple data-video-files disabled>
@@ -56,9 +66,10 @@
             <textarea name="videos" hidden aria-hidden="true" tabindex="-1"></textarea>
             <button type="button" class="btn btn-soft" data-save-videos hidden>Salvar vídeos da loja</button>
           </div>
+          </details>
         </section>
         <section class="product-section" id="product-basics" aria-labelledby="basics-title">
-          <h2 id="basics-title"><b>2.</b> Informações básicas</h2>
+          <h2 id="basics-title">Informações básicas</h2>
           <div class="product-basic-grid">
             <label class="field-name">Nome do produto <em>*</em><input name="nome" required minlength="2" maxlength="120" placeholder="Ex.: Conjunto feminino de linho"></label>
             ${field('sku', 'SKU <em>*</em>', 'required maxlength="60" pattern="[A-Za-z0-9._\\-]+" title="Use letras, números, ponto, hífen ou sublinhado" placeholder="Código único"')}
@@ -81,7 +92,7 @@
           </div>
         </section>
         <section class="product-section" id="product-pricing" aria-labelledby="pricing-title">
-          <h2 id="pricing-title"><b>3.</b> Preço e vendas</h2>
+          <h2 id="pricing-title">Preço e vendas</h2>
           <div class="product-price-grid">
             ${field('preco', 'Preço de venda (R$) <em>*</em>', 'type="number" required min="0" step="0.01" placeholder="0,00"')}
             <label>Preço promocional da loja (R$)<input type="number" name="precoPromocional" min="0.01" step="0.01" placeholder="Opcional, menor que o preço normal"></label>
@@ -91,7 +102,7 @@
           <p class="field-note">Rascunho deixa o produto inativo no Bling. Preço promocional e destaques são usados na loja ANAROSA; a tabela de preços do Bling não será alterada.</p>
         </section>
         <section class="product-section" id="product-variants" aria-labelledby="variants-title">
-          <div class="section-heading"><div><h2 id="variants-title"><b>4.</b> Variações (Tamanhos e Cores)</h2><p>SKU e preço próprios para cada combinação.</p></div><button type="button" class="btn btn-outline btn-small" data-size-grid>Criar grade P a XG</button></div>
+          <div class="section-heading"><div><h2 id="variants-title">Variações</h2><p>SKU e preço próprios para cada combinação.</p></div><button type="button" class="btn btn-outline btn-small" data-size-grid>Criar grade P a XG</button></div>
           <div class="variant-matrix-generator">
             <label>Cores (separadas por vírgula)<input type="text" data-matrix-colors placeholder="Preto, Branco, Bege" maxlength="240"></label>
             <label>Tamanhos (separados por vírgula)<input type="text" data-matrix-sizes placeholder="P, M, G, GG" maxlength="180"></label>
@@ -105,7 +116,7 @@
           <p class="field-note">GTIN / código de barras é diferente do SKU. Sua edição deve ser feita no Bling; este formulário não altera o GTIN.</p>
         </section>
         <section class="product-section" id="product-logistics" aria-labelledby="logistics-title">
-          <div class="section-heading"><div><h2 id="logistics-title"><b>5.</b> Estoque e logística</h2><p>Ajuste o saldo por SKU e depósito no controle de estoque.</p></div><button type="button" class="btn btn-outline btn-small" data-editor-stock disabled>Ajustar estoque</button></div>
+          <div class="section-heading"><div><h2 id="logistics-title">Estoque e logística</h2><p>Ajuste o saldo por SKU e depósito no controle de estoque.</p></div><button type="button" class="btn btn-outline btn-small" data-editor-stock disabled>Ajustar estoque</button></div>
           <p class="field-note" data-stock-availability>Salve o produto para cadastrar estoque no depósito existente.</p>
           <div class="product-logistics-grid">${[
             ['pesoLiquido', 'Peso líquido (kg)'], ['pesoBruto', 'Peso bruto (kg)'], ['volumes', 'Volumes'],
@@ -170,7 +181,7 @@
     pendingFiles.splice(Number(remove.dataset.pendingPhotoRemove), 1);
     $('[data-image-capability]').textContent = pendingFiles.length
       ? `${pendingFiles.length} foto(s) pronta(s) para enviar. Clique em Salvar para publicar.`
-      : 'Selecione fotos do aparelho ou use links HTTPS; o envio ocorrerá ao salvar.';
+      : 'As fotos selecionadas serão enviadas ao salvar.';
     showPendingFiles();
     refresh();
   });
@@ -195,7 +206,7 @@
     pendingFiles.push(...unique);
     $('[data-image-capability]').textContent = pendingFiles.length
       ? `${pendingFiles.length} foto(s) pronta(s) para enviar. Clique em Salvar para publicar.`
-      : 'Selecione fotos do aparelho ou use links HTTPS; o envio ocorrerá ao salvar.';
+      : 'As fotos selecionadas serão enviadas ao salvar.';
     showPendingFiles();
     refresh();
   });
@@ -273,6 +284,9 @@
   });
   function refresh() {
     const urls = photos();
+    $('[data-photo-count]').textContent = (urls.length + pendingFiles.length) + ' / 12 fotos';
+    $('[data-photo-add]').disabled = !imagePermission || busy || urls.length + pendingFiles.length >= 12;
+    $('[data-editor-video-count]').textContent = (videoUrls().length + pendingVideos.length) + ' / 3';
     imageIndex = Math.max(0, Math.min(imageIndex, urls.length - 1));
     $('[data-preview-image]').src = urls[imageIndex] || '../assets/products/placeholder.svg';
     $('[data-preview-image]').alt = form.nome.value || 'Produto sem foto';
@@ -307,10 +321,11 @@
   function gallery() {
     $('[data-editor-gallery]').innerHTML = photos().map((url, i) => `
       <figure class="gallery-photo" draggable="${imagePermission && !busy}" data-photo-index="${i}">
-        <button type="button" class="photo-open" data-photo-open="${i}" aria-label="Visualizar foto ${i + 1}"><img src="${esc(url)}" alt="Foto ${i + 1} do produto"></button>
-        ${i === 0 ? '<span class="primary-photo">♔ &nbsp; Imagem principal</span>' : ''}
+        <button type="button" class="photo-open" data-photo-open="${i}" aria-label="Visualizar foto ${i + 1}"><img src="${esc(url)}" alt="Foto ${i + 1} do produto" loading="lazy" decoding="async"></button>
+        ${i === 0 ? '<span class="primary-photo">Principal</span>' : ''}
         <div class="photo-actions"><button type="button" data-photo-main="${i}" ${!imagePermission || busy || i === 0 ? 'disabled' : ''} aria-label="Tornar foto ${i + 1} principal">☆</button><button type="button" data-photo-left="${i}" ${!imagePermission || busy || i === 0 ? 'disabled' : ''} aria-label="Mover foto ${i + 1} para a esquerda">←</button><button type="button" data-photo-right="${i}" ${!imagePermission || busy || i === photos().length - 1 ? 'disabled' : ''} aria-label="Mover foto ${i + 1} para a direita">→</button><button type="button" data-photo-remove="${i}" ${!imagePermission || busy ? 'disabled' : ''} aria-label="Excluir foto ${i + 1}">×</button></div>
-      </figure>`).join('') + `<button type="button" class="photo-add" data-photo-add ${!imagePermission || busy ? 'disabled' : ''}><span>＋</span><strong>Adicionar fotos</strong><small>${binaryUpload ? 'Selecionar da galeria ou computador' : 'Inserir links de imagens'}</small></button>`;
+      </figure>`).join('') || '<p class="editor-empty-gallery">Nenhuma foto cadastrada.</p>';
+    $('[data-editor-gallery]').querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{if(!img.src.endsWith('/placeholder.svg')) img.src='../assets/products/placeholder.svg';}));
     refresh();
   }
   function changePhotos(list) { form.images.value = list.join('\n'); gallery(); }
@@ -390,7 +405,11 @@
       refresh();
     }
     if (button.hasAttribute('data-v-remove')) { button.closest('.variant-edit-row').remove(); refresh(); }
-    if (button.dataset.checkTarget) document.getElementById(button.dataset.checkTarget)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (button.dataset.checkTarget) {
+      const section = document.getElementById(button.dataset.checkTarget);
+      if(section?.id === 'product-videos') section.querySelector('details').open = true;
+      section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
     if (button.hasAttribute('data-preview-open')) { $('[data-product-preview]').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-product-preview]').focus({ preventScroll: true }); }
     if (button.hasAttribute('data-photo-open')) { imageIndex = Number(button.dataset.photoOpen); refresh(); $('[data-product-preview]').focus(); }
     if (button.hasAttribute('data-preview-prev') || button.hasAttribute('data-preview-next')) {
@@ -430,6 +449,9 @@
       ready = false; busy = false; savedProduct = null; imagePermission = false; binaryUpload = false; videoPermission = false; revision = null; imageIndex = 0;
       form.querySelectorAll('[data-was-disabled]').forEach((el) => { el.disabled = el.dataset.wasDisabled === 'true'; delete el.dataset.wasDisabled; });
       $('[data-editor-variants]').replaceChildren();
+      $('[data-editor-identity]').hidden = true;
+      $('.image-url-editor').open = false;
+      $('.editor-video-disclosure').open = false;
       form.images.value = ''; form.images.disabled = true;
       form.videos.value = ''; videoInput.disabled = true; $('[data-video-gallery]').replaceChildren();
       $('[data-matrix-colors]').value = '';
@@ -487,10 +509,13 @@
       filesInput.dataset.wasDisabled = String(!binaryUpload);
       $('[data-image-capability]').textContent = !imagePermission
         ? 'Galeria em leitura: o Bling ainda não autorizou gravar imagens.'
-        : binaryUpload ? 'Selecione fotos do aparelho ou use links HTTPS; o envio ocorrerá ao salvar.'
+        : binaryUpload ? 'As fotos selecionadas serão enviadas ao salvar.'
         : 'As URLs podem ser usadas, mas o upload de arquivos ainda precisa ser habilitado no Supabase.';
       $('[data-editor-loading]').hidden = true;
       $('[data-editor-breadcrumb]').textContent = id ? 'Editar produto' : 'Novo produto';
+      const identity=$('[data-editor-identity]');
+      identity.textContent=id?[p.nome,p.sku?'SKU '+p.sku:''].filter(Boolean).join(' · '):'';
+      identity.hidden=!id;
       $('[data-product-form-submit]').textContent = id ? 'Salvar alterações' : 'Publicar produto';
       $('[data-save-draft]').hidden = !!id;
       $('[data-save-merchandising]').hidden = !id;
