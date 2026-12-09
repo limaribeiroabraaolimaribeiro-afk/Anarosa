@@ -158,20 +158,17 @@
 
       <!-- ---------------- PRODUTOS ---------------- -->
       <section class="gestao-view" data-page="produtos" hidden>
-        <div class="gestao-filters">
-          <select data-products-active>
-            <option value="">Ativos e inativos</option>
-            <option value="true">Só ativos</option>
-            <option value="false">Só inativos</option>
-          </select>
-          <select data-products-stock>
-            <option value="">Qualquer estoque</option>
-            <option value="baixo">Estoque baixo</option>
-            <option value="esgotado">Esgotados</option>
-          </select>
-          <input type="search" data-products-search placeholder="Buscar por nome ou SKU…">
-          <button type="button" class="btn btn-outline" data-products-filter>Filtrar</button>
-          <button type="button" class="btn btn-primary" data-product-new style="margin-left:auto">+ Novo produto</button>
+        <div class="products-toolbar">
+          <div class="products-toolbar-head"><p>Gerencie seu catálogo, estoque e variações.</p><button type="button" class="btn btn-primary" data-product-new>+ Novo produto</button></div>
+          <div class="products-search"><input type="search" data-products-search placeholder="Buscar por nome ou SKU…" aria-label="Buscar produto por nome ou SKU"><button type="button" class="btn btn-outline" data-products-filter>Filtrar</button></div>
+          <div class="products-filter-grid">
+            <select data-products-active aria-label="Situação"><option value="">Ativos e inativos</option><option value="true">Só ativos</option><option value="false">Só inativos</option></select>
+            <select data-products-stock aria-label="Estoque"><option value="">Qualquer estoque</option><option value="baixo">Estoque baixo</option><option value="esgotado">Esgotados</option><option value="disponivel">Com estoque</option></select>
+            <select data-products-photo aria-label="Filtro de fotos"><option value="with">Com foto</option><option value="all">Todas as fotos</option><option value="without">Sem foto</option></select>
+            <label class="products-group-control"><input type="checkbox" data-products-group checked><span>Agrupar variações</span></label>
+          </div>
+          <div class="products-results-bar"><span data-products-count aria-live="polite"></span><select data-products-sort aria-label="Ordenar produtos"><option value="recent">Mais recentes</option><option value="name">Nome A–Z</option><option value="price">Menor preço</option></select></div>
+          <button type="button" class="products-missing-link" data-products-missing hidden></button>
         </div>
         <details class="gestao-products-help"><summary>Informações de cadastro</summary><p class="gestao-note">Cadastro, preço base, variações, situação e estoque são gravados primeiro no Bling. Tags de destaque, coleção, segmento e preço promocional são configurações da vitrine ANAROSA, salvas no Supabase e vinculadas ao ID do Bling. Fotos internas são copiadas para o Storage da loja para evitar links expirados.</p></details>
         <div class="gestao-state" data-state="produtos"></div>
