@@ -9,12 +9,15 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const label = { mercado_livre: 'Mercado Livre', shopee:'Shopee' };
-  const state = { listings:[], products:[], connections:[], editing:null, loaded:false, channelInspectionAt:0, meliSchema:null, chartPreview:null };
+  const state = { listings:[], products:[], connections:[], editing:null, loaded:false, channelInspectionAt:0, meliSchema:null, chartPreview:null, remote:[], remoteAvailable:false, blingChannels:[], localAvailable:false, localSettled:false, filter:"all", marketplace:"all", search:"" };
   const node = $('[data-marketplace-root]');
+  let messageTimer;
   const message = (s, kind='') => {
     const el=$('[data-marketplace-message]');
     if (!el) return;
+    clearTimeout(messageTimer);
     el.textContent=s; el.dataset.kind=kind;
+    if(kind!=='error' && s && !/Consultando|Salvando|Verificando|Enviando/.test(s)) messageTimer=setTimeout(()=>{el.textContent='';},5500);
   };
   const selectedProduct = () => state.products.find(p=>String(p.blingId)===$('[name="listing-product"]').value);
   const ownedVariants = (p) => Array.isArray(p?.variants) ? p.variants : [];
@@ -262,16 +265,20 @@
   async function inspectBlingChannels() {
     const button=$('[data-listing-inspect]');
     const target=$('[data-listing-channel-list]');
+    if(button.disabled)return;
     button.disabled=true;
     button.textContent='Consultando Bling…';
     target.textContent='Verificando as integrações de venda existentes…';
     try {
       const response=await window.GestaoApi.inspectMarketplaceChannels();
       if(!response.available) {
+        state.remoteAvailable=false; state.blingChannels=[]; state.remote=[]; listHTML();
         target.textContent=response.message||'Não foi possível consultar os canais do Bling.';
         return;
       }
       const channels=response.channels||[];
+      state.blingChannels=channels; state.remoteAvailable=!!response.adsAvailable && Array.isArray(response.ads);
+      state.remote=state.remoteAvailable?response.ads:[]; listHTML();
       const rows=['mercado_livre','shopee'].map(channel=>{
         const connected=channels.filter(c=>c.marketplace===channel);
         const description=connected.length
@@ -315,23 +322,59 @@
       state.channelInspectionAt=Date.now();
       message('Leitura via Bling concluída; publicar pela Gestão requer autorização direta.','success');
     }catch(err) {
+      state.remoteAvailable=false; state.blingChannels=[]; state.remote=[]; listHTML();
       target.textContent='Não foi possível consultar os canais. '+(err.message||'Verifique a integração.');
     }finally{
       button.disabled=false;
       button.textContent='Verificar canais no Bling';
     }
   }
+  function listingRows() {
+    const linked=new Set(state.listings.filter(x=>x.marketplace==='mercado_livre' && x.external_listing_id).map(x=>String(x.external_listing_id).toUpperCase()));
+    const local=state.listings.map(x=>{
+      const pending=x.external_listing_id && x.status!=='published';
+      const status=pending?'Vínculo a confirmar':({draft:'Rascunho',ready:'Em revisão',blocked:'Sem autorização',published:'Publicado',error:'Com erro'}[x.status]||'Não verificado');
+      return {id:x.id,title:x.title,marketplace:x.marketplace,price:x.price,productId:x.bling_product_id,external:x.external_listing_id,images:x.images,variations:x.variations,kind:pending?'attention':x.status==='published'?'published':x.status==='draft'?'draft':'attention',status,remote:false};
+    });
+    const remote=state.remote.filter(a=>!a.externalListingId||!linked.has(String(a.externalListingId).toUpperCase())).map(a=>{
+      const n=Number(a.situacao);
+      return {title:a.titulo||'Anúncio Bling '+a.id,marketplace:'mercado_livre',price:a.preco,productId:a.blingProductId,external:a.externalListingId,kind:n===1?'published':n===2?'draft':'attention',status:({1:'Publicado',2:'Rascunho',3:'Com erro',4:'Pausado'}[n]||'Não verificado')+' · Bling',remote:true};
+    });
+    return [...local,...remote];
+  }
   function listHTML() {
+    const rows=listingRows();
+    for(const channel of Object.keys(label)){
+      const el=$('[data-ads-channel="'+channel+'"]');
+      const direct=connectionFor(channel)?.status==='connected';
+      const bling=state.blingChannels.some(c=>c.marketplace===channel);
+      el.textContent=direct?'API autorizada':bling?'Via Bling':'Não verificado';
+      el.dataset.connected=String(direct||bling);
+    }
+    for(const key of ['published','draft','remote']){
+      const el=$('[data-ads-count="'+key+'"]');
+      el.textContent=key==='remote'?(state.remoteAvailable?String(state.remote.length):'—'):(state.localAvailable||state.remoteAvailable?String(rows.filter(r=>r.kind===key).length):'—');
+    }
+    const normalized=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const q=normalized(state.search.trim());
+    const visible=rows.filter(x=>(state.filter==='all'||x.kind===state.filter)&&(state.marketplace==='all'||x.marketplace===state.marketplace)&&(!q||normalized([x.title,x.external,x.productId,label[x.marketplace]].join(' ')).includes(q)));
     const list=$('[data-marketplace-list]');
-    list.innerHTML=state.listings.length ? state.listings.map(x=>{
-      const status=x.external_listing_id && x.status!=='published' ? 'Vínculo pendente de confirmação externa' :
-        ({draft:'Rascunho',ready:'Pronto para revisão',blocked:'Aguardando conexão',published:'Publicado',error:'Erro'}[x.status]||x.status);
-      return `<div class="listing-record">
-        <div><strong>${esc(x.title)}</strong><p>${esc(label[x.marketplace]||x.marketplace)} · ${esc(status)} · ${fmt(x.price)}</p>
-        <small>Produto Bling ${esc(x.bling_product_id)}${x.external_listing_id?' · '+esc(x.external_listing_id):''}${x.video_url?' · Vídeo selecionado (não enviado)':''}</small></div>
-        <button type="button" class="btn btn-outline" data-listing-edit="${esc(x.id)}">Editar</button>
-      </div>`;
-    }).join('') : '<p class="gestao-note">Nenhum anúncio preparado. Cadastre o primeiro rascunho abaixo.</p>';
+    const cards=visible.map(x=>{
+      const p=state.products.find(p=>String(p.blingId)===String(x.productId));
+      const image=[...(Array.isArray(x.images)?x.images:[]),p?.image].find(v=>typeof v==='string'&&/^https:\/\//i.test(v));
+      const variants=Array.isArray(x.variations)?x.variations.filter(v=>v.enabled!==false).length:null;
+      const price=x.price!=null&&x.price!==''&&Number.isFinite(Number(x.price))?fmt(x.price):'Sem preço';
+      const photo=image?'<img src="'+esc(image)+'" alt="" loading="lazy" decoding="async">':'';
+      return `<article class="ads-record">
+        <div class="ads-photo">${photo}<span aria-hidden="true">Sem foto</span></div>
+        <div class="ads-record-body"><strong>${esc(x.title)}</strong><div class="ads-record-price">${esc(price)}${variants>0?' · '+variants+(variants===1?' variação':' variações'):''}</div>
+        <div class="ads-record-meta"><span class="ads-market-tag" data-channel="${esc(x.marketplace)}">${esc(label[x.marketplace]||x.marketplace)}</span><span class="ads-status" data-status="${esc(x.kind)}">${esc(x.status)}</span></div></div>
+        ${x.remote?'<span class="ads-readonly" title="Consulta somente leitura via Bling">Leitura</span>':'<button type="button" class="ads-edit" data-listing-edit="'+esc(x.id)+'" aria-label="Editar '+esc(x.title)+'" title="Editar anúncio">⋮</button>'}
+      </article>`;
+    }).join('');
+    const warning=state.localSettled&&!state.localAvailable?'<p class="gestao-note">Anúncios locais indisponíveis. Atualize para tentar novamente.</p>':'';
+    list.innerHTML=warning+(cards||'<p class="ads-empty">'+(!state.localSettled?'Carregando anúncios…':rows.length?'Nenhum resultado para os filtros.':!state.localAvailable?'Consulta indisponível.':'Nenhum anúncio carregado.')+'</p>');
+    list.querySelectorAll('.ads-photo img').forEach(img=>img.addEventListener('error',()=>img.remove(),{once:true}));
   }
   async function load() {
     if (!node) return;
@@ -346,11 +389,10 @@
       const response = listingsResult.value;
       state.listings = Array.isArray(response.items) ? response.items : [];
       state.connections = Array.isArray(response.connections) ? response.connections : [];
-      listHTML();
+      state.localAvailable=true; state.localSettled=true;
     } else {
       // Não afirmar "Nenhum anúncio" se a consulta falhou.
-      $('[data-marketplace-list]').innerHTML =
-        '<p class="gestao-note">Não foi possível consultar os anúncios salvos. Toque em Atualizar para tentar novamente.</p>';
+      state.localAvailable=false; state.localSettled=true; state.listings=[]; state.connections=[];
     }
     if (productsResult.status === 'fulfilled') {
       const response = productsResult.value;
@@ -363,6 +405,7 @@
       $('[data-marketplace-form]').innerHTML =
         '<p class="gestao-note">Os produtos do Bling estão temporariamente indisponíveis. Toque em Atualizar.</p>';
     }
+    listHTML();
     // Exibe anúncios reais lidos do Bling ao abrir a página.
     // Respeita um intervalo mínimo para não exceder limites do ERP.
     if (Date.now() - state.channelInspectionAt > 120000) void inspectBlingChannels();
@@ -619,11 +662,15 @@
   node.addEventListener('click',e=>{
     const button=e.target.closest('button');
     if(!button)return;
+    if(button.matches('[data-ads-filter]')){
+      state.filter=button.dataset.adsFilter;
+      node.querySelectorAll('[data-ads-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));listHTML();return;
+    }
     if(button.matches('[data-listing-edit]')){
       const item=state.listings.find(v=>v.id===button.dataset.listingEdit);
-      if(item){renderForm(item);$('[data-marketplace-form]').scrollIntoView({behavior:'smooth',block:'start'});}
+      if(item){$('[data-ads-editor]').open=true;renderForm(item);$('[data-marketplace-form]').scrollIntoView({behavior:'smooth',block:'start'});}
     }
-    if(button.matches('[data-listing-new]')){renderForm();message('Novo rascunho. Escolha um produto do Bling.');}
+    if(button.matches('[data-listing-new]')){$('[data-ads-editor]').open=true;renderForm();message('Novo rascunho. Escolha um produto do Bling.');$('[data-ads-editor]').scrollIntoView({behavior:'smooth',block:'start'});}
     if(button.matches('[data-listing-inspect]'))inspectBlingChannels();
     if(button.matches('[data-listing-refresh]'))load();
     if(button.matches('[data-meli-category]'))void loadMeliSchema();
@@ -633,6 +680,8 @@
     if(button.matches('[data-listing-prepare]'))save('prepare');
     if(button.matches('[data-listing-publish]'))save('publish');
   });
+  $('[data-ads-search]').addEventListener('input',e=>{state.search=e.target.value;listHTML();});
+  $('[data-ads-marketplace]').addEventListener('change',e=>{state.marketplace=e.target.value;listHTML();});
   node.addEventListener('submit', async (event)=>{
     const form=event.target.closest('[data-listing-link-form]');
     if(!form)return;

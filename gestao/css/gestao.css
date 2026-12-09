@@ -1235,3 +1235,53 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
 
 /* Segurança e MFA — somente Gestão ANAROSA. */
 .security-panel{max-width:650px}.security-panel h2{margin-bottom:14px}.security-panel h3{font-size:15px;color:var(--brown-dark);margin:0}.security-status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}.security-status-row strong{font-size:12px;color:#82632e}.security-status-row strong[data-enabled="true"]{color:#2d623e}.security-panel label{display:flex;flex-direction:column;gap:6px;font-size:13px;margin:12px 0}.security-panel input,.gestao-login-card select{border:1px solid var(--border-soft);border-radius:8px;background:var(--white);padding:10px;font:inherit;width:100%;min-height:44px}.security-panel form{margin-top:12px}.security-panel form[hidden],[data-reset-mfa-form][hidden]{display:none}.security-panel [data-mfa-qr]{display:block;object-fit:contain;margin:12px auto;background:white;border:1px solid var(--border-soft);border-radius:9px}.security-panel code{display:block;overflow-wrap:anywhere;margin:8px 0;font-size:12px}.security-panel .gestao-actions{flex-wrap:wrap}.security-divider{height:1px;background:var(--border-soft);margin:18px 0}.security-history-list{list-style:none;padding:0;margin:8px 0}.security-history-list li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border-soft);padding:10px 0;font-size:12px}.security-history-list small{color:var(--muted)}[data-mfa-code],[data-mfa-enroll-code],[data-reset-mfa-code]{letter-spacing:.25em;font-variant-numeric:tabular-nums;text-align:center}
+
+/* Central de anúncios — apresentação compacta, isolada da loja e do editor */
+[data-marketplace-root]{display:grid;gap:12px;}
+.ads-dashboard-heading{display:grid;gap:12px;min-width:0;}
+.ads-channel-grid,.ads-actions,.ads-metrics{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));}
+.ads-channel{display:flex;align-items:center;gap:8px;min-width:0;padding:12px 10px;border:1px solid var(--border-soft);border-radius:12px;background:#fffdf9;color:var(--text);text-decoration:none;}
+.ads-channel img{width:32px;height:28px;object-fit:contain;flex:none;}
+.ads-channel>span:nth-child(2){flex:1;min-width:0;}
+.ads-channel strong,.ads-channel small{display:block;line-height:1.3;overflow-wrap:anywhere;}
+.ads-channel strong{font-size:13px;font-weight:650;}
+.ads-channel small{font-size:11px;color:var(--muted);margin-top:3px;}
+.ads-channel small[data-connected="true"]{color:#316a39;}
+.ads-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
+.ads-metrics>div{padding:10px 12px;border-radius:10px;background:#f1e9dc;min-width:0;}
+.ads-metrics small{display:block;color:#6d5c47;font-size:11px;}
+.ads-metrics strong{display:block;font-size:22px;font-weight:650;line-height:1.3;color:var(--brown-dark);}
+.ads-actions .btn{min-height:44px;min-width:0;padding:10px 8px;}
+[data-marketplace-root] .ads-disclosure,.ads-meta-panel{padding:12px 14px;margin:0;border-radius:12px;}
+.ads-disclosure summary{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:650;cursor:pointer;color:var(--brown-dark);list-style:none;min-height:28px;}
+.ads-disclosure summary::-webkit-details-marker{display:none;}
+.ads-disclosure summary::after{content:"⌄";font-size:18px;line-height:1;}
+.ads-disclosure[open]>summary{margin-bottom:12px;}
+.ads-disclosure[open]>summary::after{transform:rotate(180deg);}
+[data-marketplace-message]{margin:0;padding:8px 11px;font-size:12px;}
+[data-marketplace-message]:empty{display:none;}
+.ads-list-section{min-width:0;display:grid;gap:10px;}
+.ads-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border-soft);border-radius:10px;overflow:hidden;background:#fffdf9;}
+.ads-filters button{font:inherit;font-size:12px;font-weight:600;border:0;border-right:1px solid var(--border-soft);background:transparent;color:var(--brown-dark);padding:11px 3px;min-height:44px;cursor:pointer;}
+.ads-filters button:last-child{border-right:0;}
+.ads-filters button[aria-pressed="true"]{background:#80632e;color:#fff;}
+.ads-search-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,130px);gap:8px;}
+.ads-search-row input,.ads-search-row select{min-width:0;width:100%;min-height:44px;border:1px solid var(--border-soft);border-radius:9px;background:#fffdf9;color:var(--text);font:inherit;font-size:13px;padding:8px 10px;}
+[data-marketplace-list]{display:grid;gap:8px;min-width:0;}
+.ads-record{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--border-soft);border-radius:12px;background:#fffdf9;}
+.ads-photo{position:relative;display:grid;place-items:center;flex:0 0 62px;height:68px;overflow:hidden;border-radius:8px;background:#f0e9df;color:var(--muted);font-size:10px;}
+.ads-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;}
+.ads-record-body{flex:1;min-width:0;}
+.ads-record-body>strong{display:block;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;}
+.ads-record-price{font-size:12px;color:var(--muted);margin-top:3px;}
+.ads-record-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;}
+.ads-market-tag,.ads-status{font-size:10px;line-height:1.3;border-radius:5px;padding:3px 6px;background:#f0e9df;color:#604b32;}
+.ads-market-tag[data-channel="mercado_livre"]{background:#fff3b8;color:#554700;}
+.ads-market-tag[data-channel="shopee"]{background:#ffeadf;color:#9b3717;}
+.ads-status[data-status="published"]{background:#e6f1df;color:#316a39;}
+.ads-status[data-status="attention"]{background:#fbe9e3;color:#9b3626;}
+.ads-edit{flex:none;width:40px;min-height:44px;border:0;border-radius:8px;background:transparent;color:#6f5435;font-size:24px;cursor:pointer;}
+.ads-readonly{font-size:10px;color:var(--muted);flex:none;}
+.ads-empty{padding:20px 12px;color:var(--muted);text-align:center;font-size:13px;}
+.ads-meta-panel{margin-top:12px;}
+@media(max-width:400px){.ads-channel{padding:10px 7px;gap:6px}.ads-channel img{width:26px}.ads-channel strong{font-size:12px}.ads-channel small{font-size:10px}.ads-metrics>div{padding:9px}.ads-record{gap:8px;padding:8px}.ads-photo{flex-basis:54px;height:60px}.ads-filters button{font-size:11px}.ads-readonly{font-size:9px}}
