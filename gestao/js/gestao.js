@@ -96,8 +96,25 @@
   const recoveryMessage = $('[data-recovery-message]');
   const sessionBanner = $('[data-session-banner]');
 
+  // Lock the UI as well as the server's request-based session limits.
+  let lastPanelInteraction=Date.now(),panelLockInProgress=false;
+  for(const type of ['pointerdown','keydown','touchstart'])document.addEventListener(type,()=>{if(!appView.hidden)lastPanelInteraction=Date.now();},{passive:true});
+  async function lockInactivePanel(){
+    if(appView.hidden||panelLockInProgress||Date.now()-lastPanelInteraction<30*60*1000)return;
+    panelLockInProgress=true;
+    showLogin('Sessão encerrada por inatividade. Entre novamente.');
+    try{await window.GestaoAuth.signOut();}catch{ /* server-side session rules remain in force */ }
+    finally{panelLockInProgress=false;}
+  }
+  setInterval(lockInactivePanel,15000);
+  document.addEventListener('visibilitychange',lockInactivePanel);
   function showLogin(message) {
     appView.hidden = true;
+    for(const name of ['order','product','stock']){
+      const drawer=$('[data-'+name+'-drawer]'),overlay=$('[data-'+name+'-drawer-overlay]');
+      if(drawer)drawer.hidden=true;if(overlay)overlay.hidden=true;
+    }
+    document.body.classList.remove('product-editor-open');
     loginForm.password.value = '';
     window.AnarosaPassword?.hide(loginForm);
     loginView.hidden = false;
@@ -113,12 +130,14 @@
   }
 
   function showApp() {
+    lastPanelInteraction=Date.now();
     loginView.hidden = true;
     appView.hidden = false;
   }
 
   async function handleSessionExpired(context) {
-    await window.GestaoAuth.signOut();
+    showLogin('Sessão expirada. Faça login novamente.');
+    try{await window.GestaoAuth.signOut();}catch{/* keep UI locked if network fails */}
     showLogin('Sessão expirada. Faça login novamente.');
     console.warn(`[Gestao] sessão expirada em ${context}`);
   }

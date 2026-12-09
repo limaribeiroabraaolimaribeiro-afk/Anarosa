@@ -88,7 +88,8 @@
 
   async function signOut() {
     if (!client) return;
-    await client.auth.signOut();
+    const {error}=await client.auth.signOut({scope:'local'});
+    if(error)throw error;
   }
 
   async function getSession() {
