@@ -23,17 +23,15 @@
       <h1 data-product-drawer-title>Novo Produto</h1><p class="product-editor-identity" data-editor-identity hidden></p></div>
       <div class="product-head-actions">
         <button type="submit" class="btn btn-outline" data-save-draft>Salvar rascunho</button>
-        <button type="button" class="btn btn-outline" data-preview-open>Visualizar</button>
-        <button type="submit" class="btn btn-primary" data-product-form-submit>Publicar produto</button>
+        <button type="button" class="btn btn-outline" data-preview-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg> <span>Visualizar</span></button>
+        <button type="submit" class="btn btn-primary" data-product-form-submit><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7"/></svg> <span data-editor-save-label>Publicar produto</span></button>
       </div>
     </div>
     <nav class="product-section-nav" aria-label="Seções do produto">
-      <button type="button" data-check-target="product-photos">Fotos</button>
-      <button type="button" data-check-target="product-basics">Dados</button>
-      <button type="button" data-check-target="product-pricing">Preço</button>
-      <button type="button" data-check-target="product-variants">Variações</button>
-      <button type="button" data-check-target="product-logistics">Logística</button>
-      <button type="button" data-check-target="product-videos">Vídeos</button>
+      <button type="button" data-check-target="product-photos" aria-current="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg><span>Fotos</span></button>
+      <button type="button" data-check-target="product-basics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg><span>Dados</span></button>
+      <button type="button" data-check-target="product-variants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Variações</span></button>
+      <button type="button" data-check-target="product-logistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h12v13H3zM15 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Logística</span></button>
     </nav>
     <p class="gestao-form-error" role="alert" data-product-form-error hidden></p>
     <p class="editor-loading" role="status" data-editor-loading>Carregando informações do produto…</p>
@@ -41,21 +39,32 @@
       <div class="product-fields">
         <section class="product-section" id="product-photos" aria-labelledby="photos-title">
           <div class="section-heading editor-photo-heading">
-            <div><h2 id="photos-title">Fotos do produto</h2><p data-photo-count>0 / 12 fotos</p></div>
-            <button type="button" class="btn btn-outline editor-add-photo" data-photo-add disabled>+ Adicionar</button>
+            <div class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg><div><h2 id="photos-title">Fotos do produto</h2><p>Organize as fotos e defina a principal.</p></div></div>
+            <span class="editor-photo-count" data-photo-count>0 de 12</span>
           </div>
           <input id="catalog-image-files" type="file" accept="image/jpeg,image/png,image/webp" multiple data-image-files disabled hidden aria-label="Selecionar fotos do produto">
-          <div class="product-gallery" data-editor-gallery></div>
+          <div class="editor-photo-strip">
+            <div class="product-gallery" data-editor-gallery></div>
+            <button type="button" class="editor-add-photo" data-photo-add disabled><span aria-hidden="true">+</span><strong>Adicionar fotos</strong></button>
+          </div>
+          <div class="editor-photo-toolbar" data-photo-toolbar hidden role="group" aria-label="Ações da foto selecionada">
+            <button type="button" data-photo-main="0" aria-label="Definir como principal" title="Definir como principal">☆</button>
+            <button type="button" data-photo-left="0" aria-label="Mover para a esquerda" title="Mover para a esquerda">←</button>
+            <button type="button" data-photo-right="0" aria-label="Mover para a direita" title="Mover para a direita">→</button>
+            <button type="button" data-photo-remove="0" aria-label="Remover foto selecionada" title="Remover foto selecionada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
+          </div>
           <div class="catalog-pending-photos" data-pending-photos aria-live="polite"></div>
           <p class="field-note editor-photo-feedback" data-image-capability role="status"></p>
-          <details class="image-url-editor"><summary>Links de imagens e requisitos</summary>
+          </section>
+        <section class="product-section editor-links-section">
+          <details class="image-url-editor"><summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4M9 15l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M15 9l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.95)"/></svg><span>Links de imagens <small>(opcional)</small></span></span><span aria-hidden="true">⌄</span></summary>
             <label>Links HTTPS, um por linha (até 12)<textarea name="images" rows="3" placeholder="https://…"></textarea></label>
             <p class="field-note">Até 12 fotos JPG, PNG ou WebP, de até 3 MB cada. Os arquivos são enviados ao salvar. O envio requer autorização no Bling e armazenamento no Supabase.</p>
           </details>
         </section>
         <section class="product-section" id="product-videos" aria-labelledby="videos-title">
           <details class="editor-video-disclosure">
-            <summary><h2 id="videos-title">Vídeos do produto <small data-editor-video-count></small></h2><span aria-hidden="true">⌄</span></summary>
+            <summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><h2 id="videos-title">Vídeos do produto <small data-editor-video-count></small></h2></span><span aria-hidden="true">⌄</span></summary>
           <div class="catalog-file-upload">
             <label for="catalog-video-files">Adicionar vídeos do celular ou computador</label>
             <input id="catalog-video-files" type="file" accept="video/mp4,video/webm" multiple data-video-files disabled>
@@ -69,7 +78,8 @@
           </details>
         </section>
         <section class="product-section" id="product-basics" aria-labelledby="basics-title">
-          <h2 id="basics-title">Informações básicas</h2>
+          <details class="editor-basic-disclosure" open>
+          <summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><h2 id="basics-title">Informações básicas</h2></span><span aria-hidden="true">⌄</span></summary>
           <div class="product-basic-grid">
             <label class="field-name">Nome do produto <em>*</em><input name="nome" required minlength="2" maxlength="120" placeholder="Ex.: Conjunto feminino de linho"></label>
             ${field('sku', 'SKU <em>*</em>', 'required maxlength="60" pattern="[A-Za-z0-9._\\-]+" title="Use letras, números, ponto, hífen ou sublinhado" placeholder="Código único"')}
@@ -90,6 +100,8 @@
               <button type="button" class="btn btn-soft" data-save-merchandising hidden>Salvar tags e informações da loja</button>
             </fieldset>
           </div>
+          <button type="button" class="btn btn-outline editor-price-shortcut" data-check-target="product-pricing">Ir para preço e vendas ›</button>
+          </details>
         </section>
         <section class="product-section" id="product-pricing" aria-labelledby="pricing-title">
           <h2 id="pricing-title">Preço e vendas</h2>
@@ -284,10 +296,11 @@
   });
   function refresh() {
     const urls = photos();
-    $('[data-photo-count]').textContent = (urls.length + pendingFiles.length) + ' / 12 fotos';
+    $('[data-photo-count]').textContent = (urls.length + pendingFiles.length) + ' de 12';
     $('[data-photo-add]').disabled = !imagePermission || busy || urls.length + pendingFiles.length >= 12;
     $('[data-editor-video-count]').textContent = (videoUrls().length + pendingVideos.length) + ' / 3';
     imageIndex = Math.max(0, Math.min(imageIndex, urls.length - 1));
+    syncPhotoSelection(urls);
     $('[data-preview-image]').src = urls[imageIndex] || '../assets/products/placeholder.svg';
     $('[data-preview-image]').alt = form.nome.value || 'Produto sem foto';
     $('[data-preview-name]').textContent = form.nome.value || 'Nome do produto';
@@ -318,14 +331,24 @@
   $('[data-preview-image]').addEventListener('error', (e) => {
     if (!e.target.src.endsWith('/placeholder.svg')) e.target.src = '../assets/products/placeholder.svg';
   });
+  function syncPhotoSelection(urls=photos()) {
+    form.querySelectorAll('[data-photo-open]').forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.photoOpen)===imageIndex)));
+    const toolbar=$('[data-photo-toolbar]');
+    toolbar.hidden=!urls.length;
+    const disabled=!imagePermission||busy||!urls.length;
+    for(const [key,unavailable] of [['main',imageIndex===0],['left',imageIndex===0],['right',imageIndex>=urls.length-1],['remove',false]]){
+      const btn=toolbar.querySelector('[data-photo-'+key+']');
+      btn.setAttribute('data-photo-'+key,String(imageIndex));
+      btn.disabled=disabled||unavailable;
+    }
+  }
   function gallery() {
-    $('[data-editor-gallery]').innerHTML = photos().map((url, i) => `
-      <figure class="gallery-photo" draggable="${imagePermission && !busy}" data-photo-index="${i}">
-        <button type="button" class="photo-open" data-photo-open="${i}" aria-label="Visualizar foto ${i + 1}"><img src="${esc(url)}" alt="Foto ${i + 1} do produto" loading="lazy" decoding="async"></button>
-        ${i === 0 ? '<span class="primary-photo">Principal</span>' : ''}
-        <div class="photo-actions"><button type="button" data-photo-main="${i}" ${!imagePermission || busy || i === 0 ? 'disabled' : ''} aria-label="Tornar foto ${i + 1} principal">☆</button><button type="button" data-photo-left="${i}" ${!imagePermission || busy || i === 0 ? 'disabled' : ''} aria-label="Mover foto ${i + 1} para a esquerda">←</button><button type="button" data-photo-right="${i}" ${!imagePermission || busy || i === photos().length - 1 ? 'disabled' : ''} aria-label="Mover foto ${i + 1} para a direita">→</button><button type="button" data-photo-remove="${i}" ${!imagePermission || busy ? 'disabled' : ''} aria-label="Excluir foto ${i + 1}">×</button></div>
-      </figure>`).join('') || '<p class="editor-empty-gallery">Nenhuma foto cadastrada.</p>';
-    $('[data-editor-gallery]').querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{if(!img.src.endsWith('/placeholder.svg')) img.src='../assets/products/placeholder.svg';}));
+    $('[data-editor-gallery]').innerHTML = photos().map((url,i)=>`
+      <figure class="gallery-photo" draggable="${imagePermission&&!busy}" data-photo-index="${i}">
+        <button type="button" class="photo-open" data-photo-open="${i}" aria-label="Selecionar foto ${i+1}" aria-pressed="false"><img src="${esc(url)}" alt="Foto ${i+1} do produto" loading="lazy" decoding="async"></button>
+        ${i===0?'<span class="primary-photo">★ Principal</span>':''}
+      </figure>`).join('');
+    $('[data-editor-gallery]').querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{if(!img.src.endsWith('/placeholder.svg'))img.src='../assets/products/placeholder.svg';}));
     refresh();
   }
   function changePhotos(list) { form.images.value = list.join('\n'); gallery(); }
@@ -341,7 +364,7 @@
     const target = e.target.closest('[data-photo-index]');
     if (!imagePermission || busy || dragging === null || !target) return;
     const list = photos(), [moved] = list.splice(dragging, 1);
-    if (moved) { list.splice(Number(target.dataset.photoIndex), 0, moved); changePhotos(list); }
+    if (moved) { imageIndex=Number(target.dataset.photoIndex); list.splice(imageIndex, 0, moved); changePhotos(list); }
     dragging = null;
   });
   $('[data-editor-gallery]').addEventListener('dragend', () => { dragging = null; });
@@ -355,6 +378,12 @@
     $('[data-editor-variants]').append(el);
     refresh();
   }
+  function activateEditorNav(target){
+    const buttons=[...form.querySelectorAll('.product-section-nav button')];
+    if(!buttons.some(b=>b.dataset.checkTarget===target))return;
+    buttons.forEach(b=>{if(b.dataset.checkTarget===target)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');});
+  }
+  form.addEventListener('invalid',e=>{for(let d=e.target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;},true);
   form.addEventListener('input', (e) => {
     form.querySelectorAll('[data-v-sku],[data-v-size],[data-v-color]').forEach((input) => input.setCustomValidity(''));
     if (e.target === form.images) gallery(); else refresh();
@@ -407,11 +436,14 @@
     if (button.hasAttribute('data-v-remove')) { button.closest('.variant-edit-row').remove(); refresh(); }
     if (button.dataset.checkTarget) {
       const section = document.getElementById(button.dataset.checkTarget);
-      if(section?.id === 'product-videos') section.querySelector('details').open = true;
+      if(section?.matches('#product-videos,#product-basics')) section.querySelector('details').open = true;
+      if(section?.closest('details')) section.closest('details').open=true;
+      if(section?.closest('#product-basics,#product-pricing')) activateEditorNav('product-basics');
+      else if(section?.id) activateEditorNav(section.id);
       section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     if (button.hasAttribute('data-preview-open')) { $('[data-product-preview]').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-product-preview]').focus({ preventScroll: true }); }
-    if (button.hasAttribute('data-photo-open')) { imageIndex = Number(button.dataset.photoOpen); refresh(); $('[data-product-preview]').focus(); }
+    if (button.hasAttribute('data-photo-open')) { imageIndex = Number(button.dataset.photoOpen); refresh(); }
     if (button.hasAttribute('data-preview-prev') || button.hasAttribute('data-preview-next')) {
       imageIndex = (imageIndex + (button.hasAttribute('data-preview-prev') ? -1 : 1) + photos().length) % Math.max(photos().length, 1); refresh();
     }
@@ -423,7 +455,9 @@
     const action = ['Main', 'Left', 'Right', 'Remove'].find((key) => button.dataset['photo' + key] !== undefined);
     if (action) {
       const index = Number(button.dataset['photo' + action]), list = photos(), [url] = list.splice(index, 1);
-      if (action !== 'Remove') list.splice(action === 'Main' ? 0 : index + (action === 'Left' ? -1 : 1), 0, url);
+      if(!url)return;
+      if (action !== 'Remove') { imageIndex=action === 'Main' ? 0 : index + (action === 'Left' ? -1 : 1); list.splice(imageIndex,0,url); }
+      else imageIndex=Math.min(index,Math.max(0,list.length-1));
       changePhotos(list);
     }
   });
@@ -452,6 +486,8 @@
       $('[data-editor-identity]').hidden = true;
       $('.image-url-editor').open = false;
       $('.editor-video-disclosure').open = false;
+      $('.editor-basic-disclosure').open = true;
+      activateEditorNav('product-photos');
       form.images.value = ''; form.images.disabled = true;
       form.videos.value = ''; videoInput.disabled = true; $('[data-video-gallery]').replaceChildren();
       $('[data-matrix-colors]').value = '';
@@ -516,7 +552,7 @@
       const identity=$('[data-editor-identity]');
       identity.textContent=id?[p.nome,p.sku?'SKU '+p.sku:''].filter(Boolean).join(' · '):'';
       identity.hidden=!id;
-      $('[data-product-form-submit]').textContent = id ? 'Salvar alterações' : 'Publicar produto';
+      $('[data-editor-save-label]').textContent = id ? 'Salvar alterações' : 'Publicar produto';
       $('[data-save-draft]').hidden = !!id;
       $('[data-save-merchandising]').hidden = !id;
       $('[data-save-videos]').hidden = !id;
