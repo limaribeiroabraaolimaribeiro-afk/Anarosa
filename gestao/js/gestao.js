@@ -946,7 +946,9 @@
     document.body.classList.add('product-editor-open');
     sidebar.classList.remove('is-open');
     sidebarOverlay.classList.remove('is-open');
-    window.scrollTo({ top: 0 });
+    const editorScroll = productDrawer.closest('.gestao-main');
+    if (editorScroll) { editorScroll.scrollLeft = 0; editorScroll.scrollTop = 0; }
+    window.scrollTo({ top: 0, left: 0 });
     try {
       await loadCategoryOptions(mode === 'edit' && product ? product.category : null);
       if (sequence !== productOpenSequence) return;
@@ -1018,8 +1020,9 @@
     const submitBtn = $('[data-product-form-submit]');
     errEl.hidden = true;
     submitBtn.disabled = true;
-    const originalLabel = submitBtn.textContent;
-    submitBtn.textContent = 'Salvando...';
+    const submitLabel = submitBtn.querySelector('[data-editor-save-label]') || submitBtn;
+    const originalLabel = submitLabel.textContent;
+    submitLabel.textContent = 'Salvando...';
     try {
       const fd = new FormData(productForm);
       const body = {
@@ -1033,13 +1036,13 @@
         ativo: e.submitter?.hasAttribute('data-save-draft') ? false : editingBlingId ? fd.get('ativo') === 'on' : true,
       };
       window.AnaProductEditor.setBusy(true);
-      submitBtn.textContent = 'Enviando fotos...';
+      submitLabel.textContent = 'Enviando fotos...';
       const uploadedImages = await window.AnaProductEditor.uploadSelectedPhotos();
       if (uploadedImages !== undefined) body.images = uploadedImages;
-      submitBtn.textContent = 'Enviando vídeos...';
+      submitLabel.textContent = 'Enviando vídeos...';
       const uploadedVideos = await window.AnaProductEditor.uploadSelectedVideos();
       if (uploadedVideos !== undefined) body.merchandising.videos = uploadedVideos;
-      submitBtn.textContent = 'Salvando no Bling...';
+      submitLabel.textContent = 'Salvando no Bling...';
       const operation=await operationIdentity(`product:${editingBlingId||body.sku}`,body);
       body.operationKey=operation.key;
       if (editingBlingId) {
@@ -1059,7 +1062,7 @@
       errEl.hidden = false;
     } finally {
       window.AnaProductEditor.setBusy(false);
-      submitBtn.textContent = originalLabel;
+      submitLabel.textContent = originalLabel;
       productSubmitInFlight = false;
     }
   });
