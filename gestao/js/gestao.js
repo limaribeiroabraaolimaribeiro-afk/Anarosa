@@ -108,8 +108,106 @@
   }
   setInterval(lockInactivePanel,15000);
   document.addEventListener('visibilitychange',lockInactivePanel);
+  let pendingFactor=null,securityEpoch=0;
+  const mfaLogin=$('[data-mfa-login]');
+  function needsMfa(m){return m.current!=='aal2'&&(m.next==='aal2'||m.factors.length>0);}
+  function clearEnrollment(){
+    pendingFactor=null;
+    $('[data-mfa-enrollment]').reset();$('[data-mfa-enrollment]').hidden=true;
+    $('[data-mfa-qr]').removeAttribute('src');$('[data-mfa-secret]').textContent='';
+    $('[data-mfa-current-password]').value='';
+  }
+  function leaveSecurity(){
+    securityEpoch++;
+    const factor=pendingFactor;
+    clearEnrollment();$('[data-mfa-start]').hidden=true;
+    $('[data-security-message]').hidden=true;
+    $('[data-security-history]').replaceChildren();
+    if(factor&&!factor.busy)window.GestaoAuth.cancelMfa(factor.id).catch(()=>{});
+  }
+  async function authorizePanel(){
+    const state=await window.GestaoAuth.mfaState();
+    if(needsMfa(state)){
+      if(!state.factors.length)throw Error('Autenticador não compatível.');
+      appView.hidden=true;loginView.hidden=false;loginForm.reset();loginForm.hidden=true;recoveryForm.hidden=true;mfaLogin.hidden=false;
+      const select=$('[data-mfa-factor]');select.replaceChildren();
+      for(const f of state.factors){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||'Aplicativo autenticador';select.append(o);}
+      $('[data-mfa-code]').value='';$('[data-mfa-error]').hidden=true;$('[data-mfa-code]').focus();return false;
+    }
+    await window.GestaoApi.getDashboardSummary();
+    mfaLogin.hidden=true;return true;
+  }
+  mfaLogin.addEventListener('submit',async e=>{
+    e.preventDefault();const b=$('[data-mfa-submit]'),err=$('[data-mfa-error]');if(b.disabled)return;
+    b.disabled=true;err.hidden=true;
+    try{
+      await window.GestaoAuth.verifyMfa($('[data-mfa-factor]').value,$('[data-mfa-code]').value.trim());
+      if(await authorizePanel()){mfaLogin.reset();showApp();startApp();}
+    }catch{err.textContent='Não foi possível confirmar o acesso. Confira o código e tente novamente.';err.hidden=false;}
+    finally{b.disabled=false;}
+  });
+  $('[data-mfa-back]').addEventListener('click',async()=>{try{await window.GestaoAuth.signOut();}finally{showLogin();}});
+  function securityMessage(message,error=false){const el=$('[data-security-message]');el.textContent=message;el.dataset.kind=error?'error':'success';el.hidden=false;}
+  async function loadSecurity(){
+    const epoch=++securityEpoch,status=$('[data-mfa-status]'),start=$('[data-mfa-start]'),revoke=$('[data-security-revoke]'),history=$('[data-security-history]');
+    const active=()=>epoch===securityEpoch&&!appView.hidden&&currentPage()==='configuracoes';
+    status.textContent='Consultando…';start.hidden=true;revoke.disabled=true;history.textContent='Consultando…';
+    const [m,h]=await Promise.allSettled([window.GestaoAuth.mfaState(),window.GestaoApi.securityHistory()]);
+    if(!active())return;
+    if(m.status==='fulfilled'){
+      const enabled=m.value.factors.length>0||m.value.next==='aal2';
+      status.textContent=enabled?'Ativada':'Não configurada';status.dataset.enabled=String(enabled);
+      $('[data-mfa-description]').textContent=enabled?'Seu acesso requer um código temporário. Se perder o autenticador, procure o responsável pela conta.':'Use um aplicativo autenticador para proteger o acesso.';
+      start.hidden=enabled||Boolean(pendingFactor);revoke.disabled=false;
+    }else status.textContent='Indisponível';
+    if(h.status!=='fulfilled'||!Array.isArray(h.value.events)){history.textContent='Não foi possível consultar o histórico.';return;}
+    history.replaceChildren();
+    const labels={session_started:'Acesso autorizado',revoked:'Sessão revogada ou inexistente',idle:'Sessão expirada por inatividade',max_age:'Sessão expirada pelo limite de tempo',mfa_required:'Segundo fator necessário'};
+    if(!h.value.events.length){history.textContent='Nenhum acesso registrado.';return;}
+    const list=document.createElement('ul');list.className='security-history-list';
+    for(const event of h.value.events){const row=document.createElement('li'),title=document.createElement('strong'),time=document.createElement('small');title.textContent=labels[event.event]||'Evento de segurança';time.textContent=fmtDate(event.occurred_at);row.append(title,time);list.append(row);}history.append(list);
+  }
+  $('[data-mfa-start]').addEventListener('submit',async e=>{
+    e.preventDefault();const form=e.currentTarget,b=$('[data-mfa-start-submit]'),input=$('[data-mfa-current-password]'),password=input.value,epoch=securityEpoch;
+    if(b.disabled||pendingFactor)return;
+    if(!password)return securityMessage('Informe sua senha atual.',true);
+    input.value='';b.disabled=true;
+    try{
+      const d=await window.GestaoAuth.enrollMfa(password);
+      if(epoch!==securityEpoch||currentPage()!=='configuracoes'||appView.hidden){await window.GestaoAuth.cancelMfa(d.id);return;}
+      const qr=d?.totp?.qr_code;
+      if(typeof qr!=='string'||!/^data:image\/svg\+xml[;,]/i.test(qr)||typeof d.totp.secret!=='string'){await window.GestaoAuth.cancelMfa(d.id);throw Error('QR inválido');}
+      pendingFactor={id:d.id,busy:false};
+      $('[data-mfa-qr]').src=qr;$('[data-mfa-secret]').textContent=d.totp.secret;
+      $('[data-mfa-enrollment]').hidden=false;form.hidden=true;$('[data-security-message]').hidden=true;
+    }catch(err){if(epoch===securityEpoch)securityMessage(err?.message==='A senha atual está incorreta.'?err.message:'Não foi possível iniciar a configuração do autenticador.',true);}
+    finally{b.disabled=false;}
+  });
+  $('[data-mfa-enrollment]').addEventListener('submit',async e=>{
+    e.preventDefault();const f=pendingFactor,b=$('[data-mfa-enroll-submit]'),cancel=$('[data-mfa-enroll-cancel]');
+    if(!f||f.busy)return;f.busy=true;b.disabled=true;cancel.disabled=true;
+    try{
+      await window.GestaoAuth.verifyMfa(f.id,$('[data-mfa-enroll-code]').value.trim());
+      if(pendingFactor===f){clearEnrollment();securityMessage('Autenticador ativado.');await loadSecurity();}
+    }catch{if(pendingFactor===f)securityMessage('Não foi possível validar o código. Confira e tente novamente.',true);}
+    finally{f.busy=false;b.disabled=false;cancel.disabled=false;}
+  });
+  $('[data-mfa-enroll-cancel]').addEventListener('click',async()=>{
+    const f=pendingFactor;if(!f||f.busy)return;f.busy=true;
+    try{await window.GestaoAuth.cancelMfa(f.id);if(pendingFactor===f){clearEnrollment();await loadSecurity();}}
+    catch{if(pendingFactor===f)securityMessage('Não foi possível cancelar. Tente novamente.',true);}
+    finally{f.busy=false;}
+  });
+  $('[data-security-revoke]').addEventListener('click',async()=>{
+    if(!confirm('Encerrar as outras sessões? Isso pode desconectar o MCP desta conta.'))return;
+    try{await window.GestaoAuth.revokeOtherSessions();securityMessage('Outras sessões encerradas.');await loadSecurity();}
+    catch{securityMessage('Não foi possível encerrar as outras sessões.',true);}
+  });
+  $('[data-security-refresh]').addEventListener('click',()=>loadSecurity());
+
   function showLogin(message) {
     appView.hidden = true;
+    mfaLogin.hidden=true;mfaLogin.reset();leaveSecurity();
     for(const name of ['order','product','stock']){
       const drawer=$('[data-'+name+'-drawer]'),overlay=$('[data-'+name+'-drawer-overlay]');
       if(drawer)drawer.hidden=true;if(overlay)overlay.hidden=true;
@@ -165,7 +263,7 @@
       passwordAccepted = true;
       // Um login válido no Supabase Auth não basta: a Edge Function
       // verifica separadamente a permissão em store_admins.
-      await window.GestaoApi.getDashboardSummary();
+      if(!await authorizePanel())return;
       loginForm.reset();
       showApp();
       startApp();
@@ -285,6 +383,7 @@
   }
 
   function renderRoute() {
+    if(appView.hidden)return;
     closeProductDrawer();
     const page = currentPage();
     $('[data-view="app"]').classList.toggle('is-products-route', page === 'produtos');
@@ -295,6 +394,7 @@
     sidebar.classList.remove('is-open');
     sidebarOverlay.classList.remove('is-open');
     $('[data-hamburger]').setAttribute('aria-expanded', 'false');
+    if(page!=='configuracoes')leaveSecurity();
     const loader = LOADERS[page];
     if (loader) loader();
   }
@@ -1372,6 +1472,7 @@
     const session = await window.GestaoAuth.getSession();
     const email = session?.user?.email || '—';
     $('[data-settings-email]').textContent = email;
+    await loadSecurity();
   }
 
   $('[data-password-change-form]')?.addEventListener('submit', async (event) => {
@@ -1445,7 +1546,7 @@
     }
     // sessão existente (reload) — confirma de novo contra store_admins
     try {
-      await window.GestaoApi.getDashboardSummary();
+      if(!await authorizePanel())return;
       showApp();
       startApp();
     } catch (err) {

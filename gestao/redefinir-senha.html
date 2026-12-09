@@ -20,6 +20,7 @@
       <h1>Redefinir senha</h1>
       <p class="gestao-login-sub">Escolha uma nova senha para acessar o painel Gestão Anarosa.</p>
       <p class="gestao-feedback" data-reset-status role="status" aria-live="polite">Validando o link de recuperação…</p>
+      <form data-reset-mfa-form hidden novalidate><p class="gestao-note">Confirme o segundo fator antes de redefinir sua senha.</p><label>Autenticador<select data-reset-mfa-factor></select></label><label>Código<input data-reset-mfa-code type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><button class="btn btn-primary" type="submit" data-reset-mfa-submit>Confirmar código</button></form>
       <form data-reset-password-form novalidate hidden>
         <label>Nova senha
           <span class="password-field"><input type="password" name="password" data-new-password autocomplete="new-password" minlength="15" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>

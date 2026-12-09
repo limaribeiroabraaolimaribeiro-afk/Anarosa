@@ -7,6 +7,8 @@
   const submit = document.querySelector('[data-reset-submit]');
   let recoveryAuthorized = false;
   let completed = false;
+  const mfaForm=document.querySelector('[data-reset-mfa-form]');
+  let recoveryEventReceived=false;
 
   function message(text, kind) {
     status.textContent = text;
@@ -27,14 +29,25 @@
     // Exige confirmação do Supabase de que o link é de recuperação.
     window.GestaoAuth.onAuthStateChange((event, session) => {
       if (event !== 'PASSWORD_RECOVERY' || !session?.access_token) return;
-      recoveryAuthorized = true;
-      form.hidden = false;
-      message('Link validado. Informe sua nova senha.', 'success');
+      recoveryEventReceived=true;
+      // Execute Auth calls after the callback releases the SDK lock.
+      setTimeout(async()=>{
+        try{
+          const state=await window.GestaoAuth.mfaState();
+          if(state.current!=='aal2'&&(state.next==='aal2'||state.factors.length)){
+            if(!state.factors.length)throw Error('Autenticador indisponível.');
+            const select=mfaForm.querySelector('[data-reset-mfa-factor]');
+            select.replaceChildren();
+            for(const f of state.factors){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||'Autenticador';select.append(o);}
+            mfaForm.hidden=false;message('Confirme seu autenticador.', 'success');
+          }else{recoveryAuthorized=true;form.hidden=false;message('Link validado. Informe sua nova senha.', 'success');}
+        }catch{message('Não foi possível validar a proteção da conta. Solicite suporte.', 'error');}
+      },0);
     });
     // Aguarda o processamento inicial do link pelo cliente Supabase.
     // Não confia só no hash da URL ou em uma sessão antiga já existente.
     window.GestaoAuth.getSession().then(() => {
-      if (!recoveryAuthorized) {
+      if (!recoveryEventReceived) {
         message('Este link é inválido ou expirou. Solicite um novo link na tela de login.', 'error');
       }
     }).catch(() => {
@@ -68,5 +81,16 @@
     }
   });
 
+  mfaForm.addEventListener('submit',async e=>{
+    e.preventDefault();const b=mfaForm.querySelector('[data-reset-mfa-submit]');
+    if(!recoveryEventReceived||mfaForm.hidden||b.disabled)return;
+    b.disabled=true;
+    try{
+      await window.GestaoAuth.verifyMfa(mfaForm.querySelector('[data-reset-mfa-factor]').value,mfaForm.querySelector('[data-reset-mfa-code]').value.trim());
+      const state=await window.GestaoAuth.mfaState();if(state.current!=='aal2')throw Error('AAL2 necessário.');
+      mfaForm.reset();mfaForm.hidden=true;recoveryAuthorized=true;form.hidden=false;message('Autenticador confirmado. Informe sua nova senha.','success');
+    }catch{message('Código inválido ou expirado. Confira e tente novamente.','error');}
+    finally{b.disabled=false;}
+  });
   boot();
 })();
