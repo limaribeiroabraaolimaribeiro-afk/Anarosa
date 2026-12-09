@@ -1,0 +1,1 @@
+module.exports={apps:[{name:'anarosa-bot',cwd:__dirname,script:'server.cjs',node_args:'--env-file=.env',instances:1,exec_mode:'fork',autorestart:true,restart_delay:3000,max_memory_restart:'256M',time:true}]};
