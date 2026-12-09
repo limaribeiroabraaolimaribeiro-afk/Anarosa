@@ -20,12 +20,14 @@ function fakeAuthDb(opts: {
   getUserResult?: { data: { user: { id: string } } | null; error: unknown };
   adminRow?: Row | null;
   adminError?: unknown;
+  sessionResult?: {data: Record<string,unknown>|null;error:unknown};
 }) {
   return {
     auth: {
       getUser: (_token: string) =>
         Promise.resolve(opts.getUserResult ?? { data: { user: { id: 'user-1' } }, error: null }),
     },
+    rpc: () => Promise.resolve(opts.sessionResult??{data:{ok:true},error:null}),
     from: (_table: string) => ({
       select: () => ({
         eq: () => ({
@@ -51,26 +53,26 @@ Deno.test('requireAdminUser: token inválido/expirado (getUser falha) → 401', 
 Deno.test('requireAdminUser: sessão válida mas usuário NÃO está em store_admins → 401 (login válido ≠ autorizado)', async () => {
   const db = fakeAuthDb({ adminRow: null });
   // deno-lint-ignore no-explicit-any
-  await assert.rejects(() => requireAdminUser(req('valid-session-token'), db as any), UnauthorizedError);
+  await assert.rejects(() => requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any), UnauthorizedError);
 });
 
 Deno.test('requireAdminUser: usuário está em store_admins mas active=false → 401', async () => {
   const db = fakeAuthDb({ adminRow: { user_id: 'user-1', email: 'x@x.com', name: 'X', active: false } });
   // deno-lint-ignore no-explicit-any
-  await assert.rejects(() => requireAdminUser(req('valid-session-token'), db as any), UnauthorizedError);
+  await assert.rejects(() => requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any), UnauthorizedError);
 });
 
 Deno.test('requireAdminUser: sessão válida + admin ativo → retorna o usuário', async () => {
   const db = fakeAuthDb({ adminRow: { user_id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja', active: true } });
   // deno-lint-ignore no-explicit-any
-  const admin = await requireAdminUser(req('valid-session-token'), db as any);
+  const admin = await requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any);
   assert.deepEqual(admin, { id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja' });
 });
 
 Deno.test('requireAdminUser: falha ao consultar store_admins → 401 (fecha, não abre)', async () => {
   const db = fakeAuthDb({ adminError: { message: 'connection reset' } });
   // deno-lint-ignore no-explicit-any
-  await assert.rejects(() => requireAdminUser(req('valid-session-token'), db as any), UnauthorizedError);
+  await assert.rejects(() => requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any), UnauthorizedError);
 });
 
 // ---------------------------------------------------------------------
@@ -298,4 +300,18 @@ Deno.test('listAdminProducts: estoque desconhecido (null) nunca conta como esgot
   const baixos = await repo.listAdminProducts({ stock: 'baixo' });
   assert.equal(esgotados.total, 0);
   assert.equal(baixos.total, 0);
+});
+
+Deno.test('session security: revoked or expired session fails closed',async()=>{
+ const adminRow={user_id:'user-1',email:'test@example.invalid',active:true};
+ for(const reason of ['revoked','idle','max_age']){
+  const db=fakeAuthDb({adminRow,sessionResult:{data:{ok:false,reason},error:null}});
+  // deno-lint-ignore no-explicit-any
+  await assert.rejects(()=>requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'),db as any),UnauthorizedError);
+ }
+});
+Deno.test('session security: RPC outage fails closed',async()=>{
+ const db=fakeAuthDb({adminRow:{user_id:'user-1',active:true},sessionResult:{data:null,error:{message:'unavailable'}}});
+ // deno-lint-ignore no-explicit-any
+ await assert.rejects(()=>requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'),db as any),UnauthorizedError);
 });

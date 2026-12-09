@@ -39,7 +39,14 @@ async function admin(req:Request){
   const user=await db.auth.getUser(tok);
   if(user.error||!user.data?.user?.id)return null;
   const {data}=await db.from('store_admins').select('user_id').eq('user_id',user.data.user.id).eq('active',true).maybeSingle();
-  return data?.user_id || null;
+  if(!data?.user_id)return null;
+  try{
+    const payload=tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const claims=JSON.parse(atob(payload.padEnd(Math.ceil(payload.length/4)*4,'=')));
+    if(claims.sub!==user.data.user.id||typeof claims.session_id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(claims.session_id))return null;
+    const {data:sessionCheck,error}=await db.rpc('gestao_session_check_v1',{p_user:data.user_id,p_session:claims.session_id});
+    return !error&&sessionCheck?.ok===true?data.user_id:null;
+  }catch{return null;}
 }
 async function tokenRequest(values:Record<string,string>) {
   const r=await fetch(BASE+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},
