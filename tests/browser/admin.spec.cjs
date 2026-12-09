@@ -713,3 +713,22 @@ test('mobile orders filters, quick tabs, date range and empty state work',async(
   await expect(page.locator('.orders-empty h2')).toHaveText('Nenhum pedido encontrado');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('dashboard mobile shows real metrics, zero-sales graph and quick actions',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/admin-dashboard-summary',r=>r.fulfill({json:{ok:true,summary:{newOrders:0,ordersToday:0,customers:0,revenueToday:0,revenueMonth:0,lowStockProducts:27,outOfStockProducts:0,activeProducts:35,pendingPayments:0,paidToday:0,blingSyncFailed:0,blingConnected:true}}}));
+  await page.route('**/admin-orders*',r=>r.fulfill({json:{ok:true,items:[],total:0}}));
+  await page.goto('/gestao/#/dashboard');
+  await expect(page.locator('[data-dashboard-stats] .dash-kpi')).toHaveCount(5);
+  await expect(page.locator('[data-stat="lowStockProducts"]')).toHaveText('27');
+  await expect(page.locator('[data-dashboard-chart-total]')).toContainText('0,00');
+  await expect(page.locator('.dash-chart-empty')).toBeVisible();
+  await expect(page.locator('[data-dashboard-recent]')).toContainText('Nenhum pedido registrado');
+  await page.locator('[data-dashboard-period]').selectOption('30');
+  await expect(page.locator('.dash-chart-data li')).toHaveCount(30);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.locator('[data-dash-stock="baixo"]').click();
+  await expect(page.locator('[data-page="produtos"]')).toBeVisible();
+  await expect(page.locator('[data-products-stock]')).toHaveValue('baixo');
+  await expect(page.locator('[data-products-photo]')).toHaveValue('all');
+});
