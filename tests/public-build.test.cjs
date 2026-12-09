@@ -89,6 +89,8 @@ test('Gestão products use one main scroll and keep product labels inside their 
 test('admin route updates every page using querySelectorAll, not a single Element', () => {
  const js=fs.readFileSync(path.join(root,'gestao/js/gestao.js'),'utf8');
  assert(js.includes("$$('[data-page]').forEach("));
+ assert(js.includes("$$('[data-nav]').forEach((link)"));
+ assert(!/(?<!\$)\$\([^\n]*?\)\.forEach\(/.test(js), 'querySelector returns one element, not an iterable list');
  assert(!/(?<!\$)\$\('\[data-page\]'\)\.forEach\(/.test(js));
 });
 

@@ -272,7 +272,7 @@
   }
   window.addEventListener('hashchange', renderRoute);
   // Selecionar a página atual também fecha o menu; o hash não muda nesse caso.
-  $('[data-nav]').forEach((link) => link.addEventListener('click', (e) => {
+  $$('[data-nav]').forEach((link) => link.addEventListener('click', (e) => {
     if (link.dataset.nav !== currentPage() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (document.body.classList.contains('product-editor-open')) renderRoute();
