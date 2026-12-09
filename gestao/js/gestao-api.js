@@ -57,6 +57,8 @@
   window.GestaoApi = {
     GestaoApiError,
     securityHistory:()=>call('admin-security-history'),
+    team:()=>call('admin-team'),
+    teamAction:(body)=>call('admin-team',{body}),
     getProductDetail:(id)=>call('admin-product-detail',{params:{id}}),
     stockHistory:(id)=>call('admin-stock-history',{params:{id}}),
     getDashboardSummary: () => call('admin-dashboard-summary'),

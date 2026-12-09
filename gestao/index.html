@@ -439,20 +439,6 @@
         </div>
         <section class="gestao-card security-panel" data-security-panel>
           <h2>Segurança</h2>
-          <div class="security-status-row"><span>Verificação em duas etapas</span><strong data-mfa-status>Consultando…</strong></div>
-          <p class="gestao-note" data-mfa-description>Proteja sua conta com um aplicativo autenticador.</p>
-          <form data-mfa-start hidden novalidate>
-            <label>Confirme sua senha atual<input type="password" autocomplete="current-password" data-mfa-current-password required></label>
-            <button type="submit" class="btn btn-primary" data-mfa-start-submit>Configurar 2FA</button>
-          </form>
-          <form data-mfa-enrollment hidden novalidate>
-            <p class="gestao-note">Escaneie o QR Code com Google Authenticator ou outro aplicativo TOTP. Não compartilhe esta chave.</p>
-            <img data-mfa-qr alt="QR Code para configurar o autenticador" width="180" height="180">
-            <details><summary>Inserir chave manualmente</summary><code data-mfa-secret></code></details>
-            <label>Código de seis dígitos<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-mfa-enroll-code required></label>
-            <div class="gestao-actions"><button type="submit" class="btn btn-primary" data-mfa-enroll-submit>Ativar proteção</button><button type="button" class="btn btn-outline" data-mfa-enroll-cancel>Cancelar</button></div>
-            <p class="gestao-note">Ao ativar, outras sessões podem ser encerradas, inclusive a conexão MCP desta conta. Guarde o acesso ao autenticador.</p>
-          </form>
           <p class="gestao-feedback" data-security-message role="status" aria-live="polite" hidden></p>
           <div class="security-divider"></div>
           <div class="security-status-row"><h3>Sessões</h3><button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button></div>
@@ -460,6 +446,26 @@
           <div class="security-status-row"><h3>Histórico de acessos</h3><button type="button" class="gestao-link-btn" data-security-refresh>Atualizar</button></div>
           <p class="gestao-note">Últimos 50 eventos administrativos em até 90 dias.</p>
           <div data-security-history role="region" aria-label="Histórico de acessos">Consultando…</div>
+        </section>
+        <section class="gestao-card security-panel team-panel" data-team-panel>
+          <div class="security-status-row"><h2>Usuários e permissões</h2><strong data-team-role>Consultando…</strong></div>
+          <p class="gestao-note" data-team-description>Acesso individual à Gestão.</p>
+          <div data-team-manage hidden>
+            <details class="team-invite"><summary>Adicionar usuário</summary>
+              <form data-team-form novalidate>
+                <label>Nome<input name="name" maxlength="120" autocomplete="off" placeholder="Nome do usuário"></label>
+                <label>E-mail<input name="email" type="email" autocomplete="off" required placeholder="E-mail do usuário"></label>
+                <label>Cargo<select name="role"><option value="employee">Funcionário</option><option value="manager">Gerente</option></select></label>
+                <label>Confirme sua senha atual<input name="password" type="password" autocomplete="current-password" required></label>
+                <p class="gestao-note">Envie o convite para um novo usuário. Depois que ele confirmar o e-mail, autorize a conta. O usuário pode criar sua senha pelo link Esqueci minha senha.</p>
+                <div class="gestao-actions"><button type="submit" class="btn btn-primary" value="authorize">Autorizar conta</button><button type="submit" class="btn btn-outline" value="invite">Enviar convite</button></div>
+              </form>
+            </details>
+            <div class="security-divider"></div>
+            <div class="security-status-row"><h3>Equipe</h3><button type="button" class="gestao-link-btn" data-team-refresh>Atualizar</button></div>
+            <div data-team-list></div>
+          </div>
+          <p class="gestao-feedback" data-team-message role="status" aria-live="polite" hidden></p>
         </section>
         <div class="gestao-card">
           <h2>Sobre este painel</h2>

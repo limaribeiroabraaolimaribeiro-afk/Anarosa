@@ -14,5 +14,6 @@ serve(async (req, ctx) => {
   const summary = await ctx.adminRepo.getDashboardSummary();
   ctx.logger.info('admin.dashboard', 'resumo consultado', { entityId: admin.id });
 
-  return json(req, { ok: true, summary });
+  const visible = admin.role === 'employee' ? { newOrders:summary.newOrders,ordersToday:summary.ordersToday,customers:summary.customers,activeProducts:summary.activeProducts,lowStockProducts:summary.lowStockProducts,outOfStockProducts:summary.outOfStockProducts } : summary;
+  return json(req, { ok: true, summary:visible, role:admin.role });
 });

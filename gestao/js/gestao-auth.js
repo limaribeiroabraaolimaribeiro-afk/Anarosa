@@ -77,12 +77,6 @@
     if(!level.data||!list.data)throw Error('Estado de autenticação indisponível.');
     return {current:level.data.currentLevel,next:level.data.nextLevel,factors:(list.data.totp||[]).filter(f=>f.status==='verified')};
   }
-  async function enrollMfa(password){
-    await confirmCurrentPassword(password);
-    const {data,error}=await assertClient().auth.mfa.enroll({factorType:'totp',friendlyName:'Gestão ANAROSA '+Date.now()});
-    if(error)throw error;
-    return data;
-  }
   async function verifyMfa(factorId,code){
     if(!/^\d{6}$/.test(code)||!factorId)throw Error('Informe os seis dígitos.');
     const mfa=assertClient().auth.mfa;
@@ -91,9 +85,6 @@
     const v=await mfa.verify({factorId,challengeId:c.data.id,code});
     if(v.error)throw v.error;
     return v.data;
-  }
-  async function cancelMfa(id){
-    const {error}=await assertClient().auth.mfa.unenroll({factorId:id});if(error)throw error;
   }
   async function revokeOtherSessions(){
     const {error}=await assertClient().auth.signOut({scope:'others'});if(error)throw error;
@@ -133,7 +124,7 @@
 
   window.GestaoAuth = {
     isConfigured: () => client !== null,
-    mfaState,enrollMfa,verifyMfa,cancelMfa,revokeOtherSessions,
+    mfaState,verifyMfa,revokeOtherSessions,
     signIn,
     requestPasswordReset,
     changePassword,

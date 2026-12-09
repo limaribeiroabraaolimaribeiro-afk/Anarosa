@@ -27,7 +27,7 @@ function fakeAuthDb(opts: {
       getUser: (_token: string) =>
         Promise.resolve(opts.getUserResult ?? { data: { user: { id: 'user-1' } }, error: null }),
     },
-    rpc: () => Promise.resolve(opts.sessionResult??{data:{ok:true},error:null}),
+    rpc: () => Promise.resolve(opts.sessionResult??{data:{ok:true,role:'legacy_admin'},error:null}),
     from: (_table: string) => ({
       select: () => ({
         eq: () => ({
@@ -66,7 +66,7 @@ Deno.test('requireAdminUser: sessão válida + admin ativo → retorna o usuári
   const db = fakeAuthDb({ adminRow: { user_id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja', active: true } });
   // deno-lint-ignore no-explicit-any
   const admin = await requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'), db as any);
-  assert.deepEqual(admin, { id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja' });
+  assert.deepEqual(admin, { id: 'user-1', email: 'dona@anarosa.com', name: 'Dona da loja', role:'legacy_admin' });
 });
 
 Deno.test('requireAdminUser: falha ao consultar store_admins → 401 (fecha, não abre)', async () => {

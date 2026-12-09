@@ -121,3 +121,6 @@ verify_jwt = false
 
 [functions.admin-security-history]
 verify_jwt = true
+
+[functions.admin-team]
+verify_jwt = true
