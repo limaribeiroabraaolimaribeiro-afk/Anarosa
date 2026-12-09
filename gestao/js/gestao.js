@@ -244,7 +244,7 @@
   // ---------------------------------------------------------------
   const PAGE_TITLES = {
     dashboard: 'Visão geral', pedidos: 'Pedidos', produtos: 'Produtos', anuncios: 'Anúncios',
-    clientes: 'Clientes', integracao: 'Integração', configuracoes: 'Configurações',
+    clientes: 'Clientes', integracao: 'Integrações', configuracoes: 'Configurações',
   };
   const LOADERS = {
     dashboard: loadDashboard, pedidos: loadOrders, produtos: loadProducts, anuncios: () => { window.MarketplaceListings?.load(); window.AnarosaMetaAds?.load(); },
@@ -1113,7 +1113,7 @@
       window.history.replaceState(null, '', updatedUrl.toString());
     }
     renderState('integracao', 'loading');
-    $('[data-integration-card]').hidden = true;
+    $('[data-bling-verify]').disabled = true;
     try {
       const status = await window.GestaoApi.getIntegrationStatus();
       renderState('integracao', null);
@@ -1139,9 +1139,14 @@
       }
     } catch (err) {
       if (err.status === 401) return handleSessionExpired('integração');
-      renderState('integracao', 'error', 'Não foi possível carregar o status da integração agora.');
+      $('[data-int="connected"]').textContent = 'Não verificado';
+      renderState('integracao', 'error', 'Não foi possível carregar o status do Bling.');
+    } finally {
+      $('[data-integration-card]').hidden = false;
+      $('[data-bling-verify]').disabled = false;
     }
   }
+  $('[data-bling-verify]')?.addEventListener('click', loadIntegration);
 
   $('[data-copy-meta-feed-url]')?.addEventListener('click', async () => {
     const input = $('#anarosa-meta-feed-url');
@@ -1290,14 +1295,14 @@
     try{
       const data=await request(method);
       if(ticket!==epoch||!active())return;
-      if(data.state==='open'){clear();status.textContent='WhatsApp conectado. Respostas automáticas ainda dependem da ativação na VPS.';return;}
+      if(data.state==='open'){clear();status.textContent='Conectado';return;}
       if(method==='POST'){
         if(typeof data.qr==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.qr)&&data.qr.length<300000){
-          clear();image.src=data.qr;qr.hidden=false;hide.hidden=false;status.textContent='Escaneie o QR Code para conectar.';
+          clear();image.src=data.qr;qr.hidden=false;hide.hidden=false;status.textContent='Aguardando leitura';
           timer=setInterval(()=>run('GET',true),5000);
-          expiry=setTimeout(()=>{clear();status.textContent='O QR Code foi ocultado por segurança. Verifique a conexão ou gere outro.';},45000);
-        }else{clear();status.textContent='QR Code ainda não disponível. Aguarde alguns segundos e toque em Gerar QR Code novamente.';}
-      }else if(!poll){status.textContent=data.state==='connecting'?'Aguardando conexão.':'WhatsApp não conectado.';}
+          expiry=setTimeout(()=>{clear();status.textContent='QR expirado. Gere outro.';},45000);
+        }else{clear();status.textContent='QR indisponível. Tente novamente.';}
+      }else if(!poll){status.textContent=data.state==='connecting'?'Aguardando conexão':'Desconectado';}
     }catch(err){if(ticket===epoch&&active()){clear();status.textContent=err.message||'Falha na conexão.';}}
     finally{setBusy(false);}
   }
@@ -1308,4 +1313,37 @@
   window.addEventListener('pagehide',clear);
   window.GestaoAuth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clear();});
   if(active())run('GET');
+})();
+
+/* Estado visual das integrações, sem inventar conexões. */
+(function(){
+  const root=document.querySelector('[data-page="integracao"]');
+  if(!root)return;
+  const $=s=>root.querySelector(s);
+  const fields=['[data-wa-status]','[data-meli-status]','[data-shopee-status]'];
+  function style(el){
+    const t=el.textContent.trim();
+    el.dataset.kind=/^(Conectado|Canal encontrado)$/.test(t)?'connected':/^(Aguardando|Gerando|Consultando|Verificando|Preparando|QR expirado|QR ocultado)/.test(t)?'pending':/^(Não verificado|Desconectado|Não encontrado|Não autorizado|Canal não encontrado)$/.test(t)?'neutral':'error';
+  }
+  for(const selector of fields){const el=$(selector);if(el){style(el);new MutationObserver(()=>style(el)).observe(el,{childList:true,characterData:true,subtree:true});}}
+  const status=$('[data-shopee-status]'), feedback=$('[data-shopee-feedback]'), btn=$('[data-shopee-verify]');
+  let checked=false;
+  async function shopee(){
+    if(btn.disabled)return;
+    btn.disabled=true;status.textContent='Consultando…';feedback.textContent='';
+    try{const result=await window.GestaoApi.inspectMarketplaceChannels();
+      if(!result.available){status.textContent='Não verificado';feedback.textContent='Consulta ao Bling indisponível.';return;}
+      const channel=(result.channels||[]).find(c=>c.marketplace==='shopee');
+      status.textContent=channel?'Canal encontrado':'Canal não encontrado';
+      feedback.textContent=channel?'Via Bling; autorização direta não verificada.':'Configure o canal no Bling.';
+      checked=true;
+    }catch{status.textContent='Não verificado';feedback.textContent='Não foi possível consultar o Bling.';}
+    finally{btn.disabled=false;}
+  }
+  btn.addEventListener('click',shopee);
+  function onRoute(){if(location.hash==='#/integracao'&&!document.querySelector('[data-view="app"]')?.hidden&&!checked)shopee();}
+  window.addEventListener('hashchange',onRoute);
+  const app=document.querySelector('[data-view="app"]');
+  if(app)new MutationObserver(onRoute).observe(app,{attributes:true,attributeFilter:['hidden']});
+  onRoute();
 })();
