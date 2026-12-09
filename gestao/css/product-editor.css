@@ -70,7 +70,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .product-workspace label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.3; min-width: 0; color: #3c3936; }
 .product-workspace em { color: #bd493a; font-style: normal; display: contents; }
 .product-workspace input, .product-workspace select, .product-workspace textarea { width: 100%; min-width: 0; border: 1px solid #dcdde0; border-radius: 5px; background: #fff; padding: 8px 10px; font-size: 12px; color: #343a42; line-height: 1.4; }
-.product-workspace textarea { resize: vertical; min-height: 38px; }
+.product-workspace textarea { resize: none; min-height: 38px; overflow-y: auto; }
 .product-workspace input, .product-workspace select { min-height: 34px; }
 .product-workspace input:disabled { background: #faf8f5; color: #837e76; }
 .product-workspace input[type="checkbox"] { width: 15px; min-height: 15px; height: 15px; accent-color: var(--admin-gold); }
@@ -401,8 +401,8 @@ body.product-editor-open .gestao-main>.gestao-topbar{width:100%;max-width:100%;m
 .product-workspace .editor-select-with-action .category-refresh{display:grid;place-items:center;flex:0 0 36px;min-height:42px;margin:0;padding:0;border:1px solid #ddd3c5;border-radius:8px;text-decoration:none;background:#f8f2e9;font-size:21px;color:#79552b;}
 .editor-price-field{scroll-margin-top:90px;}
 .editor-description-fields{display:grid;gap:13px;}
-.product-workspace .editor-description-label textarea{display:block;width:100%;height:auto;min-height:60px;max-height:420px;padding:10px 11px;border:1px solid #ddd3c5;border-radius:8px;resize:vertical;line-height:1.5;overflow-y:auto;background:#fff;}
-.product-workspace .editor-description-label textarea[name=descricaoComplementar]{min-height:105px;}
+.product-workspace .editor-description-label textarea{display:block;width:100%;height:88px;min-height:88px;max-height:88px;padding:10px 11px;border:1px solid #ddd3c5;border-radius:8px;resize:none;line-height:1.5;overflow-y:auto;background:#fff;}
+.product-workspace .editor-description-label textarea[name=descricaoComplementar]{height:144px;min-height:144px;max-height:144px;}
 .editor-character-count{display:block;text-align:right;color:#776e64;font-size:11px;font-weight:400;line-height:1.2;}
 .editor-more-disclosure>summary,.editor-advanced-disclosure>summary,.editor-variant-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;font-size:13px;color:#684b26;font-weight:600;min-height:30px;}
 .editor-more-disclosure>summary::-webkit-details-marker,.editor-advanced-disclosure>summary::-webkit-details-marker,.editor-variant-tools>summary::-webkit-details-marker{display:none;}

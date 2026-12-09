@@ -69,8 +69,8 @@
         <section class="product-section editor-description-section" id="product-description" aria-labelledby="description-title">
           <div class="editor-field-heading"><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><h2 id="description-title">Descrição</h2></span></div>
           <div class="editor-description-fields">
-            <label class="editor-description-label">Descrição curta<textarea name="descricaoCurta" maxlength="500" rows="2" placeholder="Resumo do produto" data-autogrow></textarea><span class="editor-character-count" data-description-count>0/500</span></label>
-            <label class="editor-description-label">Descrição completa e medidas<textarea name="descricaoComplementar" rows="4" maxlength="10000" placeholder="Tecido, modelagem, composição e medidas" data-autogrow></textarea><span class="editor-character-count" data-full-description-count>0/10000</span></label>
+            <label class="editor-description-label">Descrição curta<textarea name="descricaoCurta" maxlength="500" rows="2" placeholder="Resumo do produto"></textarea><span class="editor-character-count" data-description-count>0/500</span></label>
+            <label class="editor-description-label">Descrição completa e medidas<textarea name="descricaoComplementar" rows="4" maxlength="10000" placeholder="Tecido, modelagem, composição e medidas"></textarea><span class="editor-character-count" data-full-description-count>0/10000</span></label>
           </div>
         </section>
         <section class="product-section editor-extra-fields" id="product-more">
@@ -302,19 +302,6 @@
     renderPendingVideos();
     refresh();
   });
-  let descriptionFrame=0;
-  function scheduleDescriptionSizing(){
-    if(descriptionFrame)return;
-    descriptionFrame=requestAnimationFrame(()=>{
-      descriptionFrame=0;
-      form.querySelectorAll('[data-autogrow]').forEach(el=>{
-        if(!el.getClientRects().length)return;
-        el.style.height='auto';
-        el.style.height=Math.min(el.scrollHeight+2,420)+'px';
-      });
-    });
-  }
-  window.addEventListener('resize',scheduleDescriptionSizing,{passive:true});
   function refresh() {
     const urls = photos();
     $('[data-photo-count]').textContent = (urls.length + pendingFiles.length) + ' de 12';
@@ -333,7 +320,7 @@
       : money(price);
     $('[data-description-count]').textContent = `${form.descricaoCurta.value.length}/500`;
     $('[data-full-description-count]').textContent = `${form.descricaoComplementar.value.length}/10000`;
-    scheduleDescriptionSizing();
+
     $('[data-preview-prev]').disabled = $('[data-preview-next]').disabled = urls.length < 2;
     $('[data-preview-dots]').textContent = urls.map((_, i) => i === imageIndex ? '●' : '○').join(' ');
     const rows = [...form.querySelectorAll('.variant-edit-row')];
@@ -463,7 +450,7 @@
       for(let d=section?.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
       if(section?.closest('#product-basics,#product-pricing,#product-photos')) activateEditorNav('product-photos');
       else if(section?.id) activateEditorNav(section.id);
-      scheduleDescriptionSizing();
+
       section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     if (button.hasAttribute('data-preview-open')) { $('[data-product-preview]').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-product-preview]').focus({ preventScroll: true }); }
