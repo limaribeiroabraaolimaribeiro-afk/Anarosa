@@ -577,7 +577,7 @@ test('marketplace publication is blocked if no authorized marketplace channel ex
 
 test('product generator creates all combinations without repeating SKUs', async ({ page }) => {
   await page.goto('/gestao/#/produtos');
-  await page.locator('[data-nav-new]').click();
+  await page.locator('[data-product-new]').click();
   await page.locator('[name="sku"]').fill('VESTIDO');
   await page.locator('[name="preco"]').fill('100');
   await page.locator('[data-matrix-colors]').fill('Branco, Preto');
@@ -666,4 +666,21 @@ test('product list scrolls as one page and long labels remain inside cards on mo
     return r.right<=bounds.right+1&&r.left>=bounds.left-1&&label.scrollWidth<=label.clientWidth+1;
   }))).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+
+test('mobile Products menu has one entry and closes on selection of current page', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/gestao/#/produtos');
+  await expect(page.locator('[data-page="produtos"]')).toBeVisible();
+  await page.locator('[data-hamburger]').click();
+  await expect(page.locator('[data-sidebar]')).toHaveClass(/is-open/);
+  await expect(page.locator('[data-nav="produtos"]')).toHaveCount(1);
+  await expect(page.locator('[data-sidebar] a[href="#/produtos"]')).toHaveCount(1);
+  await expect(page.locator('[data-nav-new], [data-nav-attributes]')).toHaveCount(0);
+  await page.locator('[data-nav="produtos"]').click();
+  await expect(page.locator('[data-sidebar]')).not.toHaveClass(/is-open/);
+  await expect(page.locator('[data-product-new]')).toBeVisible();
+  await page.locator('[data-product-new]').click();
+  await expect(page.locator('#product-variants')).toBeVisible();
 });

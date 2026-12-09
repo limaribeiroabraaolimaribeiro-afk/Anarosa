@@ -30,10 +30,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .gestao-nav a.is-active, .product-editor-open .gestao-nav a[data-nav="produtos"] { background: #ebe1d0; color: #634015; font-weight: 600; }
 .product-editor-open .gestao-nav a.is-active:not([data-nav="produtos"]) { background: none; color: inherit; font-weight: 400; }
 .nav-chevron { margin-left: auto; color: #8b6b3d; }
-.gestao-subnav { display: grid; gap: 2px; padding-bottom: 12px; }
-.gestao-subnav a, .gestao-subnav button { text-align: left; font-size: 12px; padding: 9px 10px 9px 42px; color: #786954; background: none; border: 0; border-radius: 5px; cursor: pointer; }
-.product-editor-open [data-nav-new] { background: #ebe1d0; color: #634015; }
-.gestao-subnav button:hover { background: #ebe1d0; }
 .gestao-brand-note { margin-top: auto; text-align: center; padding: 30px 16px 20px; color: #7a5232; }
 .gestao-brand-note > p { font: italic 34px/.95 var(--font-heading); transform: rotate(-8deg); padding: 10px 0 25px; }
 .gestao-brand-note > p span { color: #b47a3e; }
