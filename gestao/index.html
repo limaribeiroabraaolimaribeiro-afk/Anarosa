@@ -432,7 +432,7 @@
         </div>
 <div class="gestao-card gestao-security-card">
  <h2>Segurança</h2><p data-security-status role="status">Consultando…</p>
- <div class="gestao-actions"><button type="button" class="btn btn-primary" data-security-enroll disabled>Configurar 2FA</button><button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button></div>
+ <div class="gestao-actions"><label data-security-password-label>Senha atual<input type="password" autocomplete="current-password" data-security-password></label><button type="button" class="btn btn-primary" data-security-enroll disabled>Configurar 2FA</button><button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button></div>
  <form data-security-enrollment hidden><p>Escaneie no aplicativo autenticador. Não compartilhe o QR Code nem a chave.</p><img data-security-qr alt="QR Code do autenticador" width="180" height="180"><p>Chave manual:</p><code data-security-secret></code><label>Código do autenticador<input data-security-code inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><div class="gestao-actions"><button type="submit" class="btn btn-primary">Confirmar 2FA</button><button type="button" class="btn btn-outline" data-security-cancel>Cancelar</button></div></form>
  <p class="gestao-feedback" data-security-message role="status" hidden></p>
  <div data-security-users hidden><h3>Usuários e permissões</h3><p class="gestao-note">Gerencie o cargo das contas autorizadas. A criação e a autorização de novos usuários continuam no Supabase.</p><div data-security-user-list></div></div>

@@ -16,10 +16,16 @@ create table public.gestao_security_sessions (
 alter table public.gestao_security_sessions enable row level security;
 revoke all on public.gestao_security_sessions from public,anon,authenticated;
 grant select,insert,update,delete on public.gestao_security_sessions to service_role;
-create function public.gestao_security_check(p_user uuid,p_session uuid,p_aal text)
-returns jsonb language plpgsql security invoker set search_path=pg_catalog,public,auth as $$
+create schema gestao_security_internal;
+revoke all on schema gestao_security_internal from public,anon,authenticated;
+grant usage on schema gestao_security_internal to service_role;
+create function gestao_security_internal.check_session(p_user uuid,p_session uuid,p_aal text)
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $
 declare a public.store_admins%rowtype; s auth.sessions%rowtype; last_activity timestamptz; factors int;
 begin
+ if current_setting('role',true) is distinct from 'service_role' then
+  return jsonb_build_object('ok',false,'reason','forbidden');
+ end if;
  select * into a from public.store_admins where user_id=p_user and active;
  if not found then return jsonb_build_object('ok',false,'reason','forbidden'); end if;
  select * into s from auth.sessions where id=p_session and user_id=p_user;
@@ -43,7 +49,12 @@ begin
  return jsonb_build_object('ok',true,'role',a.access_role,'mfaRequired',a.mfa_required,'mfaVerified',factors>0,'sessionLimits',a.security_enforced);
 end;
 $$;
+revoke all on function gestao_security_internal.check_session(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function gestao_security_internal.check_session(uuid,uuid,text) to service_role;
+create function public.gestao_security_check(p_user uuid,p_session uuid,p_aal text)
+returns jsonb language sql security invoker set search_path=pg_catalog
+as $ select gestao_security_internal.check_session(p_user,p_session,p_aal); $;
 revoke all on function public.gestao_security_check(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.gestao_security_check(uuid,uuid,text) to service_role;
--- service_role must have SELECT on auth.sessions and auth.mfa_factors.
--- Verify actual grants in staging; do not grant broad access to auth schema.
+-- No direct SELECT grants on auth.sessions or auth.mfa_factors. The private
+-- definer is narrowly scoped to a service-role request and returns no secrets.

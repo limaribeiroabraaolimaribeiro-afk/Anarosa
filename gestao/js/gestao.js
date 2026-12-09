@@ -136,7 +136,7 @@
   }
   $('[data-security-enroll]').addEventListener('click',async()=>{
     const btn=$('[data-security-enroll]');if(btn.disabled||enrollment)return;btn.disabled=true;
-    try{const d=await window.GestaoAuth.enrollMfa();if(currentPage()!=='configuracoes'||appView.hidden){await window.GestaoAuth.cancelMfa(d.id);return;}const qr=d?.totp?.qr_code;if(typeof qr!=='string'||!qr.startsWith('data:image/svg+xml')){await window.GestaoAuth.cancelMfa(d.id);throw Error('QR inválido');}enrollment=d.id;$('[data-security-qr]').src=qr;$('[data-security-secret]').textContent=d.totp.secret;$('[data-security-enrollment]').hidden=false;}
+    try{const input=$('[data-security-password]'),password=input.value;input.value='';if(!password)throw Error('password');const d=await window.GestaoAuth.enrollMfa(password);if(currentPage()!=='configuracoes'||appView.hidden){await window.GestaoAuth.cancelMfa(d.id);return;}const qr=d?.totp?.qr_code;if(typeof qr!=='string'||!qr.startsWith('data:image/svg+xml')){await window.GestaoAuth.cancelMfa(d.id);throw Error('QR inválido');}enrollment=d.id;$('[data-security-qr]').src=qr;$('[data-security-secret]').textContent=d.totp.secret;$('[data-security-enrollment]').hidden=false;}
     catch{securityMessage('Não foi possível iniciar a configuração.',true);btn.disabled=false;}
   });
   $('[data-security-enrollment]').addEventListener('submit',async e=>{
@@ -152,7 +152,7 @@
   setInterval(checkIdle,15000);document.addEventListener('visibilitychange',checkIdle);
   function showLogin(message) {
     appView.hidden = true;
-    currentSecurity=null;mfaLogin.hidden=true;clearEnrollment();
+    currentSecurity=null;mfaLogin.hidden=true;clearEnrollment();$('[data-security-password]').value='';
     loginForm.password.value = '';
     window.AnarosaPassword?.hide(loginForm);
     loginView.hidden = false;

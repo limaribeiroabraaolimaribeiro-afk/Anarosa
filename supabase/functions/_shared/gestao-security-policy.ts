@@ -2,7 +2,7 @@
 export type AccessRole='legacy_admin'|'owner'|'manager'|'employee'|'unassigned';
 export function endpointAllowed(role:AccessRole,endpoint:string,method:string):boolean {
  if(role==='owner'||role==='legacy_admin')return true;
- if(role==='unassigned')return false;
+ if(role!=='manager'&&role!=='employee')return false;
  if(endpoint==='admin-security')return method==='GET';
  const common=['admin-dashboard-summary','admin-products','admin-product-detail','admin-categories','admin-deposits','admin-stock-history','admin-orders','admin-customers'];
  if(common.includes(endpoint))return method==='GET';

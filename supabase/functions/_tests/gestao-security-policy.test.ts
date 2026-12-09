@@ -12,4 +12,5 @@ Deno.test('manager cannot delete or manage integrations',()=>{
  assert.equal(endpointAllowed('manager','admin-security','POST'),false);
  assert.equal(endpointAllowed('owner','admin-security','POST'),true);
  assert.equal(endpointAllowed('unassigned','admin-dashboard-summary','GET'),false);
+ assert.equal(endpointAllowed('unexpected' as never,'admin-products','GET'),false);
 });
