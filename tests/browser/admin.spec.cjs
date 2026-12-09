@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
     r.fulfill({
       contentType: 'text/javascript',
       body:
-        `window.GestaoAuth={isConfigured:()=>true,getSession:async()=>({access_token:'test-session',user:{id:'test-user',email:'test@example.invalid'}}),onAuthStateChange:(callback)=>{if(location.hash.includes('type=recovery'))queueMicrotask(()=>callback('PASSWORD_RECOVERY',{access_token:'test-session'}));return()=>{}},signOut:async()=>{},signIn:async()=>{},requestPasswordReset:async(email)=>{window.__resetEmail=email},changePassword:async(oldPassword,newPassword)=>{window.__changedPassword={oldPassword,newPassword}},finishPasswordRecovery:async(password)=>{window.__recoveredPassword=password}};`,
+        `window.GestaoAuth={mfaState:async()=>({current:'aal1',next:'aal1',factors:[]}),isConfigured:()=>true,getSession:async()=>({access_token:'test-session',user:{id:'test-user',email:'test@example.invalid'}}),onAuthStateChange:(callback)=>{if(location.hash.includes('type=recovery'))queueMicrotask(()=>callback('PASSWORD_RECOVERY',{access_token:'test-session'}));return()=>{}},signOut:async()=>{},signIn:async()=>{},requestPasswordReset:async(email)=>{window.__resetEmail=email},changePassword:async(oldPassword,newPassword)=>{window.__changedPassword={oldPassword,newPassword}},finishPasswordRecovery:async(password)=>{window.__recoveredPassword=password}};`,
     }));
   await page.route('**/functions/v1/**', (r) => {
     const name = new URL(r.request().url()).pathname.split('/').pop();
@@ -345,7 +345,7 @@ test('recovery link requires a session and sets a new password only after confir
 test('login distinguishes dashboard errors from incorrect credentials', async ({ page }) => {
   await page.route('**/gestao-auth.js*', (r) => r.fulfill({
     contentType: 'text/javascript',
-    body: `window.GestaoAuth={
+    body: `window.GestaoAuth={mfaState:async()=>({current:'aal1',next:'aal1',factors:[]}),
       isConfigured:()=>true,
       getSession:async()=>window.__hasSession?{access_token:'fake-session',user:{id:'test-user',email:'conta@exemplo.invalid'}}:null,
       onAuthStateChange:()=>()=>{},
@@ -366,7 +366,7 @@ test('login distinguishes dashboard errors from incorrect credentials', async ({
 test('login shows invalid credentials only when Supabase rejects the password', async ({ page }) => {
   await page.route('**/gestao-auth.js*', (r) => r.fulfill({
     contentType: 'text/javascript',
-    body: `window.GestaoAuth={
+    body: `window.GestaoAuth={mfaState:async()=>({current:'aal1',next:'aal1',factors:[]}),
       isConfigured:()=>true,getSession:async()=>null,onAuthStateChange:()=>()=>{},
       signIn:async()=>{throw Object.assign(new Error('Invalid login credentials'),{status:400,code:'invalid_credentials'})},
       signOut:async()=>{}
@@ -382,7 +382,7 @@ test('login shows invalid credentials only when Supabase rejects the password', 
 test('valid login opens the dashboard instead of returning to the login form', async ({ page }) => {
   await page.route('**/gestao-auth.js*', (r) => r.fulfill({
     contentType: 'text/javascript',
-    body: `window.GestaoAuth={
+    body: `window.GestaoAuth={mfaState:async()=>({current:'aal1',next:'aal1',factors:[]}),
       isConfigured:()=>true,
       getSession:async()=>window.__signedIn?{access_token:'test-session',user:{id:'test-user',email:'conta@exemplo.invalid'}}:null,
       onAuthStateChange:()=>()=>{},
@@ -757,4 +757,21 @@ test('new password length is checked in account settings',async({page})=>{
   await form.locator('[data-password-change-submit]').click();
   await expect(form.locator('[data-password-feedback]')).toContainText('15 caracteres');
   expect(await page.evaluate(()=>window.__changedPassword)).toBeUndefined();
+});
+
+test('verified MFA is required before the dashboard opens',async({page})=>{
+ await page.route('**/gestao-auth.js*',r=>r.fulfill({contentType:'text/javascript',body:`window.GestaoAuth={isConfigured:()=>true,getSession:async()=>({access_token:'fixture',user:{id:'test-user',email:'fixture@example.invalid'}}),onAuthStateChange:()=>()=>{},signOut:async()=>{},mfaState:async()=>({current:window.__mfa?'aal2':'aal1',next:'aal2',factors:[{id:'factor-test',friendly_name:'Teste',status:'verified'}]}),verifyMfa:async(id,code)=>{if(id!=='factor-test'||code!=='123456')throw Error('invalid');window.__mfa=true;}};`}));
+ await page.goto('/gestao/');
+ await expect(page.locator('[data-mfa-login]')).toBeVisible();
+ await expect(page.locator('[data-view="app"]')).toBeHidden();
+ await page.locator('[data-mfa-code]').fill('000000');await page.locator('[data-mfa-submit]').click();
+ await expect(page.locator('[data-mfa-error]')).toBeVisible();
+ await page.locator('[data-mfa-code]').fill('123456');await page.locator('[data-mfa-submit]').click();
+ await expect(page.locator('[data-view="app"]')).toBeVisible();
+});
+test('security history is rendered from the server without HTML injection',async({page})=>{
+ await page.route('**/admin-security-history',r=>r.fulfill({json:{ok:true,events:[{event:'session_started',occurred_at:'2026-12-09T13:00:00Z'}]}}));
+ await page.goto('/gestao/#/configuracoes');
+ await expect(page.locator('[data-mfa-status]')).toHaveText('Não configurada');
+ await expect(page.locator('[data-security-history]')).toContainText('Acesso autorizado');
 });

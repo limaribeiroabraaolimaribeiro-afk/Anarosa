@@ -118,3 +118,6 @@ verify_jwt = false
 [functions.admin-whatsapp-connection]
 verify_jwt = false
 # A função valida sessão e allowlist pela API administrativa existente.
+
+[functions.admin-security-history]
+verify_jwt = true

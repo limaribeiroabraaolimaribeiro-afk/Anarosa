@@ -50,6 +50,17 @@
       <button type="submit" class="btn btn-primary" data-recovery-submit>Enviar link</button>
       <button type="button" class="gestao-link-btn gestao-forgot-link" data-back-to-login>Voltar ao login</button>
     </form>
+    <form class="gestao-login-card" data-mfa-login novalidate hidden>
+      <img src="../assets/logo/logo-anarosa.jpg" alt="Anarosa" class="gestao-login-logo">
+      <p class="login-brand-caption">SEGURANÇA ANAROSA</p>
+      <h1>Verificação em duas etapas</h1>
+      <p class="gestao-login-sub">Abra seu aplicativo autenticador e informe o código de seis dígitos.</p>
+      <label>Autenticador<select data-mfa-factor aria-label="Autenticador"></select></label>
+      <label>Código de segurança<input data-mfa-code type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+      <p class="gestao-error" data-mfa-error role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary" data-mfa-submit>Confirmar acesso</button>
+      <button type="button" class="gestao-link-btn gestao-forgot-link" data-mfa-back>Voltar ao login</button>
+    </form>
   </main>
 
   <!-- =========================================================
@@ -426,6 +437,30 @@
             <button type="submit" class="btn btn-primary" data-password-change-submit>Salvar nova senha</button>
           </form>
         </div>
+        <section class="gestao-card security-panel" data-security-panel>
+          <h2>Segurança</h2>
+          <div class="security-status-row"><span>Verificação em duas etapas</span><strong data-mfa-status>Consultando…</strong></div>
+          <p class="gestao-note" data-mfa-description>Proteja sua conta com um aplicativo autenticador.</p>
+          <form data-mfa-start hidden novalidate>
+            <label>Confirme sua senha atual<input type="password" autocomplete="current-password" data-mfa-current-password required></label>
+            <button type="submit" class="btn btn-primary" data-mfa-start-submit>Configurar 2FA</button>
+          </form>
+          <form data-mfa-enrollment hidden novalidate>
+            <p class="gestao-note">Escaneie o QR Code com Google Authenticator ou outro aplicativo TOTP. Não compartilhe esta chave.</p>
+            <img data-mfa-qr alt="QR Code para configurar o autenticador" width="180" height="180">
+            <details><summary>Inserir chave manualmente</summary><code data-mfa-secret></code></details>
+            <label>Código de seis dígitos<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-mfa-enroll-code required></label>
+            <div class="gestao-actions"><button type="submit" class="btn btn-primary" data-mfa-enroll-submit>Ativar proteção</button><button type="button" class="btn btn-outline" data-mfa-enroll-cancel>Cancelar</button></div>
+            <p class="gestao-note">Ao ativar, outras sessões podem ser encerradas, inclusive a conexão MCP desta conta. Guarde o acesso ao autenticador.</p>
+          </form>
+          <p class="gestao-feedback" data-security-message role="status" aria-live="polite" hidden></p>
+          <div class="security-divider"></div>
+          <div class="security-status-row"><h3>Sessões</h3><button type="button" class="btn btn-outline" data-security-revoke disabled>Encerrar outras sessões</button></div>
+          <div class="security-divider"></div>
+          <div class="security-status-row"><h3>Histórico de acessos</h3><button type="button" class="gestao-link-btn" data-security-refresh>Atualizar</button></div>
+          <p class="gestao-note">Últimos 50 eventos administrativos em até 90 dias.</p>
+          <div data-security-history role="region" aria-label="Histórico de acessos">Consultando…</div>
+        </section>
         <div class="gestao-card">
           <h2>Sobre este painel</h2>
           <p class="gestao-note">Gestão Anarosa reúne pedidos, produtos, clientes e o status da integração com o Bling num só lugar. Mais opções chegam em versões futuras.</p>

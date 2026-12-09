@@ -44,7 +44,7 @@ async function admin(req:Request){
     const payload=tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
     const claims=JSON.parse(atob(payload.padEnd(Math.ceil(payload.length/4)*4,'=')));
     if(claims.sub!==user.data.user.id||typeof claims.session_id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(claims.session_id))return null;
-    const {data:sessionCheck,error}=await db.rpc('gestao_session_check_v1',{p_user:data.user_id,p_session:claims.session_id});
+    const {data:sessionCheck,error}=await db.rpc('gestao_session_check_v2',{p_user:data.user_id,p_session:claims.session_id,p_aal:claims.aal??'aal1'});
     return !error&&sessionCheck?.ok===true?data.user_id:null;
   }catch{return null;}
 }
