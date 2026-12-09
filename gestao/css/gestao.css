@@ -1091,3 +1091,49 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
 @media(min-width:900px){[data-page="produtos"] .gestao-product-card{grid-template-columns:88px minmax(0,1fr)}[data-page="produtos"] .gestao-product-info{min-height:110px;justify-content:center}}
 @media(max-width:650px){[data-page="produtos"] .products-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}[data-page="produtos"] .gestao-product-card{grid-template-columns:74px minmax(0,1fr);gap:9px;padding:9px}[data-page="produtos"] .gestao-product-card figure{width:74px;height:94px}[data-page="produtos"] .gestao-product-name{font-size:13px}[data-page="produtos"] .gestao-product-actions .btn{padding:5px 6px;min-height:36px}[data-page="produtos"] .products-toolbar-head p{font-size:11px}}
 @media(max-width:340px){[data-page="produtos"] .gestao-product-card{grid-template-columns:62px minmax(0,1fr);gap:7px}[data-page="produtos"] .gestao-product-card figure{width:62px;height:82px}[data-page="produtos"] .gestao-product-actions .btn span{display:none}}
+
+/* Pedidos — layout aprovado, isolado do restante da Gestão. */
+[data-page="pedidos"] .orders-filter-card{padding:16px;border-radius:12px;margin:0 0 14px;max-width:100%;box-shadow:none}
+[data-page="pedidos"] .orders-filter-title{display:flex;align-items:center;gap:10px;font-family:var(--font-heading);font-size:24px;line-height:1.15;margin:0 0 14px;color:#634015}
+[data-page="pedidos"] .orders-filter-title::after{content:"";height:1px;background:var(--border-soft);flex:1}
+[data-page="pedidos"] .orders-filter-title .icon{width:23px;height:23px;flex-shrink:0}
+[data-page="pedidos"] .orders-filter-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+[data-page="pedidos"] .orders-filter-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px;color:var(--muted)}
+[data-page="pedidos"] .orders-field-label{font-size:11px;color:var(--muted)}
+[data-page="pedidos"] .orders-filter-fields select,[data-page="pedidos"] .orders-filter-fields input{min-width:0;width:100%;height:42px;border:1px solid var(--border-soft);border-radius:7px;background:var(--white);padding:8px 10px;font:inherit;font-size:13px;color:#34271e}
+[data-page="pedidos"] .orders-filter-fields select:focus-visible,[data-page="pedidos"] .orders-filter-fields input:focus-visible,[data-page="pedidos"] button:focus-visible{outline:2px solid #82632e;outline-offset:2px}
+[data-page="pedidos"] .orders-date-range{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[data-page="pedidos"] .orders-date-range[hidden]{display:none}
+[data-page="pedidos"] .orders-search-field{grid-column:1/-1}
+[data-page="pedidos"] .orders-search-box{display:flex;align-items:center;gap:8px;border:1px solid var(--border-soft);border-radius:7px;background:var(--white);padding:0 10px}
+[data-page="pedidos"] .orders-search-box .icon{width:19px;height:19px;flex-shrink:0;color:#82632e}
+[data-page="pedidos"] .orders-search-box input{border:0;padding:8px 0;background:transparent}
+[data-page="pedidos"] .orders-filter-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+[data-page="pedidos"] .orders-filter-actions .btn{min-height:42px;font-size:13px}
+[data-page="pedidos"] .orders-quick-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
+[data-page="pedidos"] .orders-quick-filters button{border:1px solid var(--border-soft);border-radius:999px;background:var(--white);padding:8px 12px;min-height:36px;color:#634015;font:inherit;font-size:12px;cursor:pointer}
+[data-page="pedidos"] .orders-quick-filters button[aria-pressed="true"]{background:#ebe1d0;border-color:#d8c9b1;font-weight:600}
+[data-page="pedidos"] .orders-results-count{font-size:12px;color:var(--muted);margin:0 0 10px}
+[data-page="pedidos"] .orders-empty{border:1px solid var(--border-soft);background:var(--white);border-radius:12px;padding:24px 15px}
+[data-page="pedidos"] .orders-empty svg{width:42px;height:42px;fill:none;stroke:#a58b61;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 8px;display:block}
+[data-page="pedidos"] .orders-empty h2{font-family:var(--font-heading);font-size:23px;line-height:1.15;color:#34271e;margin:0 0 5px;font-weight:600}
+[data-page="pedidos"] .orders-empty p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+@media(max-width:650px){
+ [data-page="pedidos"] .orders-filter-card{padding:13px}
+ [data-page="pedidos"] .orders-filter-fields{grid-template-columns:minmax(0,1fr);gap:9px}
+ [data-page="pedidos"] .orders-field-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ [data-page="pedidos"] .orders-filter-fields select{height:42px}
+ [data-page="pedidos"] .orders-quick-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ [data-page="pedidos"] .orders-quick-filters button{padding:6px 3px;font-size:11px}
+ [data-page="pedidos"] [data-orders-table-wrap]{border:0;background:none;overflow:visible}
+ [data-page="pedidos"] [data-orders-table-wrap] .gestao-table{display:block;min-width:0;width:100%}
+ [data-page="pedidos"] [data-orders-table-wrap] thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ [data-page="pedidos"] [data-orders-tbody]{display:grid;gap:10px}
+ [data-page="pedidos"] [data-order-row]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px;background:var(--white);border:1px solid var(--border-soft);border-radius:12px}
+ [data-page="pedidos"] [data-order-row] td{display:block;min-width:0;padding:0;border:0;overflow-wrap:anywhere;font-size:12px}
+ [data-page="pedidos"] [data-order-row] td::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
+ [data-page="pedidos"] [data-order-row] td:nth-child(1){font-weight:700;font-size:14px}
+ [data-page="pedidos"] [data-order-row] td:nth-child(4){grid-column:1/-1;font-weight:600}
+ [data-page="pedidos"] [data-order-row] td:nth-child(5),[data-page="pedidos"] [data-order-row] td:nth-child(8){display:none}
+ [data-page="pedidos"] [data-order-row] td:nth-child(7){font-weight:700;color:#634015;font-size:15px}
+}

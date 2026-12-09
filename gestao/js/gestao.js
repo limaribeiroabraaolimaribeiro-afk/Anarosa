@@ -352,59 +352,134 @@
   function orderRowHTML(o) {
     return `
       <tr data-order-row="${escapeHtml(o.id)}" tabindex="0">
-        <td>${escapeHtml(o.orderNumber || o.id.slice(0, 8))}</td>
-        <td>${fmtDate(o.createdAt)}</td>
-        <td>${originBadgeHTML(o.origin)}</td>
-        <td>${escapeHtml(o.customerName || '—')}</td>
-        <td>${escapeHtml(o.customerPhone || '—')}</td>
-        <td>${escapeHtml(o.itemCount)}</td>
-        <td>${fmtMoney(o.total)}</td>
-        <td>${escapeHtml(SHIPPING_LABELS[o.shippingMethod] || o.shippingMethod || '—')}</td>
-        <td>${paymentStatusBadgeHTML(o.paymentStatus)}${o.paymentCaptureMethod ? ` <small>${escapeHtml(CAPTURE_METHOD_LABELS[o.paymentCaptureMethod] || o.paymentCaptureMethod)}</small>` : ''}</td>
-        <td><span class="gestao-badge gestao-badge--${escapeHtml(o.status)}">${escapeHtml(STATUS_LABELS[o.status] || o.status)}</span></td>
+        <td data-label="Pedido">${escapeHtml(o.orderNumber || o.id.slice(0, 8))}</td>
+        <td data-label="Data">${fmtDate(o.createdAt)}</td>
+        <td data-label="Origem">${originBadgeHTML(o.origin)}</td>
+        <td data-label="Cliente">${escapeHtml(o.customerName || '—')}</td>
+        <td data-label="Telefone">${escapeHtml(o.customerPhone || '—')}</td>
+        <td data-label="Itens">${escapeHtml(o.itemCount)}</td>
+        <td data-label="Total">${fmtMoney(o.total)}</td>
+        <td data-label="Entrega">${escapeHtml(SHIPPING_LABELS[o.shippingMethod] || o.shippingMethod || '—')}</td>
+        <td data-label="Pagamento">${paymentStatusBadgeHTML(o.paymentStatus)}${o.paymentCaptureMethod ? ` <small>${escapeHtml(CAPTURE_METHOD_LABELS[o.paymentCaptureMethod] || o.paymentCaptureMethod)}</small>` : ''}</td>
+        <td data-label="Status"><span class="gestao-badge gestao-badge--${escapeHtml(o.status)}">${escapeHtml(STATUS_LABELS[o.status] || o.status)}</span></td>
       </tr>`;
   }
 
+
+  let ordersLoadSequence=0;
+  function orderDates(period,from,to,now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const get=k=>parts.find(p=>p.type===k).value;
+  const today=get('year')+'-'+get('month')+'-'+get('day');
+  const dayBefore=n=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
+  if(period==='today'){from=today;to=today;}
+  else if(period==='7'||period==='30'){from=dayBefore(Number(period)-1);to=today;}
+  else if(period!=='custom'){from='';to='';}
+  if(from&&to&&from>to)throw Error('A data inicial não pode ser posterior à final.');
+  return {from:from?from+'T00:00:00-03:00':undefined,to:to?to+'T23:59:59.999999-03:00':undefined};
+}
+  function orderMatches(o, payment, search){
+  if(payment&&o.paymentStatus!==payment)return false;
+  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const q=norm(search);
+  if(!q)return true;
+  const digits=q.replace(/\D/g,'');
+  return [o.customerName,o.customerPhone,o.orderNumber,o.id].some(v=>norm(v).includes(q)) ||
+    (/^[+\d().\s-]+$/.test(q)&&digits.length>0&&String(o.customerPhone??'').replace(/\D/g,'').includes(digits));
+}
+  function syncOrderPeriod(){
+    $('[data-orders-dates]').hidden=$('[data-orders-period]').value!=='custom';
+  }
+  function resetOrderFilters(){
+    $('[data-orders-form]').reset();
+    syncOrderPeriod();
+  }
+  function syncOrderQuick(){
+    const status=$('[data-orders-status]').value, period=$('[data-orders-period]').value,
+      payment=$('[data-orders-payment]').value,search=$('[data-orders-search]').value.trim();
+    let key='';
+    if(!status&&!search){
+      if(!period&&!payment)key='all';
+      else if(!period&&['pending','paid'].includes(payment))key=payment;
+      else if(period==='today'&&!payment)key='today';
+    }
+    $$('[data-orders-quick]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.ordersQuick===key)));
+  }
+  function renderOrdersEmpty(filtered){
+    const el=$('[data-state="pedidos"]');
+    el.hidden=false;
+    el.innerHTML='<div class="gestao-state-box is-empty orders-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4Z M3 7l9 4 9-4 M12 11v10 M7 5l10 5v4"/></svg><h2>Nenhum pedido encontrado</h2><p>'+(filtered?'Ajuste os filtros para encontrar seus pedidos.':'Os novos pedidos aparecerão aqui.')+'</p></div>';
+  }
   async function loadOrders(resetOffset) {
-    if (resetOffset !== false) ordersOffset = 0;
-    renderState('pedidos', 'loading');
-    $('[data-orders-table-wrap]').hidden = true;
-    $('[data-orders-pagination]').hidden = true;
+    const seq=++ordersLoadSequence;
+    if(resetOffset!==false)ordersOffset=0;
+    renderState('pedidos','loading');
+    $('[data-orders-table-wrap]').hidden=true;
+    $('[data-orders-pagination]').hidden=true;
+    const count=$('[data-orders-count]');count.hidden=true;
+    syncOrderQuick();
     try {
-      const params = {
-        status: $('[data-orders-status]').value || undefined,
-        from: $('[data-orders-from]').value || undefined,
-        to: $('[data-orders-to]').value || undefined,
-        search: $('[data-orders-search]').value.trim() || undefined,
-        limit: ORDERS_PAGE_SIZE,
-        offset: ordersOffset,
-      };
-      const { items, total } = await window.GestaoApi.listOrders(params);
-      if (items.length === 0) {
-        renderState('pedidos', 'empty', 'Nenhum pedido encontrado com esses filtros.');
-        return;
+      const period=$('[data-orders-period]').value,payment=$('[data-orders-payment]').value,search=$('[data-orders-search]').value.trim();
+      const dates=orderDates(period,$('[data-orders-from]').value,$('[data-orders-to]').value);
+      const params={status:$('[data-orders-status]').value||undefined,...dates};
+      let items,total;
+      // A API atual filtra status e datas. Pagamento e busca por número são
+      // aplicados à coleção completa do recorte antes da paginação visual.
+      if(payment||search){
+        const rows=[],seen=new Set(),batch=100,cap=2000;
+        for(let offset=0;;offset+=batch){
+          const data=await window.GestaoApi.listOrders({...params,limit:batch,offset});
+          if(seq!==ordersLoadSequence)return;
+          if(!Array.isArray(data.items)||!Number.isInteger(data.total)||data.total<0)throw Error('Resposta de pedidos inválida.');
+          if(data.total>cap)throw Error('ORDER_FILTER_LIMIT');
+          for(const o of data.items){if(!o?.id||seen.has(o.id))throw Error('Lista de pedidos alterada durante a consulta.');seen.add(o.id);rows.push(o);}
+          if(rows.length===data.total)break;
+          if(rows.length>data.total||data.items.length<batch)throw Error('Consulta de pedidos incompleta.');
+        }
+        const matches=rows.filter(o=>orderMatches(o,payment,search));
+        total=matches.length;
+        if(ordersOffset>=total)ordersOffset=0;
+        items=matches.slice(ordersOffset,ordersOffset+ORDERS_PAGE_SIZE);
+      }else{
+        const data=await window.GestaoApi.listOrders({...params,limit:ORDERS_PAGE_SIZE,offset:ordersOffset});
+        if(seq!==ordersLoadSequence)return;
+        items=data.items;total=data.total;
+        if(!items.length&&total>0&&ordersOffset>0){ordersOffset=0;return loadOrders(false);}
       }
-      renderState('pedidos', null);
-      $('[data-orders-tbody]').innerHTML = items.map(orderRowHTML).join('');
-      $('[data-orders-table-wrap]').hidden = false;
-      $$('[data-order-row]').forEach((row) => {
-        row.addEventListener('click', () => openOrderDrawer(row.dataset.orderRow));
-        row.addEventListener('keydown', (e) => { if (e.key === 'Enter') openOrderDrawer(row.dataset.orderRow); });
+      if(seq!==ordersLoadSequence)return;
+      count.textContent=total+(total===1?' pedido encontrado':' pedidos encontrados');
+      count.hidden=false;
+      if(!items.length){renderOrdersEmpty(Boolean(params.status||period||payment||search));return;}
+      renderState('pedidos',null);
+      $('[data-orders-tbody]').innerHTML=items.map(orderRowHTML).join('');
+      $('[data-orders-table-wrap]').hidden=false;
+      $$('[data-order-row]').forEach(row=>{
+        row.addEventListener('click',()=>openOrderDrawer(row.dataset.orderRow));
+        row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOrderDrawer(row.dataset.orderRow);}});
       });
-      const pageEl = $('[data-orders-pagination]');
-      pageEl.hidden = false;
-      pageEl.innerHTML = `
-        <button type="button" class="btn btn-outline" data-orders-prev ${ordersOffset === 0 ? 'disabled' : ''}>‹ Anterior</button>
-        <span>${ordersOffset + 1}–${ordersOffset + items.length} de ${total}</span>
-        <button type="button" class="btn btn-outline" data-orders-next ${ordersOffset + items.length >= total ? 'disabled' : ''}>Próxima ›</button>`;
-      $('[data-orders-prev]')?.addEventListener('click', () => { ordersOffset = Math.max(0, ordersOffset - ORDERS_PAGE_SIZE); loadOrders(false); });
-      $('[data-orders-next]')?.addEventListener('click', () => { ordersOffset += ORDERS_PAGE_SIZE; loadOrders(false); });
-    } catch (err) {
-      if (err.status === 401) return handleSessionExpired('pedidos');
-      renderState('pedidos', 'error', 'Não foi possível carregar os pedidos agora.');
+      const pageEl=$('[data-orders-pagination]');
+      pageEl.hidden=false;
+      pageEl.innerHTML='<button type="button" class="btn btn-outline" data-orders-prev '+(ordersOffset===0?'disabled':'')+'>‹ Anterior</button><span>'+(ordersOffset+1)+'–'+(ordersOffset+items.length)+' de '+total+'</span><button type="button" class="btn btn-outline" data-orders-next '+(ordersOffset+items.length>=total?'disabled':'')+'>Próxima ›</button>';
+      $('[data-orders-prev]').addEventListener('click',()=>{ordersOffset=Math.max(0,ordersOffset-ORDERS_PAGE_SIZE);loadOrders(false);});
+      $('[data-orders-next]').addEventListener('click',()=>{ordersOffset+=ORDERS_PAGE_SIZE;loadOrders(false);});
+    }catch(err){
+      if(seq!==ordersLoadSequence)return;
+      if(err.status===401)return handleSessionExpired('pedidos');
+      const msg=err.message==='ORDER_FILTER_LIMIT'?'Selecione um período menor para buscar ou filtrar por pagamento.':err.message==='A data inicial não pode ser posterior à final.'?err.message:'Não foi possível carregar os pedidos agora.';
+      renderState('pedidos','error',msg);
     }
   }
-  $('[data-orders-filter]')?.addEventListener('click', () => loadOrders(true));
+  $('[data-orders-form]').addEventListener('submit',e=>{e.preventDefault();loadOrders(true);});
+  $('[data-orders-period]').addEventListener('change',syncOrderPeriod);
+  $('[data-orders-clear]').addEventListener('click',()=>{resetOrderFilters();loadOrders(true);});
+  $$('[data-orders-quick]').forEach(btn=>btn.addEventListener('click',()=>{
+    resetOrderFilters();
+    const key=btn.dataset.ordersQuick;
+    if(key==='today')$('[data-orders-period]').value='today';
+    else if(key==='pending'||key==='paid')$('[data-orders-payment]').value=key;
+    syncOrderPeriod();loadOrders(true);
+  }));
+  syncOrderPeriod();
 
   // Drawer de detalhe do pedido
   const orderDrawer = $('[data-order-drawer]');

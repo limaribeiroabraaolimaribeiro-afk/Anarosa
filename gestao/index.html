@@ -127,19 +127,25 @@
 
       <!-- ---------------- PEDIDOS ---------------- -->
       <section class="gestao-view" data-page="pedidos" hidden>
-        <div class="gestao-filters">
-          <select data-orders-status>
-            <option value="">Todos os status</option>
-            <option value="novos">Novos</option>
-            <option value="processando">Em processamento</option>
-            <option value="concluidos">Concluídos</option>
-            <option value="cancelados">Cancelados</option>
-          </select>
-          <input type="date" data-orders-from aria-label="De">
-          <input type="date" data-orders-to aria-label="Até">
-          <input type="search" data-orders-search placeholder="Buscar por cliente ou telefone…">
-          <button type="button" class="btn btn-outline" data-orders-filter>Filtrar</button>
-        </div>
+        <form class="gestao-card orders-filter-card" data-orders-form>
+          <h2 class="orders-filter-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h11m4 0h1M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Filtros</h2>
+          <div class="orders-filter-fields">
+            <label><span class="orders-field-label">Status</span><select data-orders-status aria-label="Status do pedido">
+              <option value="">Todos os status</option><option value="novos">Novos</option><option value="processando">Em processamento</option><option value="concluidos">Concluídos</option><option value="cancelados">Cancelados</option>
+            </select></label>
+            <label><span class="orders-field-label">Período</span><select data-orders-period aria-label="Período">
+              <option value="">Todo o período</option><option value="today">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="custom">Personalizar período</option>
+            </select></label>
+            <div class="orders-date-range" data-orders-dates hidden><label>De<input type="date" data-orders-from aria-label="De"></label><label>Até<input type="date" data-orders-to aria-label="Até"></label></div>
+            <label><span class="orders-field-label">Pagamento</span><select data-orders-payment aria-label="Status do pagamento">
+              <option value="">Todos os pagamentos</option><option value="pending">Pendentes</option><option value="paid">Pagos</option><option value="failed">Com falha</option><option value="cancelled">Cancelados</option>
+            </select></label>
+            <label class="orders-search-field"><span class="orders-field-label">Buscar pedido</span><span class="orders-search-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" data-orders-search placeholder="Cliente, pedido ou telefone" aria-label="Buscar por cliente, pedido ou telefone"></span></label>
+          </div>
+          <div class="orders-filter-actions"><button type="submit" class="btn btn-primary" data-orders-filter>Filtrar</button><button type="button" class="btn btn-outline" data-orders-clear>Limpar</button></div>
+        </form>
+        <div class="orders-quick-filters" role="group" aria-label="Filtros rápidos"><button type="button" data-orders-quick="all" aria-pressed="true">Todos</button><button type="button" data-orders-quick="pending" aria-pressed="false">Pendentes</button><button type="button" data-orders-quick="paid" aria-pressed="false">Pagos</button><button type="button" data-orders-quick="today" aria-pressed="false">Hoje</button></div>
+        <p class="orders-results-count" data-orders-count aria-live="polite" hidden></p>
         <div class="gestao-state" data-state="pedidos"></div>
         <div class="gestao-table-wrap" data-orders-table-wrap hidden>
           <table class="gestao-table">
