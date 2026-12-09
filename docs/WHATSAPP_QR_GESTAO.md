@@ -1,0 +1,3 @@
+# QR Code WhatsApp na Gestão ANAROSA
+
+Aba Integrações > WhatsApp Business. A função admin-whatsapp-connection exige sessão autorizada por admin-integration-status; apenas lê conexão e solicita QR da instância fixa anarosa. O segredo ANAROSA_EVOLUTION_INSTANCE_KEY deve ser o token específico da instância validado na VPS, nunca a chave global. Configure-o no Supabase Edge Function Secrets. Não coloque token no GitHub ou no navegador. Deploy separado da função e do frontend. Teste sem sessão (401), usuário não administrador (403), administrador com segredo ausente (503), conectado/desconectado, QR temporário e outra instância intacta. O chatbot continua desativado até teste real.
