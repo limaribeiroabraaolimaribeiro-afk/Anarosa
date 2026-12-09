@@ -684,3 +684,32 @@ test('mobile Products menu has one entry and closes on selection of current page
   await page.locator('[data-product-new]').click();
   await expect(page.locator('#product-variants')).toBeVisible();
 });
+
+test('mobile orders filters, quick tabs, date range and empty state work',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const requests=[];
+  const paid={id:'11111111-1111-1111-1111-111111111111',orderNumber:'AN-100',createdAt:'2026-12-09T13:00:00Z',customerName:'Cliente teste',customerPhone:'47999991234',itemCount:2,total:100,origin:'site',shippingMethod:'pickup',paymentStatus:'paid',status:'confirmed'};
+  const pending={...paid,id:'22222222-2222-2222-2222-222222222222',orderNumber:'AN-200',paymentStatus:'pending'};
+  await page.route('**/admin-orders*',r=>{requests.push(new URL(r.request().url()));return r.fulfill({json:{ok:true,items:[paid,pending],total:2}});});
+  await page.goto('/gestao/#/pedidos');
+  await expect(page.locator('[data-order-row]')).toHaveCount(2);
+  await page.locator('[data-orders-quick="paid"]').click();
+  await expect(page.locator('[data-order-row]')).toHaveCount(1);
+  await expect(page.locator('[data-order-row]')).toContainText('AN-100');
+  await page.locator('[data-orders-clear]').click();
+  await expect(page.locator('[data-order-row]')).toHaveCount(2);
+  await page.locator('[data-orders-search]').fill('AN-200');
+  await page.locator('[data-orders-filter]').click();
+  await expect(page.locator('[data-order-row]')).toHaveCount(1);
+  await expect(page.locator('[data-order-row]')).toContainText('AN-200');
+  await page.locator('[data-orders-period]').selectOption('custom');
+  await expect(page.locator('[data-orders-dates]')).toBeVisible();
+  await page.locator('[data-orders-from]').fill('2026-12-01');
+  await page.locator('[data-orders-to]').fill('2026-12-09');
+  await page.locator('[data-orders-filter]').click();
+  await expect.poll(()=>requests.at(-1).searchParams.get('to')).toBe('2026-12-09T23:59:59.999999-03:00');
+  await page.locator('[data-orders-search]').fill('SEM-RESULTADO');
+  await page.locator('[data-orders-filter]').click();
+  await expect(page.locator('.orders-empty h2')).toHaveText('Nenhum pedido encontrado');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
