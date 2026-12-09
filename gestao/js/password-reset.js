@@ -47,7 +47,8 @@
     if (!recoveryAuthorized || form.hidden || completed) return;
     const password = form.elements.namedItem('password').value;
     const confirmation = form.elements.namedItem('confirmation').value;
-    if (password.length < 12) return message('A nova senha precisa ter pelo menos 12 caracteres.', 'error');
+    const passwordIssue = window.AnarosaPassword.validate(password);
+    if (passwordIssue) return message(passwordIssue, 'error');
     if (password !== confirmation) return message('As senhas não coincidem.', 'error');
     submit.disabled = true;
     submit.textContent = 'Redefinindo…';

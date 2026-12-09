@@ -36,6 +36,7 @@ const files = [
   'gestao/css/gestao.css',
   'gestao/css/product-editor.css',
   'gestao/js/gestao-auth.js',
+  'gestao/js/password-ui.js',
   'gestao/js/password-reset.js',
   'gestao/js/gestao-api.js',
   'gestao/js/mercadolivre-connect.js',

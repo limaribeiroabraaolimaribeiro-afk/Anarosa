@@ -22,14 +22,14 @@
       <p class="gestao-feedback" data-reset-status role="status" aria-live="polite">Validando o link de recuperação…</p>
       <form data-reset-password-form novalidate hidden>
         <label>Nova senha
-          <input type="password" name="password" autocomplete="new-password" minlength="12" required>
-        </label>
+          <span class="password-field"><input type="password" name="password" data-new-password autocomplete="new-password" minlength="15" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
+        </label><p class="password-hint" data-password-hint role="status" aria-live="polite"></p>
         <label>Confirmar nova senha
-          <input type="password" name="confirmation" autocomplete="new-password" minlength="12" required>
+          <span class="password-field"><input type="password" name="confirmation" autocomplete="new-password" minlength="15" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
         </label>
         <button type="submit" class="btn btn-primary" data-reset-submit>Redefinir senha</button>
       </form>
-      <p class="gestao-note">Use pelo menos 12 caracteres. Não reutilize senhas de outros serviços.</p>
+      <p class="gestao-note">Use pelo menos 15 caracteres. Não reutilize senhas de outros serviços.</p>
       <a href="index.html" class="gestao-link-btn gestao-forgot-link">Voltar ao login</a>
     </div>
   </main>
@@ -41,6 +41,7 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="../js/config.js"></script>
+  <script src="js/password-ui.js"></script>
   <script src="js/gestao-auth.js"></script>
   <script src="js/password-reset.js"></script>
 </body>

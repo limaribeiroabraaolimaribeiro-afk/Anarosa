@@ -98,6 +98,8 @@
 
   function showLogin(message) {
     appView.hidden = true;
+    loginForm.password.value = '';
+    window.AnarosaPassword?.hide(loginForm);
     loginView.hidden = false;
     loginForm.hidden = false;
     recoveryForm.hidden = true;
@@ -130,6 +132,13 @@
 
     const email = loginForm.email.value.trim();
     const password = loginForm.password.value;
+    if (!email || !loginForm.email.checkValidity() || !password) {
+      loginError.textContent = !email || !loginForm.email.checkValidity() ? 'Informe um e-mail válido.' : 'Informe sua senha.';
+      loginError.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Entrar';
+      return;
+    }
 
     let passwordAccepted = false;
     try {
@@ -1361,7 +1370,8 @@
     };
 
     if (!currentPassword) return setFeedback('Informe sua senha atual.', 'error');
-    if (newPassword.length < 12) return setFeedback('A nova senha precisa ter pelo menos 12 caracteres.', 'error');
+    const passwordIssue = window.AnarosaPassword.validate(newPassword);
+    if (passwordIssue) return setFeedback(passwordIssue, 'error');
     if (newPassword !== confirmation) return setFeedback('As novas senhas não coincidem.', 'error');
     if (newPassword === currentPassword) return setFeedback('Escolha uma senha diferente da atual.', 'error');
     feedback.hidden = true;

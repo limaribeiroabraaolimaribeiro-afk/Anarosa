@@ -23,20 +23,20 @@
   <main class="gestao-login" data-view="login" hidden>
     <form class="gestao-login-card" data-login-form novalidate>
       <img src="../assets/logo/logo-anarosa.jpg" alt="Anarosa" class="gestao-login-logo">
-      <h1>Gestão Anarosa</h1>
-      <p class="gestao-login-sub">Painel administrativo — acesso restrito.</p>
+      <p class="login-brand-caption">GESTÃO ANAROSA</p><h1>Bem-vindo de volta</h1>
+      <p class="gestao-login-sub">Acesse sua conta administrativa.</p>
 
       <label>E-mail
-        <input type="email" name="email" autocomplete="username" required>
+        <input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu e-mail" required>
       </label>
       <label>Senha
-        <input type="password" name="password" autocomplete="current-password" required>
+        <span class="password-field"><input type="password" name="password" autocomplete="current-password" placeholder="Sua senha" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
       </label>
 
-      <p class="gestao-error" data-login-error hidden></p>
+      <p class="gestao-error" data-login-error role="alert" hidden></p>
 
-      <button type="submit" class="btn btn-primary" data-login-submit>Entrar</button>
-      <button type="button" class="gestao-link-btn gestao-forgot-link" data-forgot-password>Esqueci minha senha</button>
+      <button type="button" class="gestao-link-btn gestao-forgot-link login-forgot" data-forgot-password>Esqueci minha senha</button>
+      <button type="submit" class="btn btn-primary" data-login-submit>Entrar</button><p class="login-security"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z M8 12l3 3 5-6"/></svg>Acesso administrativo restrito</p>
     </form>
 
     <form class="gestao-login-card" data-recovery-form novalidate hidden>
@@ -412,15 +412,15 @@
           </div>
           <form class="gestao-password-form" data-password-change-form novalidate>
             <h3>Alterar senha</h3>
-            <p class="gestao-note">Por segurança, informe sua senha atual. A nova senha deve ter pelo menos 12 caracteres.</p>
+            <p class="gestao-note">Por segurança, informe sua senha atual. A nova senha deve ter pelo menos 15 caracteres.</p>
             <label>Senha atual
-              <input type="password" name="currentPassword" autocomplete="current-password" required>
+              <span class="password-field"><input type="password" name="currentPassword" autocomplete="current-password" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
             </label>
             <label>Nova senha
-              <input type="password" name="newPassword" autocomplete="new-password" minlength="12" required>
-            </label>
+              <span class="password-field"><input type="password" name="newPassword" data-new-password autocomplete="new-password" minlength="15" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
+            </label><p class="password-hint" data-password-hint role="status" aria-live="polite"></p>
             <label>Confirmar nova senha
-              <input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" required>
+              <span class="password-field"><input type="password" name="confirmPassword" autocomplete="new-password" minlength="15" required><button type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span>
             </label>
             <p class="gestao-feedback" data-password-feedback role="status" aria-live="polite" hidden></p>
             <button type="submit" class="btn btn-primary" data-password-change-submit>Salvar nova senha</button>
@@ -505,6 +505,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="../js/config.js"></script>
+  <script src="js/password-ui.js"></script>
   <script src="js/gestao-auth.js"></script>
   <script src="js/gestao-api.js"></script>
   <script src="js/product-editor.js"></script>
