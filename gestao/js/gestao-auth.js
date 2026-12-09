@@ -104,8 +104,34 @@
     return () => data.subscription.unsubscribe();
   }
 
+  async function mfaState(){
+    const a=assertClient().auth.mfa;
+    const [{data:level,error:e},{data:factors,error:f}]=await Promise.all([a.getAuthenticatorAssuranceLevel(),a.listFactors()]);
+    if(e||f)throw e||f;
+    return {current:level.currentLevel,next:level.nextLevel,factors:(factors.totp||[]).filter(x=>x.status==='verified')};
+  }
+  async function enrollMfa(){
+    const a=assertClient().auth.mfa;
+    const {data,error}=await a.enroll({factorType:'totp',friendlyName:'Gestão ANAROSA '+Date.now()});
+    if(error)throw error;
+    return data;
+  }
+  async function verifyMfa(factorId,code){
+    if(!/^\d{6}$/.test(code))throw new Error('Informe os seis dígitos.');
+    const a=assertClient().auth.mfa;
+    const {data,error}=await a.challenge({factorId});if(error)throw error;
+    const v=await a.verify({factorId,challengeId:data.id,code});if(v.error)throw v.error;
+    return v.data;
+  }
+  async function cancelMfa(factorId){
+    const {error}=await assertClient().auth.mfa.unenroll({factorId});if(error)throw error;
+  }
+  async function revokeOtherSessions(){
+    const {error}=await assertClient().auth.signOut({scope:'others'});if(error)throw error;
+  }
   window.GestaoAuth = {
     isConfigured: () => client !== null,
+    mfaState,enrollMfa,verifyMfa,cancelMfa,revokeOtherSessions,
     signIn,
     requestPasswordReset,
     changePassword,

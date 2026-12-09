@@ -1,3 +1,4 @@
+import { requireAdminUser } from '../_shared/admin-user-auth.ts';
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { createContext } from '../_shared/context.ts';
@@ -34,12 +35,8 @@ function hex(bytes:Uint8Array){return Array.from(bytes).map(x=>x.toString(16).pa
 async function sha(s:string){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));}
 function configured(){return !!APP && !!SERVICE && !!CLIENT_ID && !!CLIENT_SECRET;}
 async function admin(req:Request){
-  const tok=/^Bearer\s+(.+)$/i.exec(req.headers.get('authorization')||'')?.[1];
-  if(!tok)return null;
-  const user=await db.auth.getUser(tok);
-  if(user.error||!user.data?.user?.id)return null;
-  const {data}=await db.from('store_admins').select('user_id').eq('user_id',user.data.user.id).eq('active',true).maybeSingle();
-  return data?.user_id || null;
+  try { return (await requireAdminUser(req,db)).id; }
+  catch { return null; }
 }
 async function tokenRequest(values:Record<string,string>) {
   const r=await fetch(BASE+'/oauth/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},
