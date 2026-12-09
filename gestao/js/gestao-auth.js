@@ -54,23 +54,24 @@
   }
 
   /** Confirma a senha atual antes de permitir a alteração na conta logada. */
-  async function changePassword(currentPassword, newPassword) {
-    const issue = window.AnarosaPassword.validate(newPassword);
-    if (issue) throw new Error(issue);
-    const auth = assertClient().auth;
-    const { data: userData, error: userError } = await auth.getUser();
-    const user = userData?.user;
-    if (userError || !user?.id || !user.email) {
-      throw new Error('Sua sessão expirou. Entre novamente.');
-    }
-    const { data: verified, error: verifyError } = await auth.signInWithPassword({
-      email: user.email, password: currentPassword,
-    });
-    if (verifyError || verified?.user?.id !== user.id) {
-      throw new Error('A senha atual está incorreta.');
-    }
-    const { error } = await auth.updateUser({ password: newPassword });
-    if (error) throw error;
+  // Verify the current password in an isolated, non-persistent session;
+  // never replace or downgrade the active AAL2 session.
+  async function confirmCurrentPassword(password){
+    const {data,error}=await assertClient().auth.getUser();
+    if(error||!data?.user?.email)throw new Error('Sua sessão expirou. Entre novamente.');
+    const isolated=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'anarosa-reauth-'+crypto.randomUUID()}});
+    try{
+      const result=await isolated.auth.signInWithPassword({email:data.user.email,password});
+      if(result.error||result.data?.user?.id!==data.user.id)throw new Error('A senha atual está incorreta.');
+    }finally{await isolated.auth.signOut({scope:'local'}).catch(()=>{});}
+  }
+
+  async function changePassword(currentPassword,newPassword){
+    const issue=window.AnarosaPassword.validate(newPassword);
+    if(issue)throw new Error(issue);
+    await confirmCurrentPassword(currentPassword);
+    const {error}=await assertClient().auth.updateUser({password:newPassword});
+    if(error)throw error;
   }
 
   /** Só pode ser chamado após validar uma sessão de recuperação no link. */
@@ -104,8 +105,35 @@
     return () => data.subscription.unsubscribe();
   }
 
+  async function mfaState(){
+    const a=assertClient().auth.mfa;
+    const [{data:level,error:e},{data:factors,error:f}]=await Promise.all([a.getAuthenticatorAssuranceLevel(),a.listFactors()]);
+    if(e||f)throw e||f;
+    return {current:level.currentLevel,next:level.nextLevel,factors:(factors.totp||[]).filter(x=>x.status==='verified')};
+  }
+  async function enrollMfa(password){
+    await confirmCurrentPassword(password);
+    const a=assertClient().auth.mfa;
+    const {data,error}=await a.enroll({factorType:'totp',friendlyName:'Gestão ANAROSA '+Date.now()});
+    if(error)throw error;
+    return data;
+  }
+  async function verifyMfa(factorId,code){
+    if(!/^\d{6}$/.test(code))throw new Error('Informe os seis dígitos.');
+    const a=assertClient().auth.mfa;
+    const {data,error}=await a.challenge({factorId});if(error)throw error;
+    const v=await a.verify({factorId,challengeId:data.id,code});if(v.error)throw v.error;
+    return v.data;
+  }
+  async function cancelMfa(factorId){
+    const {error}=await assertClient().auth.mfa.unenroll({factorId});if(error)throw error;
+  }
+  async function revokeOtherSessions(){
+    const {error}=await assertClient().auth.signOut({scope:'others'});if(error)throw error;
+  }
   window.GestaoAuth = {
     isConfigured: () => client !== null,
+    mfaState,enrollMfa,verifyMfa,cancelMfa,revokeOtherSessions,
     signIn,
     requestPasswordReset,
     changePassword,

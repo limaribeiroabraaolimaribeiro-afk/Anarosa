@@ -56,6 +56,8 @@
 
   window.GestaoApi = {
     GestaoApiError,
+    securityStatus:()=>call('admin-security'),
+    securitySetRole:(userId,role)=>call('admin-security',{body:{action:'set_role',userId,role}}),
     getProductDetail:(id)=>call('admin-product-detail',{params:{id}}),
     stockHistory:(id)=>call('admin-stock-history',{params:{id}}),
     getDashboardSummary: () => call('admin-dashboard-summary'),

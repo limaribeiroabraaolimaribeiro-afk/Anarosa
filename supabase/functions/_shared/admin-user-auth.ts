@@ -22,6 +22,7 @@
  */
 import type { Db } from './supabase.ts';
 import { UnauthorizedError } from './errors.ts';
+import { endpointAllowed, type AccessRole } from './gestao-security-policy.ts';
 
 /** Preserva compatibilidade com os endpoints administrativos existentes. */
 export class AdminAccessError extends UnauthorizedError {
@@ -34,6 +35,11 @@ export interface AdminUser {
   id: string;
   email: string;
   name: string | null;
+  role: AccessRole;
+  mfaVerified: boolean;
+  mfaRequired: boolean;
+  sessionLimits: boolean;
+  aal: string;
 }
 
 function bearerToken(req: Request): string | null {
@@ -72,5 +78,18 @@ export async function requireAdminUser(req: Request, db: Db): Promise<AdminUser>
     throw new AdminAccessError('forbidden', 'Usuário não autorizado a acessar o painel administrativo.');
   }
 
-  return { id: admin.user_id, email: admin.email, name: admin.name ?? null };
+  // getUser above has authenticated this exact token before reading its claims.
+  let claims: { sub?: string; session_id?: string; aal?: string };
+  try {
+    const p=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    claims=JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));
+  } catch { throw new AdminAccessError('invalid_session','Sessão inválida.'); }
+  if(claims.sub!==userData.user.id||!claims.session_id||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(claims.session_id))
+    throw new AdminAccessError('invalid_session','Sessão inválida.');
+  const {data:security,error:securityError}=await db.rpc('gestao_security_check',{p_user:admin.user_id,p_session:claims.session_id,p_aal:claims.aal??'aal1'});
+  if(securityError||!security)throw new AdminAccessError('unavailable','Não foi possível validar a segurança da sessão.');
+  if(security.ok!==true)throw new AdminAccessError(security.reason==='invalid_session'?'invalid_session':'forbidden',security.reason==='mfa_required'?'Confirme a autenticação em dois fatores.':'Acesso não autorizado.');
+  const endpoint=new URL(req.url).pathname.split('/').filter(Boolean).pop()||'';
+  if(!endpointAllowed(security.role,endpoint,req.method))throw new AdminAccessError('forbidden','Seu cargo não permite esta operação.');
+  return { id:admin.user_id,email:admin.email,name:admin.name??null,role:security.role,mfaVerified:security.mfaVerified===true,mfaRequired:security.mfaRequired===true,sessionLimits:security.sessionLimits===true,aal:claims.aal??'aal1' };
 }

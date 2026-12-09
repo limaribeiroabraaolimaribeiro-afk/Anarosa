@@ -14,5 +14,6 @@ serve(async (req, ctx) => {
   const summary = await ctx.adminRepo.getDashboardSummary();
   ctx.logger.info('admin.dashboard', 'resumo consultado', { entityId: admin.id });
 
-  return json(req, { ok: true, summary });
+  const visible = admin.role==='employee' ? { ...summary, revenueToday:null, revenueMonth:null, pendingPayments:null, paidToday:null, blingSyncFailed:null, blingConnected:null, lastSyncAt:null, lastWebhookAt:null } : summary;
+  return json(req, { ok: true, summary:visible, security:{role:admin.role,mfaVerified:admin.mfaVerified,mfaRequired:admin.mfaRequired,sessionLimits:admin.sessionLimits} });
 });
