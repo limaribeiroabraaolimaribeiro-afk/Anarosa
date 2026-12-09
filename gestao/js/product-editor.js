@@ -28,8 +28,8 @@
       </div>
     </div>
     <nav class="product-section-nav" aria-label="Seções do produto">
-      <button type="button" data-check-target="product-photos" aria-current="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg><span>Fotos</span></button>
-      <button type="button" data-check-target="product-basics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg><span>Dados</span></button>
+      <button type="button" data-check-target="product-photos" aria-current="location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg><span>Básico</span></button>
+      <button type="button" data-check-target="product-description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg><span>Detalhes</span></button>
       <button type="button" data-check-target="product-variants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Variações</span></button>
       <button type="button" data-check-target="product-logistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h12v13H3zM15 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Logística</span></button>
     </nav>
@@ -56,6 +56,43 @@
           <div class="catalog-pending-photos" data-pending-photos aria-live="polite"></div>
           <p class="field-note editor-photo-feedback" data-image-capability role="status"></p>
           </section>
+        <section class="product-section editor-main-fields" id="product-basics" aria-labelledby="basics-title">
+          <div class="editor-field-heading"><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><h2 id="basics-title">Informações principais</h2></span></div>
+          <div class="product-basic-grid editor-essential-grid">
+            <label class="field-name">Nome do produto <em>*</em><input name="nome" required minlength="2" maxlength="120" placeholder="Ex.: Conjunto feminino de linho"></label>
+            ${field('sku', 'SKU (código) <em>*</em>', 'required maxlength="60" pattern="[A-Za-z0-9._\\-]+" title="Use letras, números, ponto, hífen ou sublinhado" placeholder="Código único"')}
+            <div id="product-pricing" class="editor-price-field">${field('preco', 'Preço de venda (R$) <em>*</em>', 'type="number" required min="0" step="0.01" placeholder="0,00"')}</div>
+            <div class="editor-category-field"><label for="editor-category">Categoria</label><div class="editor-select-with-action"><select id="editor-category" name="categoriaId" data-product-category-select><option value="">Sem categoria</option></select><button type="button" class="category-refresh" data-refresh-categories title="Atualizar categorias do Bling" aria-label="Atualizar categorias do Bling">↻</button></div></div>
+            ${field('marca', 'Marca', 'maxlength="100" placeholder="Informe a marca"')}
+          </div>
+        </section>
+        <section class="product-section editor-description-section" id="product-description" aria-labelledby="description-title">
+          <div class="editor-field-heading"><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><h2 id="description-title">Descrição</h2></span></div>
+          <div class="editor-description-fields">
+            <label class="editor-description-label">Descrição curta<textarea name="descricaoCurta" maxlength="500" rows="2" placeholder="Resumo do produto" data-autogrow></textarea><span class="editor-character-count" data-description-count>0/500</span></label>
+            <label class="editor-description-label">Descrição completa e medidas<textarea name="descricaoComplementar" rows="4" maxlength="10000" placeholder="Tecido, modelagem, composição e medidas" data-autogrow></textarea><span class="editor-character-count" data-full-description-count>0/10000</span></label>
+          </div>
+        </section>
+        <section class="product-section editor-extra-fields" id="product-more">
+          <details class="editor-more-disclosure">
+            <summary><span class="editor-section-title"><span>Mais informações <small>(opcional)</small></span></span><span aria-hidden="true">⌄</span></summary>
+            <div class="editor-extra-grid">
+              <label>Coleção da loja<input name="colecao" maxlength="80" placeholder="Ex.: Verão 2027"></label>
+              <label class="field-segment">Segmento / gênero da loja<input name="segmento" maxlength="80" placeholder="Ex.: Feminino, infantil, unissex"></label>
+              <label>Preço promocional da loja (R$)<input type="number" name="precoPromocional" min="0.01" step="0.01" placeholder="Opcional, menor que o preço normal"></label>
+              <label class="product-switch"><input type="checkbox" name="ativo" checked><span></span>Produto ativo após salvar</label>
+                          <fieldset class="field-tags"><legend>Tags de destaque na loja</legend>
+              <div class="merchandising-tag-list">
+                ${[['novo','Novidade'],['mais-vendido','Mais vendido'],['oferta','Oferta'],['escolha-da-semana','Escolha da semana'],['destaque','Destaque']].map(([value,label]) =>
+                  `<label class="merchandising-tag"><input type="checkbox" name="storeTag" value="${value}"><span>${label}</span></label>`).join('')}
+              </div>
+              <small>Marcadores da vitrine ANAROSA, vinculados ao produto do Bling. Não alteram as tags internas do ERP.</small>
+              <button type="button" class="btn btn-soft" data-save-merchandising hidden>Salvar tags e informações da loja</button>
+            </fieldset>
+            </div>
+            <p class="field-note">O preço promocional e os destaques são da loja ANAROSA. Salvar como rascunho deixa o produto inativo no Bling.</p>
+          </details>
+        </section>
         <section class="product-section editor-links-section">
           <details class="image-url-editor"><summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4M9 15l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M15 9l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.95)"/></svg><span>Links de imagens <small>(opcional)</small></span></span><span aria-hidden="true">⌄</span></summary>
             <label>Links HTTPS, um por linha (até 12)<textarea name="images" rows="3" placeholder="https://…"></textarea></label>
@@ -77,50 +114,14 @@
           </div>
           </details>
         </section>
-        <section class="product-section" id="product-basics" aria-labelledby="basics-title">
-          <details class="editor-basic-disclosure" open>
-          <summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><h2 id="basics-title">Informações básicas</h2></span><span aria-hidden="true">⌄</span></summary>
-          <div class="product-basic-grid">
-            <label class="field-name">Nome do produto <em>*</em><input name="nome" required minlength="2" maxlength="120" placeholder="Ex.: Conjunto feminino de linho"></label>
-            ${field('sku', 'SKU <em>*</em>', 'required maxlength="60" pattern="[A-Za-z0-9._\\-]+" title="Use letras, números, ponto, hífen ou sublinhado" placeholder="Código único"')}
-            ${field('marca', 'Marca', 'maxlength="100" placeholder="Informe a marca"')}
-            ${field('unidade', 'Unidade de venda', 'maxlength="6" placeholder="UN"')}
-            ${field('gtin', 'GTIN/EAN da etiqueta oficial', 'maxlength="14" placeholder="SEM GTIN ou código do fabricante"')}
-            <label>Categoria do Bling<select name="categoriaId" data-product-category-select><option value="">Sem categoria</option></select><button type="button" class="category-refresh" data-refresh-categories>↻ Atualizar do Bling</button></label>
-            <label>Coleção da loja<input name="colecao" maxlength="80" placeholder="Ex.: Verão 2027"></label>
-            <label class="field-segment">Segmento / gênero da loja<input name="segmento" maxlength="80" placeholder="Ex.: Feminino, infantil, unissex"></label>
-            <label class="field-full short-description">Descrição curta<textarea name="descricaoCurta" maxlength="500" rows="2" placeholder="Apresente os detalhes que tornam esta peça especial."></textarea><span data-description-count>0/500</span></label>
-            <label class="field-description" id="product-description">Descrição completa e medidas<textarea name="descricaoComplementar" rows="5" maxlength="10000" placeholder="Descreva o tecido, a modelagem, a composição e as medidas reais."></textarea></label>
-            <fieldset class="field-tags"><legend>Tags de destaque na loja</legend>
-              <div class="merchandising-tag-list">
-                ${[['novo','Novidade'],['mais-vendido','Mais vendido'],['oferta','Oferta'],['escolha-da-semana','Escolha da semana'],['destaque','Destaque']].map(([value,label]) =>
-                  `<label class="merchandising-tag"><input type="checkbox" name="storeTag" value="${value}"><span>${label}</span></label>`).join('')}
-              </div>
-              <small>Marcadores da vitrine ANAROSA, vinculados ao produto do Bling. Não alteram as tags internas do ERP.</small>
-              <button type="button" class="btn btn-soft" data-save-merchandising hidden>Salvar tags e informações da loja</button>
-            </fieldset>
-          </div>
-          <button type="button" class="btn btn-outline editor-price-shortcut" data-check-target="product-pricing">Ir para preço e vendas ›</button>
-          </details>
-        </section>
-        <section class="product-section" id="product-pricing" aria-labelledby="pricing-title">
-          <h2 id="pricing-title">Preço e vendas</h2>
-          <div class="product-price-grid">
-            ${field('preco', 'Preço de venda (R$) <em>*</em>', 'type="number" required min="0" step="0.01" placeholder="0,00"')}
-            <label>Preço promocional da loja (R$)<input type="number" name="precoPromocional" min="0.01" step="0.01" placeholder="Opcional, menor que o preço normal"></label>
-            <div class="price-note"><strong>Pagamento na loja</strong><span>Condições e parcelamento são apresentados no checkout.</span></div>
-          </div>
-          <label class="product-switch"><input type="checkbox" name="ativo" checked><span></span>Produto ativo após salvar</label>
-          <p class="field-note">Rascunho deixa o produto inativo no Bling. Preço promocional e destaques são usados na loja ANAROSA; a tabela de preços do Bling não será alterada.</p>
-        </section>
         <section class="product-section" id="product-variants" aria-labelledby="variants-title">
           <div class="section-heading"><div><h2 id="variants-title">Variações</h2><p>SKU e preço próprios para cada combinação.</p></div><button type="button" class="btn btn-outline btn-small" data-size-grid>Criar grade P a XG</button></div>
-          <div class="variant-matrix-generator">
+          <details class="editor-variant-tools"><summary>Gerar grade de tamanhos e cores</summary><div class="variant-matrix-generator">
             <label>Cores (separadas por vírgula)<input type="text" data-matrix-colors placeholder="Preto, Branco, Bege" maxlength="240"></label>
             <label>Tamanhos (separados por vírgula)<input type="text" data-matrix-sizes placeholder="P, M, G, GG" maxlength="180"></label>
             <button type="button" class="btn btn-outline" data-generate-matrix>Gerar combinações</button>
           </div>
-          <p class="field-note">Ex.: Preto, Branco × P, M, G cria seis variações, cada uma com SKU e preço próprios. As variações existentes são preservadas. Depois de salvar o produto no Bling, configure fotos específicas por cor em Anúncios.</p>
+          <p class="field-note">Ex.: 2 cores × 3 tamanhos = 6 combinações. As variações existentes são preservadas.</p></details>
           <p class="field-note" data-product-form-variant-note hidden>Desative variações existentes para preservar o histórico e o estoque.</p>
           <div class="variant-table-wrap"><div data-editor-variants></div></div>
           <p class="variant-empty" data-variant-empty>Produto sem variações. Adicione os tamanhos e cores disponíveis.</p>
@@ -128,7 +129,13 @@
           <p class="field-note">GTIN / código de barras é diferente do SKU. Sua edição deve ser feita no Bling; este formulário não altera o GTIN.</p>
         </section>
         <section class="product-section" id="product-logistics" aria-labelledby="logistics-title">
-          <div class="section-heading"><div><h2 id="logistics-title">Estoque e logística</h2><p>Ajuste o saldo por SKU e depósito no controle de estoque.</p></div><button type="button" class="btn btn-outline btn-small" data-editor-stock disabled>Ajustar estoque</button></div>
+          <details class="editor-advanced-disclosure">
+            <summary><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><h2 id="logistics-title">Configurações avançadas</h2></span><span aria-hidden="true">⌄</span></summary>
+            <div class="editor-extra-grid editor-erp-fields">
+              ${field('unidade', 'Unidade de venda', 'maxlength="6" placeholder="UN"')}
+              ${field('gtin', 'GTIN / EAN', 'maxlength="14" placeholder="SEM GTIN ou código do fabricante"')}
+            </div>
+            <div class="section-heading editor-logistics-heading"><div><h3>Estoque e logística</h3><p>Ajuste o saldo por SKU e depósito.</p></div><button type="button" class="btn btn-outline btn-small" data-editor-stock disabled>Ajustar estoque</button></div>
           <p class="field-note" data-stock-availability>Salve o produto para cadastrar estoque no depósito existente.</p>
           <div class="product-logistics-grid">${[
             ['pesoLiquido', 'Peso líquido (kg)'], ['pesoBruto', 'Peso bruto (kg)'], ['volumes', 'Volumes'],
@@ -138,6 +145,7 @@
             <label>Origem<select name="origem"><option value="">Não informada</option>${Array.from({ length: 9 }, (_, i) => `<option value="${i}">${i}</option>`).join('')}</select></label>
             ${field('ncm', 'NCM', 'inputmode="numeric" maxlength="8"')}${field('cest', 'CEST', 'inputmode="numeric" maxlength="7"')}
           </div><p class="field-note">Use as classificações conferidas com sua contabilidade.</p></details>
+          </details>
         </section>
       </div>
       <aside class="product-summary" aria-label="Prévia e situação do produto">
@@ -294,6 +302,19 @@
     renderPendingVideos();
     refresh();
   });
+  let descriptionFrame=0;
+  function scheduleDescriptionSizing(){
+    if(descriptionFrame)return;
+    descriptionFrame=requestAnimationFrame(()=>{
+      descriptionFrame=0;
+      form.querySelectorAll('[data-autogrow]').forEach(el=>{
+        if(!el.getClientRects().length)return;
+        el.style.height='auto';
+        el.style.height=Math.min(el.scrollHeight+2,420)+'px';
+      });
+    });
+  }
+  window.addEventListener('resize',scheduleDescriptionSizing,{passive:true});
   function refresh() {
     const urls = photos();
     $('[data-photo-count]').textContent = (urls.length + pendingFiles.length) + ' de 12';
@@ -311,6 +332,8 @@
       ? `${money(sale)} · de ${money(price)}`
       : money(price);
     $('[data-description-count]').textContent = `${form.descricaoCurta.value.length}/500`;
+    $('[data-full-description-count]').textContent = `${form.descricaoComplementar.value.length}/10000`;
+    scheduleDescriptionSizing();
     $('[data-preview-prev]').disabled = $('[data-preview-next]').disabled = urls.length < 2;
     $('[data-preview-dots]').textContent = urls.map((_, i) => i === imageIndex ? '●' : '○').join(' ');
     const rows = [...form.querySelectorAll('.variant-edit-row')];
@@ -436,10 +459,11 @@
     if (button.hasAttribute('data-v-remove')) { button.closest('.variant-edit-row').remove(); refresh(); }
     if (button.dataset.checkTarget) {
       const section = document.getElementById(button.dataset.checkTarget);
-      if(section?.matches('#product-videos,#product-basics')) section.querySelector('details').open = true;
-      if(section?.closest('details')) section.closest('details').open=true;
-      if(section?.closest('#product-basics,#product-pricing')) activateEditorNav('product-basics');
+      if(section?.matches('#product-videos,#product-logistics')) section.querySelector('details').open = true;
+      for(let d=section?.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
+      if(section?.closest('#product-basics,#product-pricing,#product-photos')) activateEditorNav('product-photos');
       else if(section?.id) activateEditorNav(section.id);
+      scheduleDescriptionSizing();
       section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     if (button.hasAttribute('data-preview-open')) { $('[data-product-preview]').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('[data-product-preview]').focus({ preventScroll: true }); }
@@ -486,7 +510,10 @@
       $('[data-editor-identity]').hidden = true;
       $('.image-url-editor').open = false;
       $('.editor-video-disclosure').open = false;
-      $('.editor-basic-disclosure').open = true;
+      $('.editor-more-disclosure').open = false;
+      $('.editor-advanced-disclosure').open = false;
+      $('.editor-variant-tools').open = false;
+      $('.product-fiscal').open = false;
       activateEditorNav('product-photos');
       form.images.value = ''; form.images.disabled = true;
       form.videos.value = ''; videoInput.disabled = true; $('[data-video-gallery]').replaceChildren();

@@ -386,3 +386,53 @@ body.product-editor-open .gestao-main>.gestao-topbar{width:100%;max-width:100%;m
  .product-workspace .product-head-actions svg{width:14px;height:14px;}
  .product-workspace .product-section-nav button{font-size:10px;}
 }
+
+/* Cadastro simplificado: campos essenciais em primeiro plano, detalhes sob demanda. */
+.product-workspace .editor-field-heading{display:flex;align-items:center;margin:-14px -14px 13px;padding:10px 14px;background:#f7f0e5;border-radius:13px 13px 0 0;}
+.product-workspace .editor-field-heading h2{margin:0;font-size:14px;font-weight:650;}
+.product-workspace .editor-essential-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.product-workspace .editor-essential-grid .field-name{grid-column:1/-1;}
+.product-workspace .editor-essential-grid>*,.product-workspace .editor-extra-grid>*{min-width:0;max-width:100%;}
+.product-workspace .editor-essential-grid label,.product-workspace .editor-description-fields label,.product-workspace .editor-extra-grid label{font-size:12px;font-weight:550;line-height:1.35;gap:6px;}
+.product-workspace .editor-essential-grid input,.product-workspace .editor-essential-grid select,.product-workspace .editor-extra-grid input:not([type=checkbox]),.product-workspace .editor-extra-grid select{min-height:42px;border-radius:8px;border-color:#ddd3c5;padding:9px 10px;background:#fff;}
+.editor-category-field{display:grid;gap:6px;align-content:start;}
+.editor-select-with-action{display:flex;align-items:stretch;gap:5px;min-width:0;}
+.editor-select-with-action select{flex:1;min-width:0;}
+.product-workspace .editor-select-with-action .category-refresh{display:grid;place-items:center;flex:0 0 36px;min-height:42px;margin:0;padding:0;border:1px solid #ddd3c5;border-radius:8px;text-decoration:none;background:#f8f2e9;font-size:21px;color:#79552b;}
+.editor-price-field{scroll-margin-top:90px;}
+.editor-description-fields{display:grid;gap:13px;}
+.product-workspace .editor-description-label textarea{display:block;width:100%;height:auto;min-height:60px;max-height:420px;padding:10px 11px;border:1px solid #ddd3c5;border-radius:8px;resize:vertical;line-height:1.5;overflow-y:auto;background:#fff;}
+.product-workspace .editor-description-label textarea[name=descricaoComplementar]{min-height:105px;}
+.editor-character-count{display:block;text-align:right;color:#776e64;font-size:11px;font-weight:400;line-height:1.2;}
+.editor-more-disclosure>summary,.editor-advanced-disclosure>summary,.editor-variant-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;font-size:13px;color:#684b26;font-weight:600;min-height:30px;}
+.editor-more-disclosure>summary::-webkit-details-marker,.editor-advanced-disclosure>summary::-webkit-details-marker,.editor-variant-tools>summary::-webkit-details-marker{display:none;}
+.editor-more-disclosure[open]>summary,.editor-advanced-disclosure[open]>summary{margin-bottom:14px;}
+.editor-more-disclosure[open]>summary>span:last-child,.editor-advanced-disclosure[open]>summary>span:last-child{transform:rotate(180deg);}
+.editor-advanced-disclosure h2{margin:0;}
+.editor-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+.editor-extra-grid .field-segment,.editor-extra-grid .field-tags,.editor-extra-grid .product-switch{grid-column:1/-1;}
+.product-workspace .editor-extra-grid .field-tags{padding:9px;border-color:var(--admin-line);}
+.product-workspace .merchandising-tag-list{gap:5px;}
+.product-workspace .merchandising-tag{min-height:34px;padding:5px 9px;font-size:11px;}
+.editor-logistics-heading{margin-top:16px;}
+.editor-logistics-heading h3{font-size:14px;margin:0 0 4px;}
+.editor-variant-tools>summary::after{content:"⌄";}
+.editor-variant-tools[open]>summary::after{transform:rotate(180deg);}
+@media(max-width:600px){
+ .product-workspace .editor-field-heading{margin:-12px -12px 11px;padding:10px 12px;}
+ .product-workspace .editor-essential-grid{gap:11px 9px;}
+ .product-workspace .editor-essential-grid input,.product-workspace .editor-essential-grid select,.product-workspace .editor-description-label textarea,.product-workspace .editor-extra-grid input:not([type=checkbox]),.product-workspace .editor-extra-grid select{font-size:16px;}
+ .product-workspace .editor-essential-grid input,.product-workspace .editor-essential-grid select{padding:8px;min-height:43px;}
+ .product-workspace .editor-essential-grid label,.product-workspace .editor-extra-grid label{overflow-wrap:anywhere;}
+ .product-workspace .editor-select-with-action .category-refresh{flex-basis:34px;}
+ .product-workspace .variant-edit-row{min-width:0;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px;border-radius:9px;align-items:end;}
+ .product-workspace .variant-edit-row label{font-size:12px;}
+ .product-workspace .variant-edit-row .variant-balance{grid-column:auto;}
+ .product-workspace .variant-edit-row .variant-remove{justify-self:start;}
+ .product-workspace .variant-table-wrap{overflow-x:visible;}
+ .product-workspace .editor-extra-grid{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:360px){
+ .product-workspace .editor-essential-grid{grid-template-columns:minmax(0,1fr);}
+ .product-workspace .editor-essential-grid .field-name{grid-column:1/-1;}
+}
