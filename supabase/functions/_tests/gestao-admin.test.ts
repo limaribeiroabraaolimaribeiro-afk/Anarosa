@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { requireAdminUser } from '../_shared/admin-user-auth.ts';
+import { requireAdminUser, adminEndpoint } from '../_shared/admin-user-auth.ts';
 import { UnauthorizedError } from '../_shared/errors.ts';
 import { AdminRepository } from '../_shared/admin-repo.ts';
 import { CatalogRepository, type AdminProductListItem } from '../_shared/catalog-repo.ts';
@@ -314,4 +314,11 @@ Deno.test('session security: RPC outage fails closed',async()=>{
  const db=fakeAuthDb({adminRow:{user_id:'user-1',active:true},sessionResult:{data:null,error:{message:'unavailable'}}});
  // deno-lint-ignore no-explicit-any
  await assert.rejects(()=>requireAdminUser(req('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEiLCJzZXNzaW9uX2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIn0.test'),db as any),UnauthorizedError);
+});
+
+Deno.test('RBAC route cannot be changed by appending a path suffix',()=>{
+ assert.equal(adminEndpoint('https://x.test/functions/v1/admin-product-delete/admin-products'),'admin-product-delete');
+ assert.equal(adminEndpoint('https://x.test/admin-product-delete/admin-products'),'admin-product-delete');
+ assert.equal(adminEndpoint('https://x.test/admin-products?path=admin-product-delete'),'admin-products');
+ assert.equal(adminEndpoint('https://x.test/'),'legacy');
 });

@@ -37,6 +37,11 @@ export interface AdminUser {
   role: string;
 }
 
+/** The edge route is the first segment after the gateway prefix, never a caller-chosen suffix. */
+export function adminEndpoint(url:string):string {
+  const path=new URL(url).pathname.split('/').filter(Boolean);
+  return (path[0]==='functions'&&path[1]==='v1'?path[2]:path[0])||'legacy';
+}
 function bearerToken(req: Request): string | null {
   const header = req.headers.get('authorization') ?? req.headers.get('Authorization');
   if (!header) return null;
@@ -81,7 +86,7 @@ export async function requireAdminUser(req: Request, db: Db): Promise<AdminUser>
   } catch { throw new AdminAccessError('invalid_session','Sessão administrativa inválida.'); }
   if(claims.sub!==userData.user.id||!claims.session_id||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(claims.session_id))
     throw new AdminAccessError('invalid_session','Sessão administrativa inválida.');
-  const {data:sessionCheck,error:sessionError}=await db.rpc('gestao_session_check_v3',{p_user:admin.user_id,p_session:claims.session_id,p_aal:claims.aal??'aal1',p_endpoint:new URL(req.url).pathname.split('/').filter(Boolean).pop()||'legacy',p_method:req.method});
+  const {data:sessionCheck,error:sessionError}=await db.rpc('gestao_session_check_v3',{p_user:admin.user_id,p_session:claims.session_id,p_aal:claims.aal??'aal1',p_endpoint:adminEndpoint(req.url),p_method:req.method});
   if(sessionError)throw new AdminAccessError('unavailable','Não foi possível validar a sessão.');
   if(sessionCheck?.ok!==true)throw new AdminAccessError(sessionCheck?.reason==='forbidden'?'forbidden':'invalid_session','Sessão encerrada ou expirada. Entre novamente.');
   return { id: admin.user_id, email: admin.email, name: admin.name ?? null, role: sessionCheck.role };
