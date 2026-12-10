@@ -203,3 +203,24 @@ test('compact product page retains original purchase options and shared favorite
   await expect(page.locator('[data-description]')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('product accordion titles remain horizontal in both expanded and collapsed states', async ({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/produto.html?slug=bermuda-teste');
+  await expect(page.locator('[data-product-content]')).toBeVisible();
+  for(const panel of await page.locator('.pdp-accordion').all()){
+    const summary=panel.locator('summary');
+    const label=summary.locator('.pdp-accordion-label');
+    const chevron=summary.locator('.pdp-accordion-chevron');
+    for(const open of [false,true]){
+      if(await panel.evaluate(el=>el.open)!==open)await summary.click();
+      await expect(label).toHaveCSS('transform','none');
+      await expect(chevron).toHaveCSS('transform',open?'matrix(-1, 0, 0, -1, 0, 0)':'none');
+      const contained=await label.evaluate(el=>{
+        const r=el.getBoundingClientRect(),s=el.parentElement.getBoundingClientRect();
+        return r.top>=s.top-1&&r.bottom<=s.bottom+1&&r.left>=s.left-1&&r.right<=s.right+1;
+      });
+      expect(contained).toBe(true);
+    }
+  }
+});
