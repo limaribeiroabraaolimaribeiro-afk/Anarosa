@@ -10,7 +10,7 @@ p{line-height:1.55;color:#6f6253}label{font-size:13px;display:block;margin:12px 
 input{width:100%;border:1px solid #d5c8b7;border-radius:8px;padding:12px;font:inherit}
 button{background:#70542e;color:white;border:0;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer}
 button.secondary{background:#eee9e1;color:#493b29}.actions{display:flex;gap:10px;margin-top:18px}
-button:disabled{opacity:.5;cursor:wait}
+button:disabled{opacity:.5;cursor:wait}.recovery-actions{flex-wrap:wrap}.recovery-actions button{flex:1 1 130px;min-height:44px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 system-ui;background:#f7f2e9;padding:12px;border-radius:8px}
 small{color:#73665b}.error{color:#ac2929}.hidden{display:none}
 </style></head><body><main>
@@ -22,6 +22,10 @@ small{color:#73665b}.error{color:#ac2929}.hidden{display:none}
 <label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required>
 <div class="actions"><button id="login">Entrar</button></div>
 </section>
+<div id="recovery" class="hidden actions recovery-actions">
+<button type="button" class="secondary" id="retry-access">Tentar novamente</button>
+<button type="button" class="secondary hidden" id="switch-account">Trocar de conta</button>
+</div>
 <section id="consent" class="hidden">
 <h2 id="client-name"></h2>
 <p>Este aplicativo solicita acesso às operações da Gestão. Confira as permissões antes de aceitar.</p>
@@ -33,5 +37,5 @@ small{color:#73665b}.error{color:#ac2929}.hidden{display:none}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="../../js/config.js"></script>
-<script src="consent.js"></script>
+<script src="consent.js?v=20261210-session-recovery"></script>
 </body></html>
