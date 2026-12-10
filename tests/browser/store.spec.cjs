@@ -224,3 +224,26 @@ test('product accordion titles remain horizontal in both expanded and collapsed 
     }
   }
 });
+
+test('compact checkout shows estimated subtotal and keeps mobile step navigation intact',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('/');
+ await page.evaluate(()=>AnarosaCart.createCartService().addItem({id:'compact-checkout-fixture',blingId:'9901',slug:'peca-teste',sku:'TEST',name:'Peça de teste para checkout',price:85.9,available:true,stock:3,image:'/assets/products/placeholder.svg'},null,1));
+ await page.goto('/checkout.html');
+ await expect(page.locator('[data-checkout-subtotal]')).toContainText('85,90');
+ await expect(page.locator('[data-checkout-item-count]')).toHaveText('(1 item)');
+ await page.locator('[data-qty-inc]').click();
+ await expect(page.locator('[data-checkout-subtotal]')).toContainText('171,80');
+ await page.locator('[data-qty-dec]').click();
+ await page.locator('[data-next="cart"]').click();
+ await expect(page.locator('[data-step-indicator="customer"]')).toHaveAttribute('aria-current','step');
+ await expect(page.locator('[data-panel="customer"]')).toBeVisible();
+ await expect(page.locator('[name="document"]')).toBeVisible();
+ await page.locator('[data-next="customer"]').click();
+ await expect(page.locator('[data-form-error="customer"]')).toBeVisible();
+ await page.locator('[name="name"]').fill('Cliente teste');
+ await page.locator('[name="phone"]').fill('47999990000');
+ await page.locator('[data-next="customer"]').click();
+ await expect(page.locator('[data-panel="delivery"]')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

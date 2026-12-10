@@ -15,66 +15,69 @@
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/checkout.css">
+  <link rel="stylesheet" href="css/checkout.css?v=20261210-compact-checkout">
 </head>
 <body class="purchase-page">
   <header class="checkout-header">
     <a href="index.html" class="checkout-logo">
       <img src="assets/logo/logo-anarosa.jpg" alt="Anarosa">
     </a>
-    <p class="checkout-header-title">Finalizar compra</p>
-    <a href="index.html#novidades" class="checkout-back">Voltar para a coleção →</a>
+    <p class="checkout-header-title">ANAROSA</p>
+    <span class="checkout-header-note"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Finalização<br>da compra</span></span>
   </header>
 
   <main class="checkout">
-    <div class="checkout-intro"><p class="eyebrow">Sua próxima história começa aqui</p><h1>Vamos finalizar sua escolha.</h1><p>Confira cada detalhe antes de continuar.</p></div>
+    <a href="index.html#novidades" class="checkout-back">← Voltar para a coleção</a>
+    <div class="checkout-intro"><h1>Finalizar compra</h1><p>Sua próxima história começa aqui.</p></div>
     <ol class="checkout-steps" data-checkout-steps aria-label="Etapas da compra">
-      <li data-step-indicator="cart">Carrinho</li>
-      <li data-step-indicator="customer">Seus dados</li>
-      <li data-step-indicator="delivery">Entrega</li>
-      <li data-step-indicator="payment">Pagamento</li>
-      <li data-step-indicator="review">Revisão</li>
+      <li data-step-indicator="cart"><span class="checkout-step-number" aria-hidden="true"><span>1</span></span><span class="checkout-step-label">Carrinho</span></li>
+      <li data-step-indicator="customer"><span class="checkout-step-number" aria-hidden="true"><span>2</span></span><span class="checkout-step-label">Seus dados</span></li>
+      <li data-step-indicator="delivery"><span class="checkout-step-number" aria-hidden="true"><span>3</span></span><span class="checkout-step-label">Entrega</span></li>
+      <li data-step-indicator="payment"><span class="checkout-step-number" aria-hidden="true"><span>4</span></span><span class="checkout-step-label">Pagamento</span></li>
+      <li data-step-indicator="review"><span class="checkout-step-number" aria-hidden="true"><span>5</span></span><span class="checkout-step-label">Revisão</span></li>
     </ol>
 
     <div class="checkout-banner" data-checkout-banner hidden></div>
 
     <!-- ETAPA 1 — Carrinho -->
     <section class="checkout-panel" data-panel="cart">
-      <h2>Seu carrinho</h2>
+      <h2 class="checkout-panel-title"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Seu carrinho</span><small data-checkout-item-count></small></h2>
       <div class="checkout-cart-items" data-checkout-cart-items></div>
+      <div class="checkout-cart-subtotal" data-checkout-subtotal-row hidden><span>Subtotal estimado</span><strong data-checkout-subtotal>R$ 0,00</strong></div>
       <div class="checkout-actions">
-        <a href="index.html#novidades" class="btn btn-outline">Continuar comprando</a>
         <button type="button" class="btn btn-primary" data-next="cart">Continuar</button>
+        <a href="index.html#novidades" class="btn btn-outline">Continuar comprando</a>
       </div>
     </section>
 
     <!-- ETAPA 2 — Dados do cliente -->
     <section class="checkout-panel" data-panel="customer" hidden>
-      <h2>Seus dados</h2>
+      <h2 class="checkout-panel-title"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Seus dados</span></h2>
+      <p class="checkout-note checkout-customer-intro">Precisamos de algumas informações para continuar com sua compra.</p>
       <form class="checkout-form" data-form-customer novalidate>
         <label>Nome completo *
-          <input type="text" name="name" required autocomplete="name">
+          <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><input type="text" name="name" required autocomplete="name" placeholder="Digite seu nome completo"></span>
         </label>
         <label>WhatsApp / telefone *
-          <input type="tel" name="phone" required autocomplete="tel" placeholder="(47) 99999-9999">
+          <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.7a8.5 8.5 0 1 1 16.3-3.8ZM8 7c0 4 2 6 6 7l2-2-3-1-1 1-2-2 1-1-1-2H8Z"/></svg><input type="tel" name="phone" required autocomplete="tel" placeholder="(47) 99999-9999"></span>
         </label>
         <label>E-mail (opcional)
-          <input type="email" name="email" autocomplete="email">
+          <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input type="email" name="email" autocomplete="email" placeholder="seu@email.com"></span>
         </label>
         <label>CPF (opcional)
-          <input type="text" name="document" inputmode="numeric" placeholder="000.000.000-00">
+          <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-4 6-4 6 0m3-6h4m-4 4h4"/></svg><input type="text" name="document" inputmode="numeric" placeholder="000.000.000-00"></span>
         </label>
         <p class="checkout-form-error" data-form-error="customer" hidden></p>
       </form>
       <div class="checkout-actions">
-        <button type="button" class="btn btn-outline" data-back="customer">Voltar</button>
         <button type="button" class="btn btn-primary" data-next="customer">Continuar</button>
+        <button type="button" class="btn btn-outline" data-back="customer">Voltar para o carrinho</button>
       </div>
     </section>
 
     <!-- ETAPA 3 — Entrega / retirada -->
     <section class="checkout-panel" data-panel="delivery" hidden>
-      <h2>Entrega</h2>
+      <h2 class="checkout-panel-title"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v12H2V5Zm12 5h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Entrega</span></h2>
       <div class="checkout-option-group" data-shipping-method>
         <label class="checkout-option">
           <input type="radio" name="shippingMethod" value="pickup" checked>
@@ -111,14 +114,14 @@
       </form>
       <p class="checkout-note">O frete de entrega ainda não é calculado automaticamente — nossa equipe informa o valor pelo WhatsApp antes de confirmar.</p>
       <div class="checkout-actions">
-        <button type="button" class="btn btn-outline" data-back="delivery">Voltar</button>
         <button type="button" class="btn btn-primary" data-next="delivery">Continuar</button>
+        <button type="button" class="btn btn-outline" data-back="delivery">Voltar</button>
       </div>
     </section>
 
     <!-- ETAPA 4 — Pagamento -->
     <section class="checkout-panel" data-panel="payment" hidden>
-      <h2>Forma de pagamento</h2>
+      <h2 class="checkout-panel-title"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 15h4"/></svg><span>Forma de pagamento</span></h2>
       <p class="checkout-note">Você escolhe Pix ou cartão diretamente no checkout seguro da InfinitePay, após revisar o pedido. Os dados do cartão não são informados neste site.</p>
       <div class="checkout-option-group" data-payment-method>
         <label class="checkout-option">
@@ -131,14 +134,14 @@
         </label>
       </div>
       <div class="checkout-actions">
-        <button type="button" class="btn btn-outline" data-back="payment">Voltar</button>
         <button type="button" class="btn btn-primary" data-next="payment">Continuar</button>
+        <button type="button" class="btn btn-outline" data-back="payment">Voltar</button>
       </div>
     </section>
 
     <!-- ETAPA 5 — Revisão -->
     <section class="checkout-panel" data-panel="review" hidden>
-      <h2>Revisão do pedido</h2>
+      <h2 class="checkout-panel-title"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><span>Revisão do pedido</span></h2>
       <p class="checkout-note" data-review-loading>Confirmando preço e estoque atuais…</p>
       <div class="checkout-review-warnings" data-review-warnings hidden></div>
       <div class="checkout-review-block">
@@ -163,8 +166,8 @@
       </div>
       <p class="checkout-form-error" data-form-error="review" hidden></p>
       <div class="checkout-actions">
-        <button type="button" class="btn btn-outline" data-back="review">Voltar</button>
         <button type="button" class="btn btn-primary" data-confirm-order disabled>Confirmar pedido</button>
+        <button type="button" class="btn btn-outline" data-back="review">Voltar</button>
       </div>
     </section>
 
@@ -179,12 +182,17 @@
         <a href="index.html" class="btn btn-outline">Voltar para a loja</a>
       </div>
     </section>
+    <aside class="checkout-assurance" aria-label="Informações da compra">
+      <a href="informacoes.html#como-comprar"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Como comprar</span></a>
+      <a href="informacoes.html#pagamento"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 15h4"/></svg><span>Formas de pagamento</span></a>
+      <a href="informacoes.html#privacidade"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Privacidade</span></a>
+    </aside>
   </main>
 
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 
   <script src="js/config.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/checkout.js"></script>
+  <script src="js/checkout.js?v=20261210-compact-checkout"></script>
 </body>
 </html>

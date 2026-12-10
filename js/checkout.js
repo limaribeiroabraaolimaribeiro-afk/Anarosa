@@ -89,6 +89,7 @@
     Object.entries(stepIndicators).forEach(([key, el]) => {
       const i = STEPS.indexOf(key);
       el.classList.toggle('is-active', key === step);
+      if(key===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
       el.classList.toggle('is-done', i >= 0 && idx >= 0 && i < idx);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -102,24 +103,29 @@
     const items = cart.getItems();
     const el = document.querySelector('[data-checkout-cart-items]');
     if (!el) return;
+    const count=cart.getCount();
+    document.querySelector('[data-checkout-item-count]').textContent='('+count+(count===1?' item)':' itens)');
+    document.querySelector('[data-checkout-subtotal-row]').hidden=!items.length;
+    document.querySelector('[data-checkout-subtotal]').textContent=formatPrice(cart.getSubtotal());
+    document.querySelector('[data-next="cart"]').disabled=!items.length;
     if (!items.length) {
       el.innerHTML = '<p class="cart-empty">Seu carrinho está vazio. <a href="index.html#novidades">Voltar para a loja</a>.</p>';
       return;
     }
     el.innerHTML = items.map((item) => `
-      <div class="cart-item" data-cart-item="${item.key}">
+      <div class="cart-item" data-cart-item="${escapeHtml(item.key)}">
         <img src="${escapeHtml(item.image || placeholderImage)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(placeholderImage)}';">
-        <div>
+        <div class="checkout-cart-copy">
           <p class="cart-item-name">${escapeHtml(item.name)}</p>
           ${[item.size, item.color].filter(Boolean).length ? `<p class="cart-item-attrs">${escapeHtml([item.size, item.color].filter(Boolean).join(' · '))}</p>` : ''}
+          <p class="cart-item-price">${formatPrice(item.unitPrice * item.quantity)}</p>
           <div class="cart-qty">
-            <button type="button" data-qty-dec="${item.key}" aria-label="Diminuir quantidade">−</button>
+            <button type="button" data-qty-dec="${escapeHtml(item.key)}" aria-label="Diminuir quantidade">−</button>
             <span>${item.quantity}</span>
-            <button type="button" data-qty-inc="${item.key}" aria-label="Aumentar quantidade">+</button>
+            <button type="button" data-qty-inc="${escapeHtml(item.key)}" aria-label="Aumentar quantidade">+</button>
           </div>
-          <button type="button" class="cart-item-remove" data-qty-remove="${item.key}">Remover</button>
         </div>
-        <p class="cart-item-price">${formatPrice(item.unitPrice * item.quantity)}</p>
+        <button type="button" class="cart-item-remove" data-qty-remove="${escapeHtml(item.key)}" aria-label="Remover ${escapeHtml(item.name)}" title="Remover item">×</button>
       </div>`).join('');
     el.querySelectorAll('[data-qty-inc]').forEach((b) => b.addEventListener('click', () => {
       const it = cart.getItems().find((i) => i.key === b.dataset.qtyInc);
