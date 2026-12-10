@@ -120,3 +120,10 @@ tela `oauth/consent/` no GitHub Pages. **Não alterar** o tratamento
 OAuth/segredos das outras Edge Functions. A ativação do OAuth Server e
 DCR precisa ocorrer no Dashboard por um admin; sem ela a integração fica
 **instalada, porém não conectável via OAuth**.
+
+### Vídeos de produto (MCP)
+
+1. Envie o anexo MP4/WebM original pelo `upload_attachment` do Pollo conectado à ANAROSA (até 30 MB).
+2. Após autorização, use `importar_video_anexo` com o `accessURL` exato. A importação não altera o produto.
+3. Consulte o produto principal pelo Bling e confirme ID, SKU e vídeo. Use `vincular_video_produto` com esses dados e a URL do Storage retornada.
+4. Consulte novamente o produto para verificar `merchandising.videos`. Até três vídeos; URLs repetidas não são adicionadas. A ferramenta só altera os vídeos locais da loja; não publica no Mercado Livre ou na Shopee.

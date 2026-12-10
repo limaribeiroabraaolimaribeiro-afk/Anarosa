@@ -195,6 +195,87 @@ async function importAttachmentUrl(args: Args, token: string): Promise<unknown> 
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return uploadImage({confirmar:true,mime,base64:btoa(binary)},token);
 }
+
+const VIDEO_BUCKET='anarosa-product-videos';
+const VIDEO_MAX=30*1024*1024;
+const VIDEO_OBJECT=/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(mp4|webm)$/i;
+function videoObjectPath(raw:unknown):string {
+  if(typeof raw!=='string'||raw.length>1024)throw Error('URL de vídeo inválida.');
+  const u=new URL(raw),prefix=new URL('/storage/v1/object/public/'+VIDEO_BUCKET+'/',APP_URL);
+  const path=u.pathname.slice(prefix.pathname.length);
+  if(u.origin!==prefix.origin||u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!u.pathname.startsWith(prefix.pathname)||!VIDEO_OBJECT.test(path))throw Error('Use apenas vídeos enviados ao Storage ANAROSA.');
+  return path;
+}
+async function importVideoAttachment(args:Args,token:string):Promise<unknown>{
+  yes(args);
+  const u=new URL(requiredText(args,'url',1500));
+  const allowed=/^\/web-cdn\/pollo\/production\/cmp0kq6ey09a745o9i18wq0h2\/mcp-file\/[0-9]{10,16}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|webm)$/i;
+  if(u.origin!=='https://videocdn.pollo.ai'||u.username||u.password||u.search||u.hash||!allowed.test(u.pathname))throw Error('Use o accessURL de vídeo do Pollo ANAROSA.');
+  const db=getServiceClient();
+  const admin=await requireAdminUser(new Request(APP_URL,{headers:{Authorization:'Bearer '+token}}),db);
+  const rate=await db.rpc('rl_check_and_increment',{p_bucket:'anarosa-mcp-video-import:'+admin.id,p_limit:6,p_window_seconds:60});
+  if(rate.error||rate.data!==true)throw Error('Limite de vídeos por minuto atingido.');
+  const response=await fetch(u.href,{redirect:'error',signal:AbortSignal.timeout(45000)});
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  const expected=u.pathname.toLowerCase().endsWith('.mp4')?'video/mp4':'video/webm';
+  if(!response.ok||!response.body||![expected,'application/octet-stream'].includes(mime)||Number(response.headers.get('content-length')||0)>VIDEO_MAX){
+    await response.body?.cancel().catch(()=>{});
+    throw Error('Vídeo indisponível, formato não aceito ou maior que 30 MB.');
+  }
+  const reader=response.body.getReader(),chunks:Uint8Array[]=[];
+  let size=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>VIDEO_MAX){await reader.cancel();throw Error('Vídeo maior que 30 MB.');}
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock();}
+  if(size<12)throw Error('Vídeo vazio ou inválido.');
+  const bytes=new Uint8Array(size);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  // O endpoint existente valida assinatura binária, MIME, tamanho e autorização.
+  const form=new FormData();
+  form.append('video',new File([bytes.buffer],expected==='video/mp4'?'mcp-video.mp4':'mcp-video.webm',{type:expected}));
+  const headers:Record<string,string>={Authorization:'Bearer '+token};
+  if(PUBLIC_KEY)headers.apikey=PUBLIC_KEY;
+  const upload=await fetch(APP_URL+'/functions/v1/admin-product-video-upload',{method:'POST',headers,body:form,signal:AbortSignal.timeout(60000)});
+  const payload=await upload.json().catch(()=>({}));
+  if(!upload.ok)return {ok:false,httpStatus:upload.status,message:payload.message||'Falha no envio do vídeo.'};
+  videoObjectPath(payload.url);
+  return {ok:true,url:payload.url,bytes:size,mime:expected,message:'Vídeo armazenado. Ainda não foi vinculado a produto.'};
+}
+async function attachProductVideo(args:Args,token:string):Promise<unknown>{
+  yes(args);
+  const id=validBlingId(args.blingId),sku=requiredText(args,'sku',160),url=requiredText(args,'url',1024);
+  const path=videoObjectPath(url);
+  const db=getServiceClient();
+  await requireAdminUser(new Request(APP_URL,{headers:{Authorization:'Bearer '+token}}),db);
+  const detail=await requestAdmin('admin-product-detail',token,{id}) as {ok?:boolean;product?:Record<string,unknown>};
+  if(detail.ok!==true||!detail.product||String(detail.product.sku)!==sku)return {ok:false,message:'ID ou SKU não confirmado. Consulte o cadastro novamente.'};
+  const [folder,filename]=path.split('/');
+  const stored=await db.storage.from(VIDEO_BUCKET).list(folder,{search:filename,limit:10});
+  if(stored.error||!stored.data?.some(f=>f.name===filename&&f.id))return {ok:false,message:'Arquivo não localizado no Storage aprovado.'};
+  const row=await db.from('store_products').select('id,metadata,parent_bling_id,deleted_from_bling_at').eq('bling_id',id).maybeSingle();
+  if(row.error||!row.data||row.data.parent_bling_id||row.data.deleted_from_bling_at)return {ok:false,message:'Produto principal não localizado ou não sincronizado.'};
+  const metadata=row.data.metadata;
+  if(metadata!==null&&(typeof metadata!=='object'||Array.isArray(metadata)))return {ok:false,message:'Metadados inválidos; nenhuma alteração feita.'};
+  const videos=metadata?.videos??[];
+  if(!Array.isArray(videos)||videos.some(v=>typeof v!=='string'))return {ok:false,message:'Lista de vídeos inválida; nenhuma alteração feita.'};
+  if(videos.includes(url))return {ok:true,blingId:id,sku,videos,alreadyLinked:true};
+  if(videos.length>=3)return {ok:false,message:'Limite de 3 vídeos por produto. Nenhum vídeo existente foi removido.'};
+  const next=[...videos,url];
+  // Compare-and-swap de metadata inteira para evitar sobrescrever uma edição concorrente.
+  let update=db.from('store_products').update({metadata:{...(metadata??{}),videos:next}}).eq('id',row.data.id).is('deleted_from_bling_at',null);
+  update=metadata===null?update.is('metadata',null):update.eq('metadata',JSON.stringify(metadata));
+  const saved=await update.select('metadata').maybeSingle();
+  if(saved.error||!saved.data||!Array.isArray(saved.data.metadata?.videos)||!saved.data.metadata.videos.includes(url))return {ok:false,message:'Não foi possível confirmar a vinculação. Consulte o produto antes de repetir.'};
+  return {ok:true,blingId:id,sku,videos:saved.data.metadata.videos,message:'Vídeo vinculado à loja ANAROSA. Não altera anúncios, preço ou estoque no Bling.'};
+}
+
 async function generateImage(args: Args, token: string): Promise<unknown> {
   yes(args);
   const key = Deno.env.get('OPENAI_API_KEY');
@@ -700,6 +781,16 @@ const actions: Record<string,Tool> = {
     schema:properties({confirmar:S.bool('Administrador autorizou armazenar esta imagem'),url:S.str('accessURL exato do anexo retornado pelo Pollo da ANAROSA',1500)},['confirmar','url']),
     action:importAttachmentUrl,
   },
+  importar_video_anexo: {
+    description:'Importar vídeo MP4 ou WebM até 30 MB de anexo enviado pelo Pollo conectado à ANAROSA. Use o accessURL exato de upload_attachment. Exige confirmação. Não aceita URL arbitrária, caminho local ou ID de arquivo. Retorna URL do Storage, sem alterar produto.',
+    schema:properties({confirmar:S.bool('Administrador autorizou o armazenamento'),url:S.str('accessURL do anexo autorizado',1500)},['confirmar','url']),
+    action:importVideoAttachment,
+  },
+  vincular_video_produto: {
+    description:'Acrescenta um vídeo já armazenado no bucket autorizado ao produto principal existente. Informe ID Bling e SKU consultados e URL do vídeo. Exige confirmação. Preserva vídeos existentes, evita URL duplicada e limita a 3. Não altera preço, estoque, Bling ou anúncios.',
+    schema:properties({confirmar:S.bool('Administrador autorizou vincular este vídeo ao produto'),blingId:S.str('ID numérico do produto principal Bling',19),sku:S.str('SKU confirmado',160),url:S.str('URL HTTPS do vídeo no Storage ANAROSA',1024)},['confirmar','blingId','sku','url']),
+    action:attachProductVideo,
+  },
   sugerir_titulo_e_briefing: {
     description:'Gerar títulos iniciais e briefing de fotos a partir de atributos comprovados. Você, ChatGPT, pode melhorar a redação e criar a imagem visual antes de enviá-la via importar_imagem_gerada. Não inventar materiais, marcas nem características.',
     schema:properties({produto:S.str('Nome real do produto',120),marca:S.str('Marca confirmada',60),
@@ -764,7 +855,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.9.1'},
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.9.2'},
     instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
   });
   if(data.method==='ping')return ok(data.id,{});
