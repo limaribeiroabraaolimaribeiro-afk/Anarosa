@@ -97,7 +97,7 @@
     if(!next)return;
     if(!next.getAttribute('src'))next.src=next.dataset.coverVideo;
     next.muted=true;
-    next.play().catch(()=>{});
+    try { next.play()?.catch(()=>{}); } catch { /* autoplay opcional; foto de reserva permanece */ }
   }
   function observeCoverVideos(){
     coverObserver?.disconnect();activeCover?.pause();activeCover=null;visibleVideos.clear();
@@ -106,7 +106,7 @@
       entries.forEach(entry=>visibleVideos.set(entry.target,entry.intersectionRatio));
       updateCoverPlayback();
     },{threshold:[0,.25,.55,.75,1]});
-    $('[data-cover-video]',grid).forEach(video=>{
+    document.querySelectorAll('[data-novidades-grid] [data-cover-video]').forEach(video=>{
       video.muted=true;video.defaultMuted=true;
       video.addEventListener('error',()=>{
         video.dataset.failed='1';video.hidden=true;video.closest('.product-photo')?.classList.remove('has-video-cover');
@@ -165,7 +165,12 @@
     const list = filteredProducts();
     grid.setAttribute('aria-busy', 'false');
     grid.innerHTML = list.length ? list.slice(0, state.limit).map(card).join('') : `<div class="empty-state">${icon(state.favorites ? 'heart' : 'search')}<h3>${state.favorites ? 'Suas favoritas moram aqui.' : 'Vamos encontrar o seu próximo look?'}</h3><p>${state.favorites ? 'Toque no coração de uma peça para guardá-la neste navegador.' : 'Não encontramos peças com essa seleção. Experimente outra busca ou explore a coleção completa.'}</p><button type="button" class="btn btn-outline" data-clear-filters>Ver toda a coleção ${icon('arrow')}</button></div>`;
-    observeCoverVideos();
+    try { observeCoverVideos(); } catch (error) {
+      // A mídia é opcional: jamais substituir o catálogo por um erro de vídeo.
+      coverObserver?.disconnect(); activeCover?.pause(); activeCover=null; visibleVideos.clear();
+      grid.querySelectorAll('[data-cover-video]').forEach(video=>{video.hidden=true;video.closest('.product-photo')?.classList.remove('has-video-cover');});
+      console.warn('[ANAROSA] Prévia de vídeo indisponível:',error?.name||'Erro');
+    }
     $('[data-filter-count]').textContent = `${list.length} ${list.length === 1 ? 'peça' : 'peças'}`;
     $('[data-load-more]').hidden = list.length <= state.limit;
     $('[data-filter-category]').value = state.category;
@@ -195,7 +200,8 @@
       $('[data-filter-category]').innerHTML = '<option value="">Todas as peças</option>' + CATEGORIES.map((c) => `<option value="universe:${c.slug}">${c.name}</option>`).join('') + (categories.length ? `<optgroup label="Categorias do catálogo">${categories.map(([slug, name]) => `<option value="${escape(slug)}">${escape(name)}</option>`).join('')}</optgroup>` : '');
       renderCatalog();
       if (new URL(location.href).searchParams.has('produto')) await openLinkedProduct();
-    } catch {
+    } catch (error) {
+      console.warn('[ANAROSA] Falha ao carregar catálogo:',error?.name||'Erro');
       loaded = false; loadFailed = true; grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = `<div class="empty-state catalog-error">${icon('sun')}<h3>Voltamos já com suas próximas escolhas.</h3><p>Não conseguimos carregar os produtos agora. Tente novamente em instantes ou fale conosco no WhatsApp.</p><div class="empty-actions"><button type="button" class="btn btn-primary" data-retry-catalog>Tentar novamente ${icon('arrow')}</button><a class="btn btn-outline" href="https://wa.me/554730911041" data-whatsapp-link target="_blank" rel="noopener noreferrer">Falar com a equipe</a></div></div>`;
       $('[data-filter-count]').textContent = 'Catálogo indisponível';

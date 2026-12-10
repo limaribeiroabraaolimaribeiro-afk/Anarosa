@@ -295,3 +295,16 @@ test('size choices contain no price and update the main price for the selected c
   await expect(page.locator('[data-sku]')).toContainText('TEST-BLACK-M');
   await expect(page.locator('[data-add-cart]')).toBeEnabled();
 });
+
+test('catalog survives optional video observer errors',async({page})=>{
+  await page.addInitScript(()=>{window.IntersectionObserver=class{constructor(){throw new Error('Optional video observer unavailable');}};});
+  const entries=[product,{...product,id:'video-a',blingId:'301',slug:'video-a',videos:['https://example.invalid/a.mp4'],variants:[]},{...product,id:'video-b',blingId:'302',slug:'video-b',videos:['https://example.invalid/b.mp4'],variants:[]}];
+  await page.route('**/functions/v1/storefront-products?*',r=>r.fulfill({json:{ok:true,items:entries,total:3}}));
+  await page.goto('/');
+  await expect(page.locator('.product-card')).toHaveCount(3);
+  await expect(page.locator('.catalog-error')).toHaveCount(0);
+  await expect(page.locator('[data-filter-count]')).toHaveText('3 peças');
+  await expect(page.locator('[data-product-id="video-a"] .product-image')).toBeVisible();
+  await expect(page.locator('[data-product-id="video-b"] .product-image')).toBeVisible();
+  await expect(page.locator('[data-product-id="video-a"] [data-cover-video]')).toBeHidden();
+});
