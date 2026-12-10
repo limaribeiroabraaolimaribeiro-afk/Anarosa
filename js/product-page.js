@@ -10,7 +10,7 @@
   const cart = window.AnarosaCart.createCartService();
   const query = new URLSearchParams(location.search);
   const slug = query.get('slug');
-  let item = null, images = [], photoIndex = 0, selected = null, whatsapp = '554730911041';
+  let item = null, images = [], media = [], photoIndex = 0, selected = null, whatsapp = '554730911041';
   const variantList = (p) => p?.variants?.items || [];
   const favoriteKey='anarosa_favorites_v1';
   function readFavorites(){
@@ -74,49 +74,55 @@
     button.addEventListener('click',()=>location.reload());
     $('[data-product-status]').append(button);
   }
+  const videoMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   function setMain(index) {
-    photoIndex=(index+images.length)%images.length;
-    const photo=$('[data-main-image]');
-    photo.src=validImage(images[photoIndex]);
-    photo.alt=item.name+' — foto '+(photoIndex+1)+' de '+images.length;
-    $('[data-image-count]').textContent=(photoIndex+1)+' / '+images.length;
-    $('[data-gallery-prev]').hidden=images.length<2;
-    $('[data-gallery-next]').hidden=images.length<2;
+    if(!media.length)return;
+    photoIndex=((index%media.length)+media.length)%media.length;
+    const current=media[photoIndex],player=$('[data-main-video]'),zoom=$('[data-zoom]');
+    const isVideo=current.kind==='video';
+    player.pause();
+    zoom.hidden=isVideo;player.hidden=!isVideo;
+    if(isVideo){
+      player.poster=validImage(images[0]);
+      if(player.getAttribute('src')!==current.src)player.src=current.src;
+      player.muted=true;
+      if(!document.hidden&&!videoMotion.matches&&!navigator.connection?.saveData)player.play().catch(()=>{});
+    }else{
+      if(player.hasAttribute('src')){player.removeAttribute('src');player.load();}
+      const photo=$('[data-main-image]');
+      photo.removeAttribute('data-failed');
+      photo.src=validImage(current.src);
+      photo.alt=item.name+' — foto '+(current.index+1)+' de '+images.length;
+      $('[data-lightbox-img]').src=photo.src;
+      $('[data-lightbox-img]').alt=photo.alt;
+    }
+    $('[data-image-count]').textContent=(photoIndex+1)+' / '+media.length;
+    $('[data-gallery-prev]').hidden=media.length<2;
+    $('[data-gallery-next]').hidden=media.length<2;
     $$('[data-thumbnail]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.thumbnail)===photoIndex)));
-    $('[data-lightbox-img]').src=photo.src;
-    $('[data-lightbox-img]').alt=photo.alt;
   }
   function renderImages() {
     images=(item.images||[]).filter(Boolean);
     if(!images.length)images=[item.image||placeholder];
-    $('[data-thumbnails]').innerHTML=images.length<2 ? '' : images.map((src,index)=>
-      '<button type="button" class="pdp-thumbnail" data-thumbnail="'+index+'" aria-pressed="'+(index===0)+'" aria-label="Ver foto '+(index+1)+' de '+images.length+'"><img src="'+esc(validImage(src))+'" alt="" width="70" height="85" loading="lazy"></button>'
+    const videos=(Array.isArray(item.videos)?item.videos:[]).filter(src=>{
+      try{const u=new URL(src);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}
+    }).slice(0,3);
+    media=[...videos.map((src,index)=>({kind:'video',src,index})),...images.map((src,index)=>({kind:'image',src,index}))];
+    $('[data-thumbnails]').innerHTML=media.length<2?'':media.map((m,index)=>
+      '<button type="button" class="pdp-thumbnail'+(m.kind==='video'?' pdp-video-thumbnail':'')+'" data-thumbnail="'+index+'" aria-pressed="false" aria-label="Ver '+(m.kind==='video'?'vídeo ':'foto ')+(m.index+1)+'">'+
+      '<img src="'+esc(validImage(m.kind==='video'?images[0]:m.src))+'" alt="" width="70" height="85" loading="lazy">'+
+      (m.kind==='video'?'<span class="pdp-video-thumb-label"><span aria-hidden="true">▶</span> Vídeo</span>':'')+'</button>'
     ).join('');
     setMain(0);
   }
-  function renderVideos() {
-    const urls = (Array.isArray(item.videos) ? item.videos : []).filter(src => {
-      try { const url = new URL(src); return url.protocol === 'https:'; } catch { return false; }
-    }).slice(0, 3);
-    const section = $('[data-product-videos]');
-    section.hidden = urls.length === 0;
-    const grid = $('[data-video-grid]');
-    grid.replaceChildren();
-    for (const [index, url] of urls.entries()) {
-      const player = document.createElement('video');
-      player.src = url;
-      player.controls = true;
-      player.playsInline = true;
-      player.preload = 'metadata';
-      player.setAttribute('aria-label', 'Vídeo ' + (index + 1) + ' de ' + item.name);
-      player.addEventListener('play', () => {
-        grid.querySelectorAll('video').forEach(other => {
-          if (other !== player) other.pause();
-        });
-      });
-      grid.append(player);
+  $('[data-main-video]').addEventListener('error',()=>{
+    if(media[photoIndex]?.kind==='video'){
+      const firstPhoto=media.findIndex(m=>m.kind==='image');
+      if(firstPhoto>=0)setMain(firstPhoto);
     }
-  }
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)$('[data-main-video]').pause();});
+  videoMotion.addEventListener?.('change',()=>{if(videoMotion.matches)$('[data-main-video]').pause();});
   function stockText(v) {
     if (!item || itemOut(item)) return 'Indisponível no momento.';
     if (variantList(item).length && !v) return 'Selecione um tamanho ou cor para conferir a disponibilidade.';
@@ -219,6 +225,7 @@
     if(show){updateCart();$('[data-cart-close]').focus();}
   }
   function openLightbox(show) {
+    if(show&&media[photoIndex]?.kind==='video')return;
     $('[data-lightbox]').hidden=!show;
     document.body.classList.toggle('pdp-locked',show);
     if(show)$('[data-lightbox-close]').focus();
@@ -244,7 +251,6 @@
     const desc=productDescription(item.description);
     $('[data-description]').textContent=desc||'Deseja conhecer o tecido, caimento ou medidas? Fale com nossa equipe pelo WhatsApp antes de comprar.';
     renderImages();
-    renderVideos();
     renderVariants();
     updateBuy();
     $('[data-whatsapp]').href='https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Olá! Tenho interesse na peça '+item.name+'. Gostaria de saber mais: '+shareURL());
@@ -297,12 +303,13 @@
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(!$('[data-lightbox]').hidden)openLightbox(false);else if(!$('[data-cart-drawer]').hidden)toggleCart(false);}
     if(!item || !$('[data-lightbox]').hidden)return;
+    if(document.activeElement?.tagName==='VIDEO')return;
     if(e.key==='ArrowRight'&&document.activeElement.closest('.pdp-gallery'))setMain(photoIndex+1);
     if(e.key==='ArrowLeft'&&document.activeElement.closest('.pdp-gallery'))setMain(photoIndex-1);
   });
   let startX=null;
   $('[data-zoom]').addEventListener('touchstart',e=>{startX=e.touches?.[0]?.clientX??null;},{passive:true});
-  $('[data-zoom]').addEventListener('touchend',e=>{if(startX===null||images.length<2)return;const delta=(e.changedTouches?.[0]?.clientX??startX)-startX;startX=null;if(Math.abs(delta)>45){e.preventDefault();setMain(photoIndex+(delta<0?1:-1));}},{passive:false});
+  $('[data-zoom]').addEventListener('touchend',e=>{if(startX===null||media.length<2)return;const delta=(e.changedTouches?.[0]?.clientX??startX)-startX;startX=null;if(Math.abs(delta)>45){e.preventDefault();setMain(photoIndex+(delta<0?1:-1));}},{passive:false});
   document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.failed){e.target.dataset.failed='1';e.target.src=placeholder;}},true);
   cart.onChange(updateCart);
   boot();

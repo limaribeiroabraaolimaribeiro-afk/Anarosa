@@ -82,19 +82,57 @@
     return `${current < original ? `<span class="price-old">${formatPrice(original)}</span>` : ''}<span class="price-now">${formatPrice(current)}</span>`;
   }
   function productHref(p) { return 'produto.html?slug=' + encodeURIComponent(p.slug); }
+  function coverVideo(p) {
+    for(const src of (Array.isArray(p.videos)?p.videos:[])){
+      try{const u=new URL(src);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href;}catch{}
+    }
+    return '';
+  }
+  const visibleVideos=new Map();
+  let coverObserver=null,activeCover=null;
+  function updateCoverPlayback(){
+    const blocked=document.hidden||reducedMotion.matches||navigator.connection?.saveData;
+    const next=blocked?null:[...visibleVideos.entries()].filter(([v,ratio])=>v.isConnected&&!v.dataset.failed&&ratio>=0.55).sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
+    if(activeCover!==next){activeCover?.pause();activeCover=next;}
+    if(!next)return;
+    if(!next.getAttribute('src'))next.src=next.dataset.coverVideo;
+    next.muted=true;
+    next.play().catch(()=>{});
+  }
+  function observeCoverVideos(){
+    coverObserver?.disconnect();activeCover?.pause();activeCover=null;visibleVideos.clear();
+    if(!('IntersectionObserver' in window))return;
+    coverObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>visibleVideos.set(entry.target,entry.intersectionRatio));
+      updateCoverPlayback();
+    },{threshold:[0,.25,.55,.75,1]});
+    $('[data-cover-video]',grid).forEach(video=>{
+      video.muted=true;video.defaultMuted=true;
+      video.addEventListener('error',()=>{
+        video.dataset.failed='1';video.hidden=true;video.closest('.product-photo')?.classList.remove('has-video-cover');
+        visibleVideos.delete(video);updateCoverPlayback();
+      });
+      video.addEventListener('playing',()=>video.classList.add('is-playing'));
+      coverObserver.observe(video);
+    });
+  }
+  document.addEventListener('visibilitychange',updateCoverPlayback);
+  reducedMotion.addEventListener?.('change',updateCoverPlayback);
+  navigator.connection?.addEventListener?.('change',updateCoverPlayback);
   function card(p) {
     const variants = variantsOf(p);
     const id = escape(p.id), name = escape(p.name), sold = unavailable(p), liked = favorites.has(String(p.id));
     const images = p.images?.length ? p.images : [p.image];
+    const video=coverVideo(p);
     const sale = p.promotionalPrice != null && p.promotionalPrice < p.price;
     const href = escape(productHref(p));
     return [
       '<article class="product-card' + (sold ? ' is-soldout' : '') + '" data-product-id="' + id + '">',
       '<a class="product-card-link" data-product-detail="' + id + '" href="' + href + '" aria-label="Ver fotos, tamanhos e detalhes de ' + name + '"><span class="sr-only">Ver detalhes da peça</span></a>',
-      '<figure class="product-card-media"><div class="product-photo">',
+      '<figure class="product-card-media"><div class="product-photo'+(video?' has-video-cover':'')+'">',
       '<img class="product-image" src="' + escape(imageUrl(images[0])) + '" alt="' + name + '" width="600" height="750" loading="lazy" decoding="async" data-product-image>',
-      images[1] ? '<img class="product-image-alt" src="' + escape(imageUrl(images[1])) + '" alt="" width="600" height="750" loading="lazy" data-product-image>' : '',
-      images.length > 1 ? '<span class="photo-counter">' + images.length + ' fotos</span>' : '',
+      !video && images[1] ? '<img class="product-image-alt" src="' + escape(imageUrl(images[1])) + '" alt="" width="600" height="750" loading="lazy" data-product-image>' : '',
+      video ? '<video class="product-cover-video" data-cover-video="'+escape(video)+'" poster="'+escape(imageUrl(images[0]))+'" muted loop playsinline preload="none" aria-hidden="true"></video><span class="photo-counter video-cover-label"><span aria-hidden="true">▶</span> Vídeo</span>' : images.length > 1 ? '<span class="photo-counter">' + images.length + ' fotos</span>' : '',
       '</div>',
       sold || sale ? '<span class="product-badge">' + (sold ? 'Indisponível' : 'Condição especial') + '</span>' : '',
       '<button type="button" class="favorite-btn" data-favorite="' + id + '" aria-label="' + (liked ? 'Remover' : 'Salvar') + ' ' + name + ' ' + (liked ? 'dos' : 'nos') + ' favoritos" aria-pressed="' + liked + '">' + icon('heart') + '</button>',
@@ -127,6 +165,7 @@
     const list = filteredProducts();
     grid.setAttribute('aria-busy', 'false');
     grid.innerHTML = list.length ? list.slice(0, state.limit).map(card).join('') : `<div class="empty-state">${icon(state.favorites ? 'heart' : 'search')}<h3>${state.favorites ? 'Suas favoritas moram aqui.' : 'Vamos encontrar o seu próximo look?'}</h3><p>${state.favorites ? 'Toque no coração de uma peça para guardá-la neste navegador.' : 'Não encontramos peças com essa seleção. Experimente outra busca ou explore a coleção completa.'}</p><button type="button" class="btn btn-outline" data-clear-filters>Ver toda a coleção ${icon('arrow')}</button></div>`;
+    observeCoverVideos();
     $('[data-filter-count]').textContent = `${list.length} ${list.length === 1 ? 'peça' : 'peças'}`;
     $('[data-load-more]').hidden = list.length <= state.limit;
     $('[data-filter-category]').value = state.category;

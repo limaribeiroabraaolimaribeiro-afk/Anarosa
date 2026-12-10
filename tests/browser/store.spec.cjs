@@ -247,3 +247,26 @@ test('compact checkout shows estimated subtotal and keeps mobile step navigation
  await expect(page.locator('[data-panel="delivery"]')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('video products use a catalog cover and first gallery media while keeping every photo',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const withVideo={...product,videos:['https://example.invalid/fixture.mp4']};
+  await page.route('**/functions/v1/storefront-products?*',r=>r.fulfill({json:{ok:true,items:[withVideo],total:1}}));
+  await page.route('**/functions/v1/storefront-product?*',r=>r.fulfill({json:{ok:true,product:withVideo}}));
+  await page.goto('/');
+  const card=page.locator('.product-card').first();
+  await expect(card.locator('[data-cover-video]')).toHaveCount(1);
+  await expect(card.locator('.video-cover-label')).toHaveText('▶ Vídeo');
+  await expect(card.locator('.product-image')).toBeVisible();
+  await card.locator('[data-product-detail]').click();
+  await expect(page.locator('[data-main-video]')).toBeVisible();
+  await expect(page.locator('[data-image-count]')).toHaveText('1 / 3');
+  await expect(page.locator('[data-thumbnail]')).toHaveCount(3);
+  await expect(page.locator('[data-product-videos]')).toHaveCount(0);
+  await page.locator('[data-gallery-next]').click();
+  await expect(page.locator('[data-main-image]')).toBeVisible();
+  await expect(page.locator('[data-main-video]')).toBeHidden();
+  await expect(page.locator('[data-image-count]')).toHaveText('2 / 3');
+  await page.locator('[data-variant="v2"]').click();
+  await expect(page.locator('[data-add-cart]')).toBeEnabled();
+});

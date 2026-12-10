@@ -265,3 +265,10 @@ body.product-page {font-family:var(--font-body);background:#fcf9f4;color:#392f26
 @media(hover:none){.pdp-main-image-button:hover img,.pdp-related-item:hover img{transform:none}}
 
 .pdp-retry{display:block;margin:18px auto 0;padding:12px 20px;min-height:44px;border:1px solid #baa184;border-radius:8px;color:#644b31;background:#fffdf9;font-size:13px;font-weight:650;cursor:pointer}.pdp-retry:focus-visible{outline:2px solid #82623c;outline-offset:2px}
+
+/* Vídeo integra o carrossel, sem bloco extra acima dos dados da peça. */
+.pdp-main-video{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:#f2eae0;border-radius:inherit;}
+.pdp-video-thumbnail{position:relative;}
+.pdp-video-thumb-label{position:absolute;inset:auto 3px 3px;display:flex;justify-content:center;align-items:center;gap:3px;padding:4px 2px;background:#fffdf5ed;color:#674a32;border-radius:5px;font-size:10px;font-weight:650;}
+.pdp-gallery-arrow{z-index:2;}
+@media(max-width:700px){.pdp-main-video{aspect-ratio:1/1;}}
