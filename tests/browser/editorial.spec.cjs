@@ -52,6 +52,7 @@ test('search suggestions support keyboard selection and product links', async ({
 });
 test('category, query, availability and sorting remain combined until cleared', async ({ page }) => {
   await page.goto('/');
+  if (await page.locator('[data-filter-toggle]').isVisible() && await page.locator('[data-filter-toggle]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-filter-toggle]').click();
   await page.locator('[data-filter-category]').selectOption('universe:masculino');
   await page.locator('[data-search-input]').fill('camiseta');
   await page.locator('[data-search-input]').press('Enter');
@@ -59,6 +60,7 @@ test('category, query, availability and sorting remain combined until cleared', 
   await page.locator('[data-filter-sort]').selectOption('price-desc');
   await expect(page.locator('[data-product-id]')).toHaveCount(1);
   await expect(page.locator('[data-product-id]')).toHaveAttribute('data-product-id','editorial-2');
+  if (await page.locator('[data-filter-toggle]').isVisible() && await page.locator('[data-filter-toggle]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-filter-toggle]').click();
   await page.locator('[data-filter-category]').selectOption('universe:plus-size');
   await expect(page.locator('[data-product-id]')).toHaveCount(0);
   await page.locator('[data-active-filters] [data-clear-filters]').click();
@@ -76,25 +78,19 @@ test('favorites persist across reload and can be removed from their collection',
   await expect(page.locator('[data-product-id]')).toHaveCount(0);
   await expect(page.getByText('Suas favoritas moram aqui.')).toBeVisible();
 });
-test('card variant choice uses its price, cart updates instantly and respects stock', async ({ page }) => {
+test('compact catalog cards defer variant selection to the dedicated product page', async ({ page }) => {
   await page.goto('/');
   const card = page.locator('[data-product-id="editorial-1"]');
-  await expect(card.locator('[data-card-variant="size-p"]')).toBeDisabled();
-  await card.locator('[data-card-variant="size-m"]').click();
-  await expect(card.locator('.price-now')).toHaveText(/130,00/);
+  await expect(card.locator('[data-card-variant]')).toHaveCount(0);
+  await expect(card.locator('.product-card-cta')).toContainText('Escolher opções');
   await card.locator('[data-add-to-cart]').click();
-  await page.locator('[data-cart-toggle]').click();
+  await expect(page).toHaveURL(/produto\.html\?slug=vestido-feminino-teste/);
+  await expect(page.locator('[data-add-cart]')).toBeDisabled();
+  await expect(page.locator('[data-variant="size-p"]')).toBeDisabled();
+  await page.locator('[data-variant="size-m"]').click();
+  await expect(page.locator('[data-price]')).toContainText('130,00');
+  await page.locator('[data-add-cart]').click();
   await expect(page.locator('[data-cart-drawer]')).toBeVisible();
-  await expect(page.locator('[data-toast]')).not.toHaveClass(/is-visible/);
-  await page.locator('[data-cart-increment]').click();
-  await page.locator('[data-cart-increment]').click();
-  await expect(page.locator('[data-cart-badge]')).toHaveText('2');
-  await expect(page.locator('[data-cart-subtotal]')).toContainText('260,00');
-  await page.locator('[data-cart-remove]').click();
-  await expect(page.locator('[data-cart-checkout-link]')).toBeHidden();
-  await expect(page.locator('[data-cart-empty-close]')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-cart-toggle]')).toBeFocused();
 });
 test('mobile menu traps focus and returns it to its trigger', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
@@ -140,6 +136,7 @@ test('show more reveals every catalog item without changing filters', async ({ p
   const items = Array.from({length:14}, (_,i) => ({...products[1],id:'page-'+i,blingId:String(900+i),slug:'camiseta-'+i}));
   await page.route('**/storefront-products?*', r => r.fulfill({json:{ok:true,items,total:items.length}}));
   await page.goto('/');
+  if (await page.locator('[data-filter-toggle]').isVisible() && await page.locator('[data-filter-toggle]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-filter-toggle]').click();
   await page.locator('[data-filter-category]').selectOption('universe:masculino');
   await expect(page.locator('[data-product-id]')).toHaveCount(6);
   await page.locator('[data-load-more]').click();

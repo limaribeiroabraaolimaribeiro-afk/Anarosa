@@ -35,7 +35,7 @@ test('ERP variant SKU search and explicit description gender survive product gro
  await page.route('**/storefront-products?*',r=>r.fulfill({json:{ok:true,items:[parent],total:1}}));
  await page.goto('/');await page.locator('[data-search-input]').fill('ERP-M-987');
  await expect(page.locator('[data-suggestion]')).toHaveCount(1);await page.locator('[data-search-input]').press('Enter');
- await expect(page.locator('[data-product-id]')).toHaveCount(1);await page.locator('[data-filter-category]').selectOption('universe:masculino');
+ await expect(page.locator('[data-product-id]')).toHaveCount(1);if (await page.locator('[data-filter-toggle]').isVisible() && await page.locator('[data-filter-toggle]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-filter-toggle]').click();await page.locator('[data-filter-category]').selectOption('universe:masculino');
  await expect(page.locator('[data-product-id]')).toHaveCount(1);
 });
 for(const method of ['pix','card_on_pickup','whatsapp'])test(`published checkout contract: ${method}, fully intercepted`,async({page})=>{

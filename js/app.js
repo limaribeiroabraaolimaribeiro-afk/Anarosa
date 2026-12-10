@@ -32,7 +32,6 @@
   const favoriteKey = 'anarosa_favorites_v1';
   let products = [], loaded = false, loadFailed = false, toastTimer, suggestionIndex = -1, suggestionProducts = [];
   let favorites = readFavorites();
-  const selectedVariants = new Map();
   const state = { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false, limit: 6 };
   const priceOf = (p, v) => Number(v?.promotionalPrice ?? v?.price ?? p.promotionalPrice ?? p.price);
   const variantsOf = (p) => p.variants?.items || [];
@@ -84,12 +83,11 @@
   }
   function productHref(p) { return 'produto.html?slug=' + encodeURIComponent(p.slug); }
   function card(p) {
-    const variants = variantsOf(p), chosen = variants.find((v) => String(v.id) === selectedVariants.get(String(p.id)));
+    const variants = variantsOf(p);
     const id = escape(p.id), name = escape(p.name), sold = unavailable(p), liked = favorites.has(String(p.id));
     const images = p.images?.length ? p.images : [p.image];
     const sale = p.promotionalPrice != null && p.promotionalPrice < p.price;
     const href = escape(productHref(p));
-    const availableOptions = variants.filter((v) => !unavailable(v));
     return [
       '<article class="product-card' + (sold ? ' is-soldout' : '') + '" data-product-id="' + id + '">',
       '<a class="product-card-link" data-product-detail="' + id + '" href="' + href + '" aria-label="Ver fotos, tamanhos e detalhes de ' + name + '"><span class="sr-only">Ver detalhes da peça</span></a>',
@@ -104,11 +102,8 @@
       '</figure><div class="product-info">',
       '<p class="product-card-category">' + escape(p.categoryName || 'Seleção Anarosa') + '</p>',
       '<h3 class="product-name">' + name + '</h3>',
-      '<p class="product-price">' + priceMarkup(p, chosen) + '</p>',
-      '<div class="product-variants" role="group" aria-label="Opções de ' + name + '">',
-      availableOptions.slice(0, 4).map((v) => '<button type="button" class="size-chip" data-card-variant="' + escape(v.id) + '" data-for-product="' + id + '" aria-pressed="' + (chosen?.id === v.id) + '" aria-label="' + escape(variantLabel(v)) + '">' + escape(variantLabel(v)) + '</button>').join(''),
-      availableOptions.length > 4 ? '<span class="size-chip size-chip-more">+' + (availableOptions.length - 4) + '</span>' : '',
-      '</div><span class="product-card-cta">' + (variants.length ? 'Escolher opções' : 'Ver a peça') + ' <span aria-hidden="true">↗</span></span></div></article>',
+      '<p class="product-price">' + priceMarkup(p) + '</p>',
+      '<span class="product-card-cta">' + (variants.length ? 'Escolher opções' : 'Ver a peça') + ' <span aria-hidden="true">→</span></span></div></article>',
     ].join('');
   }
   function matchesUniverse(p, slug) {
@@ -143,7 +138,7 @@
     $$('.collection-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.universe ? state.category === 'universe:' + b.dataset.universe : !state.category && state.collection === b.dataset.collection && !state.favorites)));
     updateFavorites();
   }
-  function clearFilters() { Object.assign(state, { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false, limit: 6 }); searchInput.value = ''; closeSuggestions(); renderCatalog(); }
+  function clearFilters() { setFiltersOpen(false); Object.assign(state, { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false, limit: 6 }); searchInput.value = ''; closeSuggestions(); renderCatalog(); }
   function renderLoading() {
     grid.setAttribute('aria-busy', 'true');
     grid.innerHTML = `<p class="sr-only" role="status">Carregando produtos…</p>${Array.from({ length: 6 }, () => '<div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i></div>').join('')}`;
@@ -217,6 +212,13 @@
     else if (e.key === 'Escape') closeSuggestions();
   });
   $('[data-search-form]').addEventListener('submit', (e) => { e.preventDefault(); state.query = searchInput.value.trim(); state.limit = 6; closeSuggestions(); renderCatalog(); scrollCatalog(); });
+  const filterToggle = $('[data-filter-toggle]');
+  const filterToolbar = $('[data-catalog-filters]');
+  function setFiltersOpen(open) {
+    filterToolbar.dataset.filtersOpen = String(open);
+    filterToggle.setAttribute('aria-expanded', String(open));
+  }
+  filterToggle.addEventListener('click', () => setFiltersOpen(filterToggle.getAttribute('aria-expanded') !== 'true'));
   $('[data-filter-category]').addEventListener('change', (e) => { state.category = e.target.value; state.limit = 6; renderCatalog(); });
   $('[data-filter-sort]').addEventListener('change', (e) => { state.sort = e.target.value; renderCatalog(); });
   $('[data-filter-available]').addEventListener('change', (e) => { state.available = e.target.checked; state.limit = 6; renderCatalog(); });
@@ -225,8 +227,7 @@
     if (!b.closest('[data-search-bar]')) closeSuggestions();
     const p = products.find((p) => String(p.id) === (b.dataset.productDetail || b.dataset.addToCart || b.dataset.favorite || b.dataset.forProduct || b.dataset.suggestion));
     if (b.hasAttribute('data-product-detail') && p && b.tagName !== 'A') location.href = productHref(p);
-    else if (b.hasAttribute('data-add-to-cart') && p) { const v = variantsOf(p).find((v) => String(v.id) === selectedVariants.get(String(p.id))); if (variantsOf(p).length && !v) location.href = productHref(p); else addToCart(p, v); }
-    else if (b.hasAttribute('data-card-variant') && p) { selectedVariants.set(String(p.id), b.dataset.cardVariant); const article = b.closest('[data-product-id]'); article.outerHTML = card(p); const replacement = $$('[data-card-variant]').find((x) => x.dataset.forProduct === String(p.id) && x.dataset.cardVariant === b.dataset.cardVariant); replacement?.focus({ preventScroll: true }); }
+    else if (b.hasAttribute('data-add-to-cart') && p) { if (variantsOf(p).length) location.href = productHref(p); else addToCart(p, null); }
     else if (b.hasAttribute('data-favorite')) { const id = b.dataset.favorite; if (favorites.has(id)) favorites.delete(id); else favorites.add(id); try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { toast('Favorito guardado nesta visita. O navegador não permitiu salvar para depois.'); } updateFavorites(); if (state.favorites) renderCatalog(); }
     else if (b.hasAttribute('data-favorites-toggle')) { const next = !state.favorites; clearFilters(); state.favorites = next; renderCatalog(); scrollCatalog(); }
     else if (b.hasAttribute('data-universe') || b.hasAttribute('data-collection')) { event.preventDefault(); state.category = b.dataset.universe ? 'universe:' + b.dataset.universe : ''; state.collection = b.dataset.collection || 'new'; state.limit = 6; state.favorites = false; state.query = ''; searchInput.value = ''; closeMenu(); renderCatalog(); scrollCatalog(); }

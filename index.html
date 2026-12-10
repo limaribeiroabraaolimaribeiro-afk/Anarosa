@@ -21,8 +21,8 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/styles.css?v=20261210-vitrine">
+  <link rel="stylesheet" href="css/responsive.css?v=20261210-vitrine">
 </head>
 <body id="top" class="storefront">
   <a class="skip-link" href="#novidades">Pular para o catálogo</a>
@@ -66,11 +66,11 @@
       <div class="hero-note" aria-hidden="true">Família,<br>estilo e<br>memórias. <span>♡</span></div><div class="hero-caption"><span class="caption-line"></span> Uma coleção de bons momentos</div>
     </section>
     <section class="section universes" id="categorias" aria-labelledby="universes-title"><div class="container">
-      <div class="section-head"><div><p class="eyebrow">Nossos universos</p><h2 class="section-title" id="universes-title">Estilo para cada momento da sua vida<span class="title-rule" aria-hidden="true"></span></h2></div><a class="text-link" href="#novidades" data-view-all>Ver todo o catálogo <svg class="icon"><use href="#i-arrow"/></svg></a></div><div class="universe-grid" data-universes></div>
+      <div class="section-head"><div><p class="eyebrow">Nossos universos</p><h2 class="section-title" id="universes-title">Compre por categoria<span class="title-rule" aria-hidden="true"></span></h2></div><a class="text-link" href="#novidades" data-view-all>Ver todo o catálogo <svg class="icon"><use href="#i-arrow"/></svg></a></div><div class="universe-grid" data-universes></div>
     </div></section>
     <section class="section showcase" id="novidades" aria-labelledby="catalog-title"><div class="container">
       <div class="section-head showcase-head"><div><p class="eyebrow">Nossas escolhas</p><h2 class="section-title" id="catalog-title" data-novidades-title>Looks que você vai amar <span class="hand-heart" aria-hidden="true">♡</span></h2></div><div class="collection-tabs" role="group" aria-label="Coleções"><button type="button" data-collection="new" aria-pressed="true">Novidades</button><button type="button" data-universe="feminino" aria-pressed="false">Feminino</button><button type="button" data-universe="masculino" aria-pressed="false">Masculino</button><button type="button" data-universe="infantil" aria-pressed="false">Infantil</button><button type="button" data-universe="plus-size" aria-pressed="false">Plus Size</button></div></div>
-      <div class="catalog-toolbar" data-catalog-filters><label class="filter-label"><span>Categoria</span><select data-filter-category aria-label="Filtrar categoria"><option value="">Todas as peças</option></select></label><label class="filter-label"><span>Ordenar</span><select data-filter-sort aria-label="Ordenar produtos"><option value="new">Novidades</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="name">Nome</option></select></label><label class="available-filter"><input type="checkbox" data-filter-available> Somente disponíveis</label><span class="catalog-count" data-filter-count role="status" aria-live="polite"></span></div>
+      <div class="catalog-toolbar" data-catalog-filters data-filters-open="false"><button type="button" class="catalog-filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="catalog-category-filter"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg> Filtros</button><label class="filter-label catalog-category-filter" id="catalog-category-filter"><span>Categoria</span><select data-filter-category aria-label="Filtrar categoria"><option value="">Todas as peças</option></select></label><label class="filter-label catalog-sort-filter"><span>Ordenar</span><select data-filter-sort aria-label="Ordenar produtos"><option value="new">Novidades</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="name">Nome</option></select></label><label class="available-filter"><input type="checkbox" data-filter-available> Somente disponíveis</label><span class="catalog-count" data-filter-count role="status" aria-live="polite"></span></div>
       <div class="active-filters" data-active-filters hidden><span data-active-filter-label></span><button type="button" data-clear-filters>Limpar filtros <span aria-hidden="true">×</span></button></div><div class="product-grid" data-novidades-grid aria-busy="true"></div><div class="catalog-more"><button type="button" class="btn btn-outline" data-load-more hidden>Ver mais peças <svg class="icon"><use href="#i-arrow"/></svg></button></div>
     </div></section>
     <section class="manifesto" id="nossa-historia" aria-labelledby="manifesto-title">
@@ -95,6 +95,6 @@
     <div class="cart-drawer-head"><div><p class="eyebrow">Suas escolhas</p><h2 id="cart-title">Meu carrinho <span data-cart-heading-count></span></h2></div><button type="button" class="icon-btn" data-cart-close aria-label="Fechar carrinho"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="cart-items" data-cart-items></div><div class="cart-drawer-summary"><div class="cart-subtotal-row"><span>Subtotal estimado</span><strong data-cart-subtotal>R$ 0,00</strong></div><p class="cart-estimate-note">Preço, estoque e entrega são confirmados na revisão do pedido.</p><a href="checkout.html" class="btn btn-primary" data-cart-checkout-link>Continuar para o checkout <svg class="icon"><use href="#i-arrow"/></svg></a><button type="button" class="text-link" data-cart-continue>Continuar escolhendo</button></div>
   </aside>
   <div class="variant-modal-overlay" data-variant-modal-overlay hidden></div>
-  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js"></script><script src="js/services/cart-service.js"></script><script src="js/app.js"></script>
+  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js"></script><script src="js/services/cart-service.js"></script><script src="js/app.js?v=20261210-vitrine"></script>
 </body>
 </html>

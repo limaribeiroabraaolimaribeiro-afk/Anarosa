@@ -162,3 +162,23 @@ test('cart requires a valid variation and cannot add zero-stock items', async ({
   }, product);
   expect(value).toBe(0);
 });
+
+test('compact storefront keeps variant cards short and mobile filters accessible', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  const extra = {...product,id:'simple-compact',blingId:'9200',slug:'peca-simples',name:'Peça simples',variants:[]};
+  const many = {...product,variants:Array.from({length:8},(_,i)=>({id:'many-'+i,blingId:String(9300+i),sku:'MANY-'+i,size:String(i+30),color:'Branco e Bege',price:110,stock:2,available:true}))};
+  await page.route('**/storefront-products?*',r=>r.fulfill({json:{ok:true,items:[many,extra],total:2}}));
+  await page.goto('/');
+  await expect(page.locator('.product-card')).toHaveCount(2);
+  await expect(page.locator('.product-card [data-card-variant]')).toHaveCount(0);
+  const heights=await page.locator('.product-card').evaluateAll(cards=>cards.map(c=>c.getBoundingClientRect().height));
+  expect(Math.abs(heights[0]-heights[1])).toBeLessThanOrEqual(1);
+  expect(heights[0]).toBeLessThan(380);
+  await expect(page.locator('[data-filter-category]')).toBeHidden();
+  await page.locator('[data-filter-toggle]').click();
+  await expect(page.locator('[data-filter-category]')).toBeVisible();
+  await expect(page.locator('[data-filter-toggle]')).toHaveAttribute('aria-expanded','true');
+  await page.locator('[data-filter-toggle]').click();
+  await expect(page.locator('[data-filter-category]')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
