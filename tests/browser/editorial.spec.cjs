@@ -132,17 +132,24 @@ test('information links resolve to content and reduced motion is respected', asy
   expect(await page.locator('.information-nav a').evaluateAll(links=>links.every(a=>document.querySelector(a.hash)))).toBe(true);
 });
 
-test('show more reveals every catalog item without changing filters', async ({ page }) => {
+test('all catalog items appear automatically without a show-more button', async ({ page }) => {
   const items = Array.from({length:14}, (_,i) => ({...products[1],id:'page-'+i,blingId:String(900+i),slug:'camiseta-'+i}));
   await page.route('**/storefront-products?*', r => r.fulfill({json:{ok:true,items,total:items.length}}));
   await page.goto('/');
   if (await page.locator('[data-filter-toggle]').isVisible() && await page.locator('[data-filter-toggle]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-filter-toggle]').click();
   await page.locator('[data-filter-category]').selectOption('universe:masculino');
-  await expect(page.locator('[data-product-id]')).toHaveCount(6);
-  await page.locator('[data-load-more]').click();
-  await expect(page.locator('[data-product-id]')).toHaveCount(12);
-  await page.locator('[data-load-more]').click();
   await expect(page.locator('[data-product-id]')).toHaveCount(14);
-  await expect(page.locator('[data-load-more]')).toBeHidden();
+  await expect(page.locator('[data-load-more]')).toHaveCount(0);
   await expect(page.locator('[data-filter-category]')).toHaveValue('universe:masculino');
+});
+
+test('catalog automatically fetches subsequent API pages', async ({page})=>{
+  const items=Array.from({length:205},(_,i)=>({...products[1],id:'auto-'+i,blingId:String(5000+i),slug:'auto-'+i}));
+  await page.route('**/storefront-products?*',r=>{
+    const url=new URL(r.request().url()),offset=Number(url.searchParams.get('offset')||0),limit=Number(url.searchParams.get('limit')||200);
+    return r.fulfill({json:{ok:true,items:items.slice(offset,offset+limit),total:items.length}});
+  });
+  await page.goto('/');
+  await expect(page.locator('[data-product-id]')).toHaveCount(205);
+  await expect(page.locator('[data-load-more]')).toHaveCount(0);
 });

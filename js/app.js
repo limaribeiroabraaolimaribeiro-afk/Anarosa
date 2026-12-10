@@ -32,7 +32,7 @@
   const favoriteKey = 'anarosa_favorites_v1';
   let products = [], loaded = false, loadFailed = false, toastTimer, suggestionIndex = -1, suggestionProducts = [];
   let favorites = readFavorites();
-  const state = { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false, limit: 6 };
+  const state = { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false };
   const priceOf = (p, v) => Number(v?.promotionalPrice ?? v?.price ?? p.promotionalPrice ?? p.price);
   const variantsOf = (p) => p.variants?.items || [];
   const unavailable = (p) => p.available === false || (p.stock != null && Number(p.stock) <= 0 && !variantsOf(p).some((v) => !unavailable(v)));
@@ -164,7 +164,7 @@
     if (!loaded) return;
     const list = filteredProducts();
     grid.setAttribute('aria-busy', 'false');
-    grid.innerHTML = list.length ? list.slice(0, state.limit).map(card).join('') : `<div class="empty-state">${icon(state.favorites ? 'heart' : 'search')}<h3>${state.favorites ? 'Suas favoritas moram aqui.' : 'Vamos encontrar o seu próximo look?'}</h3><p>${state.favorites ? 'Toque no coração de uma peça para guardá-la neste navegador.' : 'Não encontramos peças com essa seleção. Experimente outra busca ou explore a coleção completa.'}</p><button type="button" class="btn btn-outline" data-clear-filters>Ver toda a coleção ${icon('arrow')}</button></div>`;
+    grid.innerHTML = list.length ? list.map(card).join('') : `<div class="empty-state">${icon(state.favorites ? 'heart' : 'search')}<h3>${state.favorites ? 'Suas favoritas moram aqui.' : 'Vamos encontrar o seu próximo look?'}</h3><p>${state.favorites ? 'Toque no coração de uma peça para guardá-la neste navegador.' : 'Não encontramos peças com essa seleção. Experimente outra busca ou explore a coleção completa.'}</p><button type="button" class="btn btn-outline" data-clear-filters>Ver toda a coleção ${icon('arrow')}</button></div>`;
     try { observeCoverVideos(); } catch (error) {
       // A mídia é opcional: jamais substituir o catálogo por um erro de vídeo.
       coverObserver?.disconnect(); activeCover?.pause(); activeCover=null; visibleVideos.clear();
@@ -172,7 +172,6 @@
       console.warn('[ANAROSA] Prévia de vídeo indisponível:',error?.name||'Erro');
     }
     $('[data-filter-count]').textContent = `${list.length} ${list.length === 1 ? 'peça' : 'peças'}`;
-    $('[data-load-more]').hidden = list.length <= state.limit;
     $('[data-filter-category]').value = state.category;
     $('[data-filter-sort]').value = state.sort;
     $('[data-filter-available]').checked = state.available;
@@ -182,7 +181,7 @@
     $$('.collection-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.universe ? state.category === 'universe:' + b.dataset.universe : !state.category && state.collection === b.dataset.collection && !state.favorites)));
     updateFavorites();
   }
-  function clearFilters() { setFiltersOpen(false); Object.assign(state, { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false, limit: 6 }); searchInput.value = ''; closeSuggestions(); renderCatalog(); }
+  function clearFilters() { setFiltersOpen(false); Object.assign(state, { category: '', collection: 'new', query: '', available: false, sort: 'new', favorites: false }); searchInput.value = ''; closeSuggestions(); renderCatalog(); }
   function renderLoading() {
     grid.setAttribute('aria-busy', 'true');
     grid.innerHTML = `<p class="sr-only" role="status">Carregando produtos…</p>${Array.from({ length: 6 }, () => '<div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i></div>').join('')}`;
@@ -256,7 +255,7 @@
     } else if (e.key === 'Enter' && suggestionIndex >= 0 && !suggestions.hidden) { e.preventDefault(); openProduct(suggestionProducts[suggestionIndex]); }
     else if (e.key === 'Escape') closeSuggestions();
   });
-  $('[data-search-form]').addEventListener('submit', (e) => { e.preventDefault(); state.query = searchInput.value.trim(); state.limit = 6; closeSuggestions(); renderCatalog(); scrollCatalog(); });
+  $('[data-search-form]').addEventListener('submit', (e) => { e.preventDefault(); state.query = searchInput.value.trim(); closeSuggestions(); renderCatalog(); scrollCatalog(); });
   const filterToggle = $('[data-filter-toggle]');
   const filterToolbar = $('[data-catalog-filters]');
   function setFiltersOpen(open) {
@@ -264,9 +263,9 @@
     filterToggle.setAttribute('aria-expanded', String(open));
   }
   filterToggle.addEventListener('click', () => setFiltersOpen(filterToggle.getAttribute('aria-expanded') !== 'true'));
-  $('[data-filter-category]').addEventListener('change', (e) => { state.category = e.target.value; state.limit = 6; renderCatalog(); });
+  $('[data-filter-category]').addEventListener('change', (e) => { state.category = e.target.value; renderCatalog(); });
   $('[data-filter-sort]').addEventListener('change', (e) => { state.sort = e.target.value; renderCatalog(); });
-  $('[data-filter-available]').addEventListener('change', (e) => { state.available = e.target.checked; state.limit = 6; renderCatalog(); });
+  $('[data-filter-available]').addEventListener('change', (e) => { state.available = e.target.checked; renderCatalog(); });
   document.addEventListener('click', (event) => {
     const b = event.target.closest('button,a'); if (!b) { if (!event.target.closest('[data-search-bar]')) closeSuggestions(); return; }
     if (!b.closest('[data-search-bar]')) closeSuggestions();
@@ -275,9 +274,8 @@
     else if (b.hasAttribute('data-add-to-cart') && p) { if (variantsOf(p).length) location.href = productHref(p); else addToCart(p, null); }
     else if (b.hasAttribute('data-favorite')) { const id = b.dataset.favorite; if (favorites.has(id)) favorites.delete(id); else favorites.add(id); try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch { toast('Favorito guardado nesta visita. O navegador não permitiu salvar para depois.'); } updateFavorites(); if (state.favorites) renderCatalog(); }
     else if (b.hasAttribute('data-favorites-toggle')) { const next = !state.favorites; clearFilters(); state.favorites = next; renderCatalog(); scrollCatalog(); }
-    else if (b.hasAttribute('data-universe') || b.hasAttribute('data-collection')) { event.preventDefault(); state.category = b.dataset.universe ? 'universe:' + b.dataset.universe : ''; state.collection = b.dataset.collection || 'new'; state.limit = 6; state.favorites = false; state.query = ''; searchInput.value = ''; closeMenu(); renderCatalog(); scrollCatalog(); }
+    else if (b.hasAttribute('data-universe') || b.hasAttribute('data-collection')) { event.preventDefault(); state.category = b.dataset.universe ? 'universe:' + b.dataset.universe : ''; state.collection = b.dataset.collection || 'new'; state.favorites = false; state.query = ''; searchInput.value = ''; closeMenu(); renderCatalog(); scrollCatalog(); }
     else if (b.hasAttribute('data-view-all') || b.hasAttribute('data-clear-filters')) { event.preventDefault(); clearFilters(); scrollCatalog(); }
-    else if (b.hasAttribute('data-load-more')) { state.limit += 6; renderCatalog(); }
     else if (b.hasAttribute('data-retry-catalog')) loadCatalog();
     else if (b.hasAttribute('data-hamburger')) { closeCart(); closeProduct(); $('[data-drawer]').hidden = false; $('[data-drawer-overlay]').hidden = false; b.setAttribute('aria-expanded', 'true'); syncScrollLock(); }
     else if (b.hasAttribute('data-drawer-close')) closeMenu();

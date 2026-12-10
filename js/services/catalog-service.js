@@ -169,8 +169,20 @@
     }
 
     async getProducts() {
-      const json = await this._fetchJson('storefront-products', { limit: 200 });
-      return (json.items || []).map((p) => normalizePublicProduct(p, this.config));
+      const limit = 200;
+      let offset = 0;
+      const items = [];
+      // Fetch subsequent API pages automatically, not through a customer-facing button.
+      while (true) {
+        const json = await this._fetchJson('storefront-products', offset ? { limit, offset } : { limit });
+        if (!Array.isArray(json.items)) throw new CatalogUnavailableError('Resposta inválida do catálogo.');
+        items.push(...json.items);
+        offset += json.items.length;
+        const total = Number(json.total);
+        if (!Number.isFinite(total) || offset >= total) break;
+        if (!json.items.length) throw new CatalogUnavailableError('Paginação incompleta do catálogo.');
+      }
+      return items.map((p) => normalizePublicProduct(p, this.config));
     }
     async getProductBySlug(slug) {
       const json = await this._fetchJson('storefront-product', { slug });
