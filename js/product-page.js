@@ -18,7 +18,7 @@
   }
   let favorites=readFavorites();
   function syncFavorites(){
-    $('[data-pdp-favorite]').forEach(b=>{
+    document.querySelectorAll('[data-pdp-favorite]').forEach(b=>{
       const id=b.dataset.pdpFavorite;
       const active=favorites.has(id);
       b.setAttribute('aria-pressed',String(active));
@@ -64,6 +64,15 @@
     el.hidden=false;
     el.textContent=message;
     el.classList.toggle('is-error',bad);
+  }
+  function retryStatus(message){
+    status(message,true);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='pdp-retry';
+    button.textContent='Tentar novamente';
+    button.addEventListener('click',()=>location.reload());
+    $('[data-product-status]').append(button);
   }
   function setMain(index) {
     photoIndex=(index+images.length)%images.length;
@@ -228,7 +237,8 @@
     const meta=document.querySelector('meta[name="description"]');
     if(meta)meta.content=('Conheça '+item.name+'. Fotos, opções e disponibilidade na ANAROSA.').slice(0,155);
     $('[data-title]').textContent=item.name;
-    const favorite=$('.pdp-main-favorite');favorite.dataset.pdpFavorite=String(item.id);favorite.dataset.favoriteName=item.name;favorite.hidden=false;syncFavorites();
+    const favorite=$('.pdp-main-favorite');
+    if(favorite){favorite.dataset.pdpFavorite=String(item.id);favorite.dataset.favoriteName=item.name;favorite.hidden=false;syncFavorites();}
     $('[data-breadcrumb-product]').textContent=item.name;
     $('[data-category]').textContent=(item.categoryName||'Seleção Anarosa').toUpperCase();
     const desc=productDescription(item.description);
@@ -246,10 +256,18 @@
     if(!slug || slug.length>180){status('Produto não informado. Volte ao catálogo para escolher uma peça.',true);return;}
     try {
       item=await catalog.getProductBySlug(slug);
-      if(!item){status('Não encontramos essa peça no momento. Volte ao catálogo para escolher outra.',true);return;}
+    }catch(error){
+      console.error('[ANAROSA] Falha na consulta do produto:',error?.name||'Erro');
+      retryStatus('Não foi possível consultar o catálogo agora. Tente novamente.');return;
+    }
+    if(!item){status('Não encontramos essa peça no momento. Volte ao catálogo para escolher outra.',true);return;}
+    try{
       render();
-      catalog.getProducts().then(renderRelated).catch(() => { /* sugestões opcionais */ });
-    }catch {status('Não foi possível carregar os detalhes agora. Verifique sua conexão e tente novamente.',true);}
+    }catch(error){
+      console.error('[ANAROSA] Falha na exibição do produto:',error?.name||'Erro');
+      retryStatus('Não foi possível exibir os detalhes da peça. Tente novamente.');return;
+    }
+    catalog.getProducts().then(renderRelated).catch(() => { /* sugestões opcionais */ });
   }
   $('[data-thumbnails]').addEventListener('click',e=>{const b=e.target.closest('[data-thumbnail]');if(b)setMain(Number(b.dataset.thumbnail));});
   $('[data-gallery-next]').addEventListener('click',()=>setMain(photoIndex+1));

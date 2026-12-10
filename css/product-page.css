@@ -265,3 +265,5 @@ body.product-page {font-family:var(--font-body);background:#fcf9f4;color:#392f26
 }
 @media(max-width:340px){.pdp-price-row strong{font-size:24px}.pdp-buy-row{grid-template-columns:88px minmax(0,1fr)}.pdp-quantity-controls button{width:25px;min-width:25px}.pdp-related-heading h2{font-size:23px}.pdp-related-card .pdp-related-item .pdp-related-price{font-size:12px}}
 @media(hover:none){.pdp-main-image-button:hover img,.pdp-related-item:hover img{transform:none}}
+
+.pdp-retry{display:block;margin:18px auto 0;padding:12px 20px;min-height:44px;border:1px solid #baa184;border-radius:8px;color:#644b31;background:#fffdf9;font-size:13px;font-weight:650;cursor:pointer}.pdp-retry:focus-visible{outline:2px solid #82623c;outline-offset:2px}
