@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/product-page.css">
+  <link rel="stylesheet" href="css/product-page.css?v=20261210-compact-detail">
 </head>
 <body class="product-page">
   <a class="pdp-skip" href="#pdp-content">Pular para detalhes do produto</a>
@@ -27,7 +27,7 @@
   <header class="pdp-header">
     <div class="pdp-header-inner">
       <a class="pdp-home-link" href="index.html#novidades" aria-label="Voltar ao catálogo ANAROSA"><span aria-hidden="true">←</span><span>Voltar à loja</span></a>
-      <a href="index.html" class="pdp-logo" aria-label="ANAROSA, página inicial">anarosa<span class="pdp-logo-dot">.</span></a>
+      <a href="index.html" class="pdp-logo" aria-label="ANAROSA, página inicial"><img src="assets/logo/logo-anarosa.jpg" alt="Anarosa" width="108" height="108"></a>
       <button type="button" class="pdp-cart-trigger" data-cart-toggle aria-label="Ver carrinho">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1.2 13H3.8L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span data-cart-count aria-label="Quantidade no carrinho">0</span>
       </button>
@@ -46,11 +46,12 @@
         <div class="pdp-main-wrap">
           <button type="button" class="pdp-main-image-button" data-zoom aria-label="Ampliar fotografia">
             <img data-main-image src="assets/products/placeholder.svg" alt="" width="720" height="900">
-            <span class="pdp-zoom-hint">⌕ Ampliar foto</span>
+            <span class="pdp-zoom-hint"><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg><span class="pdp-zoom-label">Ampliar foto</span></span>
           </button>
           <button type="button" class="pdp-gallery-arrow prev" data-gallery-prev aria-label="Foto anterior">‹</button>
           <button type="button" class="pdp-gallery-arrow next" data-gallery-next aria-label="Próxima foto">›</button>
           <span class="pdp-image-count" data-image-count>1 / 1</span>
+          <button type="button" class="pdp-favorite pdp-main-favorite" data-pdp-favorite aria-label="Salvar nos favoritos" aria-pressed="false" hidden><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 4.8c-2.3-2.3-6-1.3-8.5 1.6C9.5 3.5 5.8 2.5 3.5 4.8-.5 8.8 4 14 12 20c8-6 12.5-11.2 8.5-15.2Z"/></svg></button>
         </div>
         <div class="pdp-thumbnails" data-thumbnails aria-label="Todas as fotos da peça"></div>
         <section class="pdp-product-videos" data-product-videos hidden aria-label="Vídeos do produto"><h2>Veja a peça em movimento</h2><p>Caimento, tecido e detalhes em vídeo.</p><div class="pdp-video-grid" data-video-grid></div></section>
@@ -59,7 +60,7 @@
         <p class="pdp-eyebrow" data-category>CURADORIA ANAROSA</p>
         <h1 data-title>Peça ANAROSA</h1>
         <p class="pdp-subtitle">Os detalhes que fazem essa escolha especial.</p>
-        <div class="pdp-price-row"><strong data-price></strong><del data-old-price hidden></del></div>
+        <div class="pdp-price-stock"><div class="pdp-price-row"><strong data-price></strong><del data-old-price hidden></del></div><p class="pdp-availability" data-availability role="status"></p></div>
         <p class="pdp-product-sku" data-sku></p>
         <div class="pdp-rule"></div>
         <section class="pdp-options" data-options-section hidden>
@@ -67,25 +68,30 @@
           <div class="pdp-options-list" data-options role="group" aria-label="Opções de cor e tamanho"></div>
           <p class="pdp-option-error" data-option-error role="status" hidden>Selecione uma opção disponível antes de adicionar ao carrinho.</p>
         </section>
-        <p class="pdp-availability" data-availability role="status"></p>
         <div class="pdp-buy-row">
           <label class="pdp-quantity">Quantidade
             <span class="pdp-quantity-controls"><button type="button" data-quantity-minus aria-label="Diminuir quantidade">−</button><input data-quantity type="number" inputmode="numeric" min="1" max="20" value="1" aria-label="Quantidade"><button type="button" data-quantity-plus aria-label="Aumentar quantidade">+</button></span>
           </label>
-          <button class="pdp-add" type="button" data-add-cart disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>Adicionar ao carrinho</button>
+          <button class="pdp-add" type="button" data-add-cart disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span data-add-cart-label>Adicionar ao carrinho</span></button>
         </div>
         <p class="pdp-feedback" data-feedback role="status" aria-live="polite"></p>
         <div class="pdp-actions">
           <button type="button" class="pdp-secondary-action" data-share><span aria-hidden="true">↗</span> Compartilhar</button>
           <a class="pdp-secondary-action" data-whatsapp href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12.04 2.01A9.96 9.96 0 0 0 2 11.95a9.9 9.9 0 0 0 1.4 5.09L2 22l5.1-1.34A10 10 0 1 0 12.04 2Zm0 18.15a8.2 8.2 0 0 1-4.14-1.12l-.3-.17-3.02.8.81-2.94-.19-.31a8.22 8.22 0 1 1 6.84 3.74Zm4.48-6.12c-.25-.12-1.47-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.25-.64.81-.79.98-.14.17-.29.19-.54.06a6.73 6.73 0 0 1-1.99-1.23 7.44 7.44 0 0 1-1.38-1.72c-.15-.24-.02-.37.1-.49.11-.11.24-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.57-1.38-.79-1.89-.2-.5-.41-.43-.57-.44H8.4c-.17 0-.44.06-.67.31s-.87.85-.87 2.07.89 2.4 1.01 2.57c.12.17 1.74 2.66 4.21 3.73.58.25 1.04.4 1.39.52.58.19 1.11.17 1.53.1.47-.07 1.47-.6 1.67-1.17s.21-1.05.15-1.17c-.06-.1-.23-.17-.48-.29Z"/></svg> WhatsApp</a>
         </div>
-        <div class="pdp-service-points"><p><span aria-hidden="true">✧</span> Escolha com cuidado e carinho</p><p><span aria-hidden="true">✧</span> Estoque confirmado na finalização da compra</p></div>
-        <details class="pdp-accordion" open><summary>Descrição e detalhes <span aria-hidden="true">+</span></summary><div class="pdp-description" data-description></div></details>
-        <details class="pdp-accordion"><summary>Como comprar <span aria-hidden="true">+</span></summary><p>Escolha sua opção e quantidade. Adicione ao carrinho para seguir ao checkout. Os valores e a disponibilidade são confirmados na revisão do pedido.</p></details>
+        <nav class="pdp-service-points" aria-label="Informações da compra">
+          <a href="informacoes.html#entrega"><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v12H2V5Zm12 5h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Entrega e retirada</span></a>
+          <a href="informacoes.html#pagamento"><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 4v6c0 5-5 8-9 10-4-2-9-5-9-10V6zM8 12l3 3 5-6"/></svg><span>Pagamento</span></a>
+          <a href="informacoes.html#trocas"><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5M21 13a9 9 0 0 1-15 6l-3-3M3 21v-5h5"/></svg><span>Trocas e atendimento</span></a>
+        </nav>
+        <details class="pdp-accordion" open><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><span class="pdp-accordion-label">Descrição e detalhes</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><div class="pdp-description" data-description></div></details>
+        <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg><span class="pdp-accordion-label">Como comprar</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Escolha sua opção e quantidade. Adicione ao carrinho para seguir ao checkout. Os valores e a disponibilidade são confirmados na revisão do pedido.</p></details>
+        <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v12H2V5Zm12 5h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="pdp-accordion-label">Política de entrega</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Confira as opções de entrega e retirada, o valor e o prazo antes de confirmar a compra. <a href="informacoes.html#entrega">Consultar condições de entrega →</a></p></details>
+        <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5M21 13a9 9 0 0 1-15 6l-3-3M3 21v-5h5"/></svg><span class="pdp-accordion-label">Trocas e devoluções</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Consulte nossa equipe para orientações sobre trocas e atendimento, informando a referência da compra. <a href="informacoes.html#trocas">Ver informações de atendimento →</a></p></details>
       </div>
     </section>
     <section class="pdp-related" data-related hidden>
-      <div class="pdp-related-heading"><div><p class="pdp-eyebrow">PARA CONTINUAR EXPLORANDO</p><h2>Você também pode gostar</h2></div><a href="index.html#novidades">Ver a coleção <span aria-hidden="true">↗</span></a></div>
+      <div class="pdp-related-heading"><div><p class="pdp-eyebrow">PARA CONTINUAR EXPLORANDO</p><h2>Você também pode gostar <span aria-hidden="true" class="pdp-heading-heart">♡</span></h2></div><a href="index.html#novidades">Ver a coleção <span aria-hidden="true">↗</span></a></div>
       <div class="pdp-related-grid" data-related-grid></div>
     </section>
   </main>
@@ -101,5 +107,5 @@
   <script src="js/products.js"></script>
   <script src="js/services/catalog-service.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/product-page.js"></script>
+  <script src="js/product-page.js?v=20261210-compact-detail"></script>
 </body></html>

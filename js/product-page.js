@@ -12,6 +12,33 @@
   const slug = query.get('slug');
   let item = null, images = [], photoIndex = 0, selected = null, whatsapp = '554730911041';
   const variantList = (p) => p?.variants?.items || [];
+  const favoriteKey='anarosa_favorites_v1';
+  function readFavorites(){
+    try{const raw=JSON.parse(localStorage.getItem(favoriteKey)||'[]');return new Set(Array.isArray(raw)?raw.filter(v=>typeof v==='string'&&v.length<128).slice(0,500):[]);}catch{return new Set();}
+  }
+  let favorites=readFavorites();
+  function syncFavorites(){
+    $('[data-pdp-favorite]').forEach(b=>{
+      const id=b.dataset.pdpFavorite;
+      const active=favorites.has(id);
+      b.setAttribute('aria-pressed',String(active));
+      b.setAttribute('aria-label',(active?'Remover dos favoritos: ':'Salvar nos favoritos: ')+(b.dataset.favoriteName||'peça'));
+    });
+  }
+  function toggleFavorite(id){
+    if(!id)return;
+    if(favorites.has(id))favorites.delete(id);else{
+      if(favorites.size>=500){feedback('Limite de favoritos atingido. Remova uma peça para guardar outra.');return;}
+      favorites.add(id);
+    }
+    try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{feedback('Favorito guardado somente nesta visita.');}
+    syncFavorites();
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-pdp-favorite]');
+    if(b)toggleFavorite(b.dataset.pdpFavorite);
+  });
+  window.addEventListener('storage',e=>{if(e.key===favoriteKey){favorites=readFavorites();syncFavorites();}});
   const validImage = (src) => {
     try {
       const u = new URL(src||placeholder,location.href);
@@ -98,9 +125,11 @@
     $('[data-old-price]').textContent=price<old?format(old):'';
     $('[data-sku]').textContent='Código: '+(selected?.sku||item.sku||'Consulte a loja');
     $('[data-availability]').textContent=stockText(selected);
-    $('[data-availability]').classList.toggle('is-unavailable',!!chosen&&!ready);
+    $('[data-availability]').classList.toggle('is-unavailable',itemOut(item)||!!chosen&&!ready);
+    $('[data-availability]').classList.toggle('is-ready',ready);
+    $('[data-availability]').classList.toggle('is-pending',!chosen&&!itemOut(item));
     $('[data-add-cart]').disabled=!ready;
-    $('[data-add-cart]').textContent=itemOut(item)?'Peça indisponível':'Adicionar ao carrinho';
+    $('[data-add-cart-label]').textContent=itemOut(item)?'Peça indisponível':'Adicionar ao carrinho';
     const cap=chosen?.stock!=null?Math.min(20,Math.floor(Number(chosen.stock))):20;
     const qty=$('[data-quantity]');
     qty.max=Math.max(1,cap);
@@ -158,9 +187,11 @@
     const others=relatedProducts(list,item);
     const section=$('[data-related]');
     section.hidden=!others.length;
-    $('[data-related-grid]').innerHTML=others.map(p=>
-      '<a class="pdp-related-item" href="produto.html?slug='+encodeURIComponent(p.slug)+'"><span class="pdp-related-image"><img src="'+esc(validImage(p.image))+'" alt="'+esc(p.name)+'" loading="lazy" width="320" height="400"></span><strong>'+esc(p.name)+'</strong><span>'+format(p.promotionalPrice??p.price)+'</span></a>'
-    ).join('');
+    $('[data-related-grid]').innerHTML=others.map(p=>{
+      const href='produto.html?slug='+encodeURIComponent(p.slug);
+      return '<article class="pdp-related-card"><a class="pdp-related-item" href="'+href+'"><span class="pdp-related-image"><img src="'+esc(validImage(p.image))+'" alt="'+esc(p.name)+'" loading="lazy" width="320" height="400"></span><strong>'+esc(p.name)+'</strong><span class="pdp-related-price">'+format(p.promotionalPrice??p.price)+'</span></a><button type="button" class="pdp-favorite pdp-related-favorite" data-pdp-favorite="'+esc(p.id)+'" data-favorite-name="'+esc(p.name)+'" aria-pressed="false" aria-label="Salvar nos favoritos">'+"<svg class=\"pdp-ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 4.8c-2.3-2.3-6-1.3-8.5 1.6C9.5 3.5 5.8 2.5 3.5 4.8-.5 8.8 4 14 12 20c8-6 12.5-11.2 8.5-15.2Z\"/></svg>"+'</button><a class="pdp-related-bag" href="'+href+'" aria-label="Ver opções e comprar '+esc(p.name)+'">'+"<svg class=\"pdp-ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 8h14l1 13H4L5 8Z\"/><path d=\"M8 9V6a4 4 0 0 1 8 0v3\"/></svg>"+'</a></article>';
+    }).join('');
+    syncFavorites();
   }
   function updateCart() {
     const items=cart.getItems();
@@ -197,6 +228,7 @@
     const meta=document.querySelector('meta[name="description"]');
     if(meta)meta.content=('Conheça '+item.name+'. Fotos, opções e disponibilidade na ANAROSA.').slice(0,155);
     $('[data-title]').textContent=item.name;
+    const favorite=$('.pdp-main-favorite');favorite.dataset.pdpFavorite=String(item.id);favorite.dataset.favoriteName=item.name;favorite.hidden=false;syncFavorites();
     $('[data-breadcrumb-product]').textContent=item.name;
     $('[data-category]').textContent=(item.categoryName||'Seleção Anarosa').toUpperCase();
     const desc=productDescription(item.description);

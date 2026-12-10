@@ -182,3 +182,24 @@ test('compact storefront keeps variant cards short and mobile filters accessible
   await expect(page.locator('[data-filter-category]')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('compact product page retains original purchase options and shared favorites', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/produto.html?slug=bermuda-teste');
+  await expect(page.locator('[data-product-content]')).toBeVisible();
+  await expect(page.locator('[data-add-cart]')).toBeDisabled();
+  await expect(page.locator('[data-add-cart-label]')).toHaveText('Adicionar ao carrinho');
+  await expect(page.locator('.pdp-main-favorite')).toBeVisible();
+  await page.locator('.pdp-main-favorite').click();
+  await expect(page.locator('.pdp-main-favorite')).toHaveAttribute('aria-pressed','true');
+  await page.reload();
+  await expect(page.locator('.pdp-main-favorite')).toHaveAttribute('aria-pressed','true');
+  await page.locator('.pdp-main-favorite').click();
+  await page.locator('[data-variant="v2"]').click();
+  await expect(page.locator('[data-availability]')).toContainText('2 unidades disponíveis');
+  await expect(page.locator('[data-add-cart]')).toBeEnabled();
+  await expect(page.locator('.pdp-accordion')).toHaveCount(4);
+  await expect(page.locator('.pdp-accordion[open]')).toHaveCount(1);
+  await expect(page.locator('[data-description]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
