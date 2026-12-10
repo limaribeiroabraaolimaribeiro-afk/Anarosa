@@ -100,7 +100,7 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
   const res = await fetch(url, {
     method: body === undefined ? 'GET' : 'POST',
     headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(endpoint==='mercadolivre-oauth-callback'&&['batch_prepare','batch_apply','stock_sync_prepare','stock_sync_apply'].includes(String(body?.action))?110000:24000),
+    signal: AbortSignal.timeout(endpoint==='mercadolivre-oauth-callback'&&['batch_prepare','batch_apply','stock_sync_prepare','stock_sync_apply','validate_listing','publish_listing'].includes(String(body?.action))?110000:endpoint==='admin-marketplace-listings'&&body?.action==='publish'?110000:24000),
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {

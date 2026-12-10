@@ -605,8 +605,8 @@
         if(action==='prepare'){
           await load();message('Validação oficial concluída. Nenhum anúncio publicado.','success');return;
         }
-        if(!window.confirm('Publicar em produção no Mercado Livre?\n'+data.title+'\nSKU: '+preview.sku+'\nEstoque: '+preview.quantity+'\nPreço: '+fmt(data.price)))return;
-        const published=await window.GestaoApi.mercadoLivreControl('publish_listing',{listingId:state.editing,confirmar:true});
+        if(!window.confirm('Publicar em produção no Mercado Livre?\n'+data.title+'\nSKU: '+preview.sku+'\nEstoque: '+preview.quantity+'\nPreço: '+fmt(data.price)+(preview.pictureDiagnosticIncomplete?'\nAtenção: diagnóstico oficial de uma ou mais fotos indisponível.':'')+'\nFotos: upload direto ao Mercado Livre.'))return;
+        const published=await window.GestaoApi.mercadoLivreControl('publish_listing',{listingId:state.editing,confirmar:true,batchApprovalToken:preview.approvalToken});
         await load();
         if(published.externalListingId)message((published.active?'Anúncio ativo: ':'Anúncio criado, conferir status: ')+published.externalListingId,published.active?'success':'');
         else message(published.message||'Publicação não confirmada; confira antes de repetir.','error');

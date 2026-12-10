@@ -247,6 +247,100 @@ async function uploadGalleryAssets(assets:Awaited<ReturnType<typeof galleryAsset
   return ids;
 }
 
+
+type PublishImageAsset={url:string;type:string;buffer:ArrayBuffer;sha256:string;width:number;height:number};
+type PublishImageCache=Map<string,string>;
+function publicationImageDimensions(bytes:Uint8Array,type:string):{width:number;height:number}|null{
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(type==='image/png'&&bytes.length>=24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a&&v.getUint32(12)===0x49484452)
+    return {width:v.getUint32(16),height:v.getUint32(20)};
+  if(type!=='image/jpeg'||bytes.length<4||v.getUint16(0)!==0xffd8)return null;
+  for(let i=2;i+3<bytes.length;){
+    if(bytes[i++]!==255)return null;
+    while(i<bytes.length&&bytes[i]===255)i++;
+    const marker=bytes[i++];
+    if(marker===0xda||marker===0xd9)return null;
+    if(marker===0x01||(marker>=0xd0&&marker<=0xd7))continue;
+    if(i+2>bytes.length)return null;
+    const len=v.getUint16(i);
+    if(len<2||i+len>bytes.length)return null;
+    if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)&&len>=8)
+      return {height:v.getUint16(i+3),width:v.getUint16(i+5)};
+    i+=len;
+  }
+  return null;
+}
+async function publicationAssets(urls:string[]):Promise<PublishImageAsset[]>{
+  const assets:PublishImageAsset[]=[];
+  // Origins and exact membership in the product gallery were checked by the caller.
+  // No redirect and no credentials forwarded to the image host.
+  for(const [index,url] of urls.entries()){
+    const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(8000)});
+    const type=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    if(!r.ok||!r.body||!['image/jpeg','image/png'].includes(type)||Number(r.headers.get('content-length')||0)>3000000){
+      await r.body?.cancel().catch(()=>{});
+      throw auditError('Foto '+(index+1)+': use JPG/PNG acessível de até 3 MB.',422);
+    }
+    const reader=r.body.getReader(),chunks:Uint8Array[]=[];
+    let size=0;
+    try{
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        size+=value.byteLength;
+        if(size>3000000){await reader.cancel();throw auditError('Foto '+(index+1)+' acima de 3 MB.',422);}
+        chunks.push(value);
+      }
+    }finally{reader.releaseLock();}
+    const bytes=new Uint8Array(size);let offset=0;
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    const dims=publicationImageDimensions(bytes,type);
+    if(size<1000||!dims||dims.width<500||dims.height<500)throw auditError('Foto '+(index+1)+': formato inválido ou dimensões abaixo de 500 × 500 px.',422);
+    assets.push({url,type,buffer:bytes.buffer,sha256:hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.buffer))),...dims});
+  }
+  if(new Set(assets.map(a=>a.sha256)).size!==assets.length)throw auditError('Galeria contém fotos idênticas.',422);
+  return assets;
+}
+async function publicationPictureDiagnostics(refs:{source:string}[]|{id:string}[],category:string,title:string,access:string){
+  const results=[];
+  for(const [index,ref] of refs.entries()){
+    const pictureType=index===0?'thumbnail':'other';
+    let result:any={index:index+1,pictureType,status:'unavailable',detections:[]};
+    try{
+      for(let attempt=0;attempt<2;attempt++){
+        const response=await fetch(BASE+'/moderations/pictures/diagnostic',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({ ...('id' in ref?{picture_id:ref.id}:{picture_url:ref.source}),context:{category_id:category,title,picture_type:pictureType}}),signal:AbortSignal.timeout(7000)});
+        if(response.status===429&&attempt===0){await response.body?.cancel().catch(()=>{});await new Promise(resolve=>setTimeout(resolve,700+Math.floor(Math.random()*300)));continue;}
+        if(!response.ok){result.httpStatus=response.status;await response.body?.cancel().catch(()=>{});break;}
+        const body=await response.json(),d=Array.isArray(body.diagnostics)?body.diagnostics.find((x:any)=>x.picture_type===pictureType):null;
+        if(d&&Array.isArray(d.detections)&&(d.action==='diagnostic'||d.action==='empty')){
+          result.detections=d.detections.slice(0,12).map((x:any)=>({name:String(x.name||'').slice(0,80),message:String((x.wordings||[]).find((w:any)=>w.kind==='REMEDY_SHORT')?.value||x.name||'').slice(0,250)}));
+          result.status=result.detections.length||d.action==='diagnostic'?'issues':'ok';
+        }
+        break;
+      }
+    }catch{/* Explicit unavailable, never pretend the diagnosis passed. */}
+    results.push(result);
+  }
+  return results;
+}
+function pictureIssueMessage(results:any[]){
+  return results.filter(x=>x.status==='issues').map(x=>'Foto '+x.index+': '+(x.detections.map((v:any)=>v.message).join(', ')||'Revisão oficial necessária.')).join('; ').slice(0,800);
+}
+async function publicationPictureIds(assets:PublishImageAsset[],access:string,sellerId:string,cache:PublishImageCache){
+  const ids:string[]=[];
+  for(const asset of assets){
+    const key=sellerId+':'+asset.sha256;
+    let id=cache.get(key);
+    if(!id){
+      // Reuse the already tested direct-upload implementation, with no retry on uncertain POST.
+      [id]=await uploadGalleryAssets([asset],access);
+      cache.set(key,id);
+    }
+    ids.push(id);
+  }
+  if(new Set(ids).size!==ids.length)throw auditError('IDs de fotos repetidos; revise a galeria.',422);
+  return ids;
+}
+
 async function validateEditAgainstItem(c:SafeChange,item:any,access:string){
   if(['closed','inactive'].includes(String(item.status||'')))throw auditError('Anúncios encerrados/inativos não são alterados por esta ferramenta.');
   if(c.condition){
@@ -2464,6 +2558,7 @@ async function publishBatch(req:Request,adminId:string,body:any){
   if(!Array.isArray(items)||items.length<1||items.length>30||items.some((v:any)=>!batchUuid(v?.listingId)||(!preview&&typeof v.approvalToken!=='string'))||new Set(items.map((v:any)=>v.listingId)).size!==items.length)
     return json(req,{ok:false,message:'Informe até 30 IDs únicos de rascunhos e, para publicar, as provas exatas da prévia.'},400);
   const results:any[]=[];
+  const imageCache:PublishImageCache=new Map();
   const started=Date.now();
   // Keep calls bounded. The MCP orchestrates remaining items using the same approval.
   for(const item of items){
@@ -2472,7 +2567,7 @@ async function publishBatch(req:Request,adminId:string,body:any){
     try{
       r=await publishAnarosaListing(req,adminId,{listingId:item.listingId,
         action:preview?'validate_listing':'publish_listing',confirmar:!preview,
-        ...(preview?{}:{batchApprovalToken:item.approvalToken})});
+        ...(preview?{}:{batchApprovalToken:item.approvalToken})},imageCache);
     }catch{
       results.push({listingId:item.listingId,ok:false,uncertain:!preview,message:'Resposta interrompida; consulte a situação antes de repetir.'});break;
     }
@@ -2505,7 +2600,7 @@ async function scanPublicationBatch(req:Request){
   });
   return json(req,{ok:true,items,notice:'Vínculos locais não comprovam situação remota. Anúncios legados sem vínculo e duplicidades são verificados pelo validador antes de publicar.'});
 }
-async function publishAnarosaListing(req:Request,adminId:string,body:any){
+async function publishAnarosaListing(req:Request,adminId:string,body:any,imageCache:PublishImageCache=new Map()){
   const id=String(body?.listingId||'').trim();
   const preview=body?.action==='validate_listing';
   if((!preview&&body?.confirmar!==true)||!/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(id))
@@ -2725,9 +2820,15 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     if(typeof cap!=='number'||!Number.isFinite(cap)||cap<0||Math.round(saleFee*100)>Math.round(cap*100))
       return json(req,{ok:false,published:false,message:'Aprove e registre o teto de tarifa Premium após revisar a cotação. Nenhum anúncio enviado.',feeQuote},409);
   }
+  const maxPhotos=Number(cat.data?.settings?.max_pictures_per_item||12);
+  if(a.images.length>maxPhotos)return json(req,{ok:false,published:false,stage:'picture_preflight',message:'Quantidade de fotos acima do limite da categoria.'},422);
+  let imageAssets:PublishImageAsset[];
+  try{imageAssets=await publicationAssets(a.images);}
+  catch(e){return json(req,{ok:false,published:false,stage:'picture_preflight',message:String((e as any)?.status===422?(e as any).message:'Não foi possível baixar as imagens autorizadas. Nenhum anúncio enviado.')},422);}
+  const imageHashes=imageAssets.map(({sha256,width,height})=>({sha256,width,height}));
   const payload={family_name:familyName,category_id:a.category_external_id,price:Number(a.price),
     currency_id:'BRL',available_quantity:qty,buying_mode:'buy_it_now',listing_type_id:listingType,
-    condition,pictures:a.images.map((url:string)=>({source:url})),attributes,
+    condition,pictures:a.images.map((url:string)=>({source:url})) as ({source:string}|{id:string})[],attributes,
     shipping:{mode:'me2',logistic_type:defaultLogistic.type,free_shipping:freeShipping,local_pick_up:false}};
   // Consult the official product-specific shipping eligibility before listing validation.
   const domainId=String(cat.data?.settings?.catalog_domain||'');
@@ -2775,14 +2876,33 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
     Array.isArray(validation.causes)&&validation.causes.length>0&&validation.causes.every(safeWarning);
   if(!validation.ok&&!warningOnly)return json(req,{ok:false,published:false,stage:'official_validation',message:'Mercado Livre rejeitou a validação prévia.',validation,shippingDiagnostic},422);
   if(warningOnly)validation={...validation,ok:true,warningOnly:true,shippingVerified:true};
-  const snapshot=JSON.stringify({adminId,sellerId:String(row.seller_id),id,updatedAt:a.updated_at,payload,feeQuote,description:a.description||''});
+  const snapshot=JSON.stringify({adminId,sellerId:String(row.seller_id),id,updatedAt:a.updated_at,payload,imageHashes,feeQuote,description:a.description||''});
   if(preview){
+    const pictureDiagnostics=await publicationPictureDiagnostics(a.images.map((source:string)=>({source})),a.category_external_id,familyName,access);
+    const problems=pictureIssueMessage(pictureDiagnostics);
+    if(problems)return json(req,{ok:false,published:false,stage:'picture_diagnostic',message:problems,pictureDiagnostics},422);
     const expires=Date.now()+60*60*1000;
     return json(req,{ok:true,published:false,validated:true,listingId:id,sku:variant.sku,quantity:qty,payload,validation,feeQuote,shippingVerified:eligibleMe2,
+      imageHashes,pictureDiagnostics,pictureDiagnosticIncomplete:pictureDiagnostics.some(x=>x.status==='unavailable'),pictureUploadMode:'direct_id',
       approvalToken:await batchProof(snapshot,expires),approvalExpiresAt:new Date(expires).toISOString(),message:'Validação concluída; nenhum anúncio foi publicado.'});
   }
   if(body.batchApprovalToken!==undefined&&!(await verifyBatchProof(body.batchApprovalToken,snapshot)))
     return json(req,{ok:false,published:false,message:'Prévia vencida ou condições do anúncio mudaram. Revalide e solicite nova aprovação.'},409);
+  // Upload exact approved bytes before claiming the listing or spending a creation slot.
+  // Never fall back to external source URLs on upload failure.
+  let pictureIds:string[];
+  try{pictureIds=await publicationPictureIds(imageAssets,access,String(row.seller_id),imageCache);}
+  catch(e){return json(req,{ok:false,published:false,stage:'picture_upload',message:'Upload direto das fotos não confirmado. Nenhum anúncio enviado. Confira as imagens e revalide.'},422);}
+  const pictureDiagnostics=await publicationPictureDiagnostics(pictureIds.map(id=>({id})),a.category_external_id,familyName,access);
+  const pictureProblems=pictureIssueMessage(pictureDiagnostics);
+  if(pictureProblems)return json(req,{ok:false,published:false,stage:'picture_diagnostic',message:pictureProblems,pictureDiagnostics},422);
+  const pictureDiagnosticIncomplete=pictureDiagnostics.some(x=>x.status==='unavailable');
+  payload.pictures=pictureIds.map(id=>({id}));
+  let idValidation:any;
+  try{idValidation=await writeMeli('/items/validate',access,payload,'POST');}
+  catch{return json(req,{ok:false,published:false,stage:'picture_id_validation',message:'Validador oficial indisponível após upload. Nenhum anúncio enviado.'},502);}
+  const idWarnings=idValidation.httpStatus===400&&eligibleMe2&&Array.isArray(idValidation.causes)&&idValidation.causes.length>0&&idValidation.causes.every(safeWarning);
+  if(!idValidation.ok&&!idWarnings)return json(req,{ok:false,published:false,stage:'picture_id_validation',message:'Mercado Livre rejeitou a validação com IDs de imagens.',validation:idValidation},422);
   // Consume the creation quota only after all local and official validation succeeds.
   const {data:creationAllowed,error:creationLimitError}=await db.rpc('rl_check_and_increment',{
     p_bucket:'meli-create:'+adminId,p_limit:30,p_window_seconds:3600
@@ -2832,6 +2952,9 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
   }
   const remote=check.data;
   const remoteStatus=String(remote.status||'');
+  const remoteSubStatus=Array.isArray(remote.sub_status)?remote.sub_status:[];
+  const picturesVerified=Array.isArray(remote.pictures)&&remote.pictures.length===pictureIds.length&&pictureIds.every(id=>remote.pictures.some((p:any)=>p.id===id));
+  const pictureProcessingPending=remoteSubStatus.includes('picture_download_pending');
   const family=await verifyListingFamily(remote,access);
   const remoteSku=String((remote.attributes||[]).find((x:any)=>x.id==='SELLER_SKU')?.value_name||remote.seller_custom_field||'');
   const skuVerified=remoteSku===variant.sku;
@@ -2849,7 +2972,7 @@ async function publishAnarosaListing(req:Request,adminId:string,body:any){
   if(se)return json(req,{ok:false,published:false,externalListingId:mlb,
     message:'Publicação criada, mas a gravação local falhou. Não repetir o envio.'},502);
   return json(req,{ok:true,published:true,active:remoteStatus==='active',
-    remoteStatus,externalListingId:mlb,externalUrl:remote.permalink||null,
+    remoteStatus,remoteSubStatus,pictureIds,picturesVerified,pictureProcessingPending,pictureDiagnosticIncomplete,pictureDiagnostics,externalListingId:mlb,externalUrl:remote.permalink||null,
     price:remote.price,availableQuantity:remote.available_quantity,
     family,skuVerified,stockVerified,priceVerified,listingType:remote.listing_type_id,listingTypeVerified,feeQuote,
     descriptionApplied,message:remoteStatus==='active'?

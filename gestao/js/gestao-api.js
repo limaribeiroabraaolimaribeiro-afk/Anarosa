@@ -76,7 +76,7 @@
     getIntegrationStatus: () => call('admin-integration-status'),
     getCatalogAudit: () => call('admin-catalog-audit'),
     reconnectBling: () => call('admin-bling-reconnect', { method: 'POST' }),
-    mercadoLivreControl: (action, args = {}) => call('mercadolivre-oauth-callback', { method:'POST', body: { action, ...args } }),
+    mercadoLivreControl: (action, args = {}) => call('mercadolivre-oauth-callback', { method:'POST', body: { action, ...args }, timeoutMs: ['validate_listing','publish_listing','batch_prepare','batch_apply'].includes(action)?110000:30000 }),
     createProduct: (body) => call('admin-product-create', { body }),
     uploadProductImage: (file) => { const body = new FormData(); body.append('photo', file); return call('admin-product-image-upload', { body }); },
     uploadProductVideo: (file) => { const body = new FormData(); body.append('video', file); return call('admin-product-video-upload', { body, timeoutMs: 120000 }); },

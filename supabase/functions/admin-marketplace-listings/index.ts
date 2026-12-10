@@ -491,7 +491,7 @@ serve(async (req, ctx) => {
           'Content-Type':'application/json',
         },
         body:JSON.stringify({action:body.dryRun===true?'validate_listing':'publish_listing',listingId:draftId,confirmar:body.dryRun!==true}),
-        signal:AbortSignal.timeout(110000),
+        signal:AbortSignal.timeout(100000),
       });
     }catch{
       return json(req,{ok:false,message:'Publicador externo não respondeu. Confira a situação do rascunho antes de repetir.'},502);
