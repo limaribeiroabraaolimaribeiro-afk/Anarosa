@@ -270,3 +270,28 @@ test('video products use a catalog cover and first gallery media while keeping e
   await page.locator('[data-variant="v2"]').click();
   await expect(page.locator('[data-add-cart]')).toBeEnabled();
 });
+
+test('size choices contain no price and update the main price for the selected color and size',async({page})=>{
+  const fixture={...product,variants:[
+    {...product.variants[0],color:'Branca'},
+    {...product.variants[1],color:'Branca'},
+    {...product.variants[1],id:'v3',blingId:'203',sku:'TEST-BLACK-M',color:'Preta',price:125}
+  ]};
+  await page.route('**/functions/v1/storefront-product?*',r=>r.fulfill({json:{ok:true,product:fixture}}));
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/produto.html?slug=bermuda-teste');
+  await expect(page.locator('[data-option-heading]')).toHaveText('Escolha o tamanho');
+  await expect(page.locator('[data-variant="v1"]')).toHaveText('P');
+  await expect(page.locator('[data-variant="v1"]')).toBeDisabled();
+  await expect(page.locator('[data-variant="v2"]')).toHaveText('M');
+  await expect(page.locator('[data-variant="v3"]')).toHaveText('M');
+  await expect(page.locator('.pdp-variant-color')).toHaveText(['Cor: Branca','Cor: Preta']);
+  await page.locator('[data-variant="v2"]').click();
+  await expect(page.locator('[data-price]')).toContainText('110,00');
+  await page.locator('[data-variant="v3"]').click();
+  await expect(page.locator('[data-price]')).toContainText('125,00');
+  await expect(page.locator('[data-variant="v2"]')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('[data-variant="v3"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-sku]')).toContainText('TEST-BLACK-M');
+  await expect(page.locator('[data-add-cart]')).toBeEnabled();
+});

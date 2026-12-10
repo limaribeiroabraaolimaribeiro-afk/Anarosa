@@ -149,7 +149,7 @@
     const qty=$('[data-quantity]');
     qty.max=Math.max(1,cap);
     qty.value=Math.max(1,Math.min(Number(qty.value)||1,Number(qty.max)));
-    $$('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(selected?.id===b.dataset.variant)));
+    $$('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(selected!=null&&String(selected.id)===b.dataset.variant)));
     $('[data-option-error]').hidden=true;
   }
   function selectVariant(id) {
@@ -168,9 +168,31 @@
     const variants=variantList(item);
     $('[data-options-section]').hidden=!variants.length;
     if(!variants.length){selected=null;return;}
-    $('[data-options]').innerHTML=variants.map(v=>{
-      const out=variantOut(v);
-      return '<button type="button" class="pdp-option" data-variant="'+esc(v.id)+'" aria-pressed="false" '+(out?'disabled':'')+'><span class="pdp-option-title">'+esc(variantName(v))+'</span><small>'+(out?'Esgotado':format(priceOf(item,v)))+'</small></button>';
+    const sizeOf=v=>String(v.size??'').trim();
+    const colorOf=v=>String(v.color??'').trim();
+    const hasSizes=variants.some(v=>sizeOf(v));
+    const hasColors=variants.some(v=>colorOf(v));
+    $('[data-option-heading]').textContent=hasSizes?'Escolha o tamanho':hasColors?'Escolha a cor':'Escolha sua opção';
+    $('[data-options]').setAttribute('aria-label',hasSizes?'Tamanhos disponíveis por cor':hasColors?'Cores disponíveis':'Opções disponíveis');
+    const groups=new Map();
+    for(const v of variants){
+      const key=hasSizes?colorOf(v):'';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(v);
+    }
+    $('[data-options]').innerHTML=[...groups].map(([color,options])=>{
+      const label=color?'Cor: '+color:(hasSizes&&hasColors?'Cor não informada':'');
+      return '<div class="pdp-variant-group"'+(label?' role="group" aria-label="'+esc(label)+'"':'')+'>'+
+        (label?'<p class="pdp-variant-color">'+esc(label)+'</p>':'')+
+        '<div class="pdp-size-buttons">'+options.map(v=>{
+          const out=variantOut(v);
+          const size=sizeOf(v);
+          const duplicate=size&&options.filter(other=>sizeOf(other)===size).length>1;
+          // Preserve distinguishable SKUs for unusual duplicate sizes, without putting prices in options.
+          const text=size?(duplicate?size+' · '+(v.sku||v.name||v.id):size):(!hasSizes&&colorOf(v)?colorOf(v):v.name||colorOf(v)||'Opção');
+          const accessible=variantName(v)+(duplicate&&v.sku?' · '+v.sku:'')+(out?' — Esgotado':'');
+          return '<button type="button" class="pdp-option" data-variant="'+esc(v.id)+'" aria-pressed="false" aria-label="'+esc(accessible)+'" '+(out?'disabled title="Esgotado"':'')+'><span class="pdp-option-title">'+esc(text)+'</span></button>';
+        }).join('')+'</div></div>';
     }).join('');
   }
   // The public API can return both a parent product and its size records.
