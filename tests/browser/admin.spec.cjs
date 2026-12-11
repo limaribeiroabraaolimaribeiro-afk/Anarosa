@@ -533,7 +533,6 @@ test('mobile product list groups linked IDs, preserves unrelated products and fi
   await expect(page.locator('.gestao-product-card')).toHaveCount(3);
   await page.locator('[data-products-group]').check();
   await page.locator('[data-products-search]').fill('TEST-P');
-  await page.locator('[data-products-filter]').click();
   await expect(page.locator('.gestao-product-card')).toHaveCount(1);
   await expect(page.locator('[data-product-bling-id="101"]')).toBeVisible();
   await page.locator('.product-card-more summary').click();
@@ -774,4 +773,28 @@ test('security history is rendered from the server without HTML injection',async
  await page.goto('/gestao/#/configuracoes');
  await expect(page.locator('[data-mfa-status]')).toHaveText('Não configurada');
  await expect(page.locator('[data-security-history]')).toContainText('Acesso autorizado');
+});
+
+test('smart search finds parent and variant SKUs outside stock filters',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const p={...product,sku:'00031673',availableStock:6,variants:[{id:'v1',blingId:'201',sku:'00031648',name:'Camiseta P',size:'P',color:'Bege',availableStock:2,active:true}]};
+ await page.route('**/admin-products*',r=>r.fulfill({json:{ok:true,items:[p],total:1}}));
+ await page.goto('/gestao/#/produtos');
+ await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+ await page.locator('[data-products-stock-chip="baixo"]').click();
+ await expect(page.locator('.gestao-product-card')).toHaveCount(0);
+ await page.locator('[data-products-search]').fill('00031673');
+ await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+ await expect(page.locator('[data-products-search-notice]')).toBeVisible();
+ await page.locator('[data-products-search]').fill('00031648');
+ await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+ await page.locator('.product-variation-details summary').click();
+ await expect(page.locator('.product-variation-list')).toContainText('00031648');
+ await page.locator('[data-products-clear-search]').click();
+ await expect(page.locator('.gestao-product-card')).toHaveCount(0);
+ await page.locator('[data-products-empty-reset]').click();
+ await expect(page.locator('.gestao-product-card')).toHaveCount(1);
+ await page.locator('[data-products-filter]').click();
+ await expect(page.locator('[data-products-active]')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

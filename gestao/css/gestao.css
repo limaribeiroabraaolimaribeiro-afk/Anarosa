@@ -1331,3 +1331,37 @@ body:not(.product-editor-open) .gestao-app.is-products-route .gestao-topbar {
  [data-page="configuracoes"] .settings-about{padding-block:3px;}
  .settings-option>summary{min-height:50px;gap:11px;}
 }
+
+/* Busca interativa — Gestão ANAROSA */
+[data-page="produtos"] .products-search{grid-template-columns:minmax(0,1fr) 44px}
+[data-page="produtos"] .products-search-field{display:flex;align-items:center;gap:7px;padding:0 10px;min-width:0;min-height:44px;background:var(--white);border:1px solid var(--border-soft);border-radius:9px}
+[data-page="produtos"] .products-search-field>.icon{width:20px;height:20px;flex:none;color:#82632e}
+[data-page="produtos"] .products-search-field input{flex:1;width:0;padding:8px 0;border:0;background:transparent;font-size:16px;outline:none}
+[data-page="produtos"] .products-search-field:focus-within{outline:2px solid #a68b57;outline-offset:1px}
+[data-page="produtos"] .products-search-field input::-webkit-search-cancel-button{display:none}
+[data-page="produtos"] [data-products-clear-search]{flex:none;width:32px;height:36px;font-size:24px;color:#82632e}
+[data-page="produtos"] .products-filter-toggle{padding:0;display:grid;place-items:center;border-radius:9px;min-height:44px}
+[data-page="produtos"] .products-filter-toggle .icon{width:23px;height:23px}
+[data-page="produtos"] .products-filter-toggle[aria-expanded=true]{background:#eee3cf}
+[data-page="produtos"] .products-quick-filters{display:flex;flex-wrap:wrap;gap:6px}
+[data-page="produtos"] .products-quick-filters button{padding:8px 10px;min-height:38px;border:1px solid transparent;border-radius:24px;background:#efe7d9;color:#655036;font-size:12px;line-height:1.25;white-space:nowrap}
+[data-page="produtos"] .products-quick-filters button[aria-pressed=true]{background:#82632e;color:#fff}
+[data-page="produtos"] .products-advanced{border:1px solid var(--border-soft);border-radius:10px;background:var(--white);min-width:0;padding:0 12px}
+[data-page="produtos"] .products-advanced>summary,[data-page="produtos"] .product-variation-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;cursor:pointer;list-style:none;color:#70532d;font-size:13px;font-weight:600}
+[data-page="produtos"] .products-advanced>summary::-webkit-details-marker,[data-page="produtos"] .product-variation-details>summary::-webkit-details-marker{display:none}
+[data-page="produtos"] :is(.products-advanced,.product-variation-details)[open]>summary>span[aria-hidden=true]{transform:rotate(180deg)}
+[data-page="produtos"] .products-advanced .products-filter-grid{padding:6px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-page="produtos"] .products-reset{margin:8px 0 12px;min-height:40px;width:100%}
+[data-page="produtos"] .products-search-notice{margin:0;padding:9px 11px;background:#f1e7d6;border-radius:8px;font-size:12px;color:#70532d;line-height:1.4}
+[data-page="produtos"] .products-results-bar{gap:8px}
+[data-page="produtos"] .products-results-bar select{max-width:49%;min-height:38px}
+[data-page="produtos"] .product-visible-sku{margin:2px 0;font-size:11px;overflow-wrap:anywhere}
+[data-page="produtos"] .product-variation-details{grid-column:1/-1;border-top:1px solid var(--border-soft);min-width:0}
+[data-page="produtos"] .product-variation-list{display:grid;gap:5px;padding:0 0 5px}
+[data-page="produtos"] .product-variation-list>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;background:#f7f2e9;border-radius:7px;font-size:12px;overflow-wrap:anywhere}
+[data-page="produtos"] .product-variation-list>div>span:first-child{min-width:0}
+[data-page="produtos"] .product-variation-list small{display:block;font-size:10px;color:var(--muted)}
+[data-page="produtos"] .products-search-tip{display:grid;gap:4px;margin:12px 0;padding:12px;border-radius:10px;background:#f1e8d9;color:#70532d;font-size:12px;line-height:1.45}
+[data-page="produtos"] .products-empty-reset{margin:8px auto 16px;display:block}
+[data-page="produtos"] [hidden]{display:none!important}
+@media(max-width:380px){[data-page="produtos"] .products-quick-filters button{font-size:11px;padding:7px 8px}}
