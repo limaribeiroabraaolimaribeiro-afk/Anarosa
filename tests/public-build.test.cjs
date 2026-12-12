@@ -351,3 +351,15 @@ test('Mercado Livre stock sync uses absolute verified balance and explicit previ
  assert.match(mcp,/mercadolivre_preparar_sincronizacao_estoque/);
  assert.match(mcp,/mercadolivre_aplicar_sincronizacao_estoque/);
 });
+
+test('homepage has a dedicated JPEG sharing preview for the root domain',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const image=fs.readFileSync(path.join(root,'assets/logo/anarosa-compartilhamento-v1.jpg'));
+ const logo=fs.readFileSync(path.join(root,'assets/logo/logo-anarosa.jpg'));
+ assert.equal((html.match(/property="og:image"/g)||[]).length,1);
+ assert.ok(html.includes('property="og:image" content="https://www.lojaanarosa.com.br/assets/logo/anarosa-compartilhamento-v1.jpg"'));
+ assert.ok(html.includes('property="og:url" content="https://www.lojaanarosa.com.br/"'));
+ assert.ok(html.includes('property="og:image:type" content="image/jpeg"'));
+ assert.equal(image[0],255);assert.equal(image[1],216);
+ assert.ok(image.equals(logo));
+});
