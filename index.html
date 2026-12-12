@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css?v=20261210-video-cover">
+  <link rel="stylesheet" href="css/styles.css?v=20261212-service-menu">
   <link rel="stylesheet" href="css/responsive.css?v=20261210-video-cover">
 </head>
 <body id="top" class="storefront">
@@ -63,11 +63,25 @@
     <div class="header-actions"><button type="button" class="header-action" data-favorites-toggle aria-label="Ver favoritos" aria-pressed="false"><span class="action-icon"><svg class="icon"><use href="#i-heart"/></svg><span class="action-count" data-favorites-count hidden>0</span></span><span class="action-label">Favoritos</span></button><button type="button" class="header-action" data-cart-toggle aria-label="Ver carrinho" aria-controls="cart-drawer" aria-expanded="false"><span class="action-icon"><svg class="icon"><use href="#i-bag"/></svg><span class="cart-badge" data-cart-badge>0</span></span><span class="action-label">Meu carrinho</span></button></div>
   </div></header>
   <div class="drawer-overlay" data-drawer-overlay hidden></div>
-  <aside class="drawer" id="mobile-drawer" data-drawer role="dialog" aria-modal="true" aria-label="Menu Anarosa" hidden>
-    <div class="drawer-head"><img src="assets/logo/logo-anarosa.jpg" alt="Anarosa" width="82" height="82"><button type="button" class="icon-btn" data-drawer-close aria-label="Fechar menu"><svg class="icon"><use href="#i-close"/></svg></button></div>
-    <p class="eyebrow">Encontre o seu universo</p>
-    <nav aria-label="Menu mobile"><a href="#novidades" data-universe="feminino">Feminino <span>01</span></a><a href="#novidades" data-universe="masculino">Masculino <span>02</span></a><a href="#novidades" data-universe="infantil">Infantil <span>03</span></a><a href="#novidades" data-universe="plus-size">Plus Size <span>04</span></a><a href="#novidades" data-collection="new">Novidades <svg class="icon"><use href="#i-arrow"/></svg></a><a href="#novidades" data-collection="sale">Promoções <svg class="icon"><use href="#i-arrow"/></svg></a></nav>
-    <div class="drawer-contact"><p>Um atendimento do nosso jeito.<br>Próximo, atencioso e de verdade.</p><a href="https://wa.me/554730911041" data-whatsapp-link target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-chat"/></svg> Fale com a Anarosa</a><a href="informacoes.html">Entrega, retirada e outras dúvidas <span>→</span></a></div>
+  <aside class="drawer drawer-service" id="mobile-drawer" data-drawer role="dialog" aria-modal="true" aria-label="Menu Anarosa" hidden>
+    <div class="drawer-service-inner">
+      <div class="drawer-head"><img src="assets/logo/logo-anarosa.jpg" alt="Anarosa" width="132" height="132"><button type="button" class="icon-btn drawer-service-close" data-drawer-close aria-label="Fechar menu"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <p class="eyebrow drawer-service-eyebrow"><span>Encontre o seu universo</span></p>
+      <div class="drawer-service-notice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>Informações de atendimento</span></div>
+      <section class="drawer-service-hours" aria-labelledby="drawer-hours-title">
+        <h2 id="drawer-hours-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg> Horário de atendimento</h2>
+        <p>Consulte os horários de atendimento da loja com nossa equipe pelo WhatsApp.</p>
+        <div class="drawer-service-hours-row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Loja virtual</span><strong>24 horas</strong></div>
+      </section>
+      <a class="drawer-service-instagram" href="https://www.instagram.com/anarosatextil/" target="_blank" rel="noopener noreferrer">
+        <span class="drawer-social-icon"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></span>
+        <span class="drawer-social-copy"><strong>Siga a Anarosa no Instagram</strong><span class="drawer-social-handle">@anarosatextil</span><small>Novidades, lançamentos e promoções.</small></span>
+        <svg class="icon drawer-social-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <a class="drawer-service-whatsapp" href="https://wa.me/554730911041" data-whatsapp-link target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>Fale com a Anarosa</span></a>
+      <p class="drawer-service-tagline">Um atendimento do nosso jeito.<br>Próximo, atencioso e de verdade.</p>
+      <a class="drawer-service-info" href="informacoes.html">Entrega, retirada e outras dúvidas <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
   </aside>
   <main>
     <section class="hero" aria-labelledby="hero-title">

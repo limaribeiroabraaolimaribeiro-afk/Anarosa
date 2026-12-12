@@ -153,3 +153,25 @@ test('catalog automatically fetches subsequent API pages', async ({page})=>{
   await expect(page.locator('[data-product-id]')).toHaveCount(205);
   await expect(page.locator('[data-load-more]')).toHaveCount(0);
 });
+
+test('mobile service menu is full screen, category-free and uses official contact links',async({page})=>{
+  for(const width of [320,390,768]){
+    await page.setViewportSize({width,height:844});
+    await page.goto('/');
+    // Desktop navigation can hide the hamburger; directly exercise its existing click handler.
+    await page.locator('[data-hamburger]').evaluate(el=>el.click());
+    const drawer=page.locator('[data-drawer]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer.locator('[data-universe],[data-collection]')).toHaveCount(0);
+    await expect(drawer.getByRole('heading',{name:'Horário de atendimento'})).toBeVisible();
+    await expect(drawer.locator('.drawer-service-instagram')).toHaveAttribute('href','https://www.instagram.com/anarosatextil/');
+    await expect(drawer.locator('.drawer-service-whatsapp')).toHaveAttribute('href',/^https:\/\/wa\.me\/554730911041/);
+    const box=await drawer.boundingBox();
+    expect(Math.abs(box.width-width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.height-844)).toBeLessThanOrEqual(1);
+    expect(await drawer.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await drawer.locator('[data-drawer-close]').click();
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('.universe-card')).toHaveCount(4);
+  }
+});
