@@ -169,6 +169,10 @@ test('mobile service menu is full screen, category-free and uses official contac
     await expect(drawer.getByRole('heading',{name:'Horário de atendimento'})).toBeVisible();
     await expect(drawer.locator('.drawer-service-instagram')).toHaveAttribute('href','https://www.instagram.com/anarosatextil/');
     await expect(drawer.locator('.drawer-service-whatsapp')).toHaveAttribute('href',/^https:\/\/wa\.me\/554730911041/);
+    await expect(drawer.locator('.drawer-service-whatsapp use')).toHaveAttribute('href','#i-chat');
+    await expect(page.locator('symbol#i-chat path')).toHaveAttribute('fill','currentColor');
+    await expect(page.locator('symbol#i-chat path')).toHaveAttribute('stroke','none');
+    expect(await page.locator('symbol#i-chat path').getAttribute('d')).toBe("M12.04 2.01A9.96 9.96 0 0 0 2 11.95a9.9 9.9 0 0 0 1.4 5.09L2 22l5.1-1.34A10 10 0 1 0 12.04 2Zm0 18.15a8.2 8.2 0 0 1-4.14-1.12l-.3-.17-3.02.8.81-2.94-.19-.31a8.22 8.22 0 1 1 6.84 3.74Zm4.48-6.12c-.25-.12-1.47-.73-1.7-.81-.23-.09-.4-.13-.57.12-.17.25-.64.81-.79.98-.14.17-.29.19-.54.06a6.73 6.73 0 0 1-1.99-1.23 7.44 7.44 0 0 1-1.38-1.72c-.15-.24-.02-.37.1-.49.11-.11.24-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.57-1.38-.79-1.89-.2-.5-.41-.43-.57-.44H8.4c-.17 0-.44.06-.67.31s-.87.85-.87 2.07.89 2.4 1.01 2.57c.12.17 1.74 2.66 4.21 3.73.58.25 1.04.4 1.39.52.58.19 1.11.17 1.53.1.47-.07 1.47-.6 1.67-1.17s.21-1.05.15-1.17c-.06-.1-.23-.17-.48-.29Z");
     const box=await drawer.boundingBox();
     expect(Math.abs(box.width-width)).toBeLessThanOrEqual(1);
     expect(Math.abs(box.height-844)).toBeLessThanOrEqual(1);
