@@ -99,7 +99,7 @@ test('mobile menu traps focus and returns it to its trigger', async ({ page }) =
   await expect(page.locator('[data-drawer]')).toBeVisible();
   await expect(page.locator('[data-drawer-close]')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(page.locator('[data-drawer] a[href="informacoes.html"]')).toBeFocused();
+  await expect(page.locator('[data-drawer] .drawer-service-whatsapp')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-drawer]')).toBeHidden();
   await expect(page.locator('[data-hamburger]')).toBeFocused();
@@ -162,7 +162,10 @@ test('mobile service menu is full screen, category-free and uses official contac
     await page.locator('[data-hamburger]').evaluate(el=>el.click());
     const drawer=page.locator('[data-drawer]');
     await expect(drawer).toBeVisible();
-    await expect(drawer.locator('[data-universe],[data-collection]')).toHaveCount(0);
+    await expect(drawer.locator('[data-universe],[data-collection],.drawer-service-notice')).toHaveCount(0);
+    await expect(drawer.locator('a')).toHaveCount(2);
+    expect(await drawer.locator('.drawer-service-inner').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
+    expect(await drawer.locator('.drawer-head').evaluate(el=>getComputedStyle(el).justifyContent)).toBe('space-between');
     await expect(drawer.getByRole('heading',{name:'Horário de atendimento'})).toBeVisible();
     await expect(drawer.locator('.drawer-service-instagram')).toHaveAttribute('href','https://www.instagram.com/anarosatextil/');
     await expect(drawer.locator('.drawer-service-whatsapp')).toHaveAttribute('href',/^https:\/\/wa\.me\/554730911041/);
