@@ -6,6 +6,11 @@ const out = path.join(root, '_site');
 // Explicit allowlist: new internal files never become public automatically.
 const files = [
   'index.html',
+  'vip/index.html',
+  'vip/vip.css',
+  'vip/vip.js',
+  'gestao/js/vip-club.js',
+  'gestao/css/vip-club.css',
   'produto.html',
   'checkout.html',
   'pedido-confirmado.html',

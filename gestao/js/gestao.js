@@ -376,11 +376,11 @@
   // ---------------------------------------------------------------
   const PAGE_TITLES = {
     dashboard: 'Visão geral', pedidos: 'Pedidos', produtos: 'Produtos', anuncios: 'Anúncios',
-    clientes: 'Clientes', integracao: 'Integrações', configuracoes: 'Configurações',
+    clientes: 'Clientes', vip: 'Clube VIP', integracao: 'Integrações', configuracoes: 'Configurações',
   };
   const LOADERS = {
     dashboard: loadDashboard, pedidos: loadOrders, produtos: loadProducts, anuncios: () => { window.MarketplaceListings?.load(); window.AnarosaMetaAds?.load(); },
-    clientes: loadCustomers, integracao: loadIntegration, configuracoes: loadSettings,
+    clientes: loadCustomers, vip: () => window.AnarosaVip?.load(), integracao: loadIntegration, configuracoes: loadSettings,
   };
 
   function currentPage() {
@@ -401,6 +401,7 @@
     sidebarOverlay.classList.remove('is-open');
     $('[data-hamburger]').setAttribute('aria-expanded', 'false');
     if(page!=='configuracoes')leaveSecurity();
+    if(page!=='vip')window.AnarosaVip?.clear();
     const loader = LOADERS[page];
     if (loader) loader();
   }

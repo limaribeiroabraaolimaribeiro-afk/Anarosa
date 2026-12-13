@@ -73,6 +73,8 @@
     inspectMarketplaceChannels: () => call('admin-marketplace-channels'),
     saveMarketplaceListing: (body) => call('admin-marketplace-listings', { body }),
     listCustomers: (params) => call('admin-customers', { params }),
+    vipList: (params) => call('admin-vip-club', {params}),
+    vipAction: (body) => call('admin-vip-club', {body}),
     getIntegrationStatus: () => call('admin-integration-status'),
     getCatalogAudit: () => call('admin-catalog-audit'),
     reconnectBling: () => call('admin-bling-reconnect', { method: 'POST' }),
