@@ -53,6 +53,26 @@
   }
   function scrollCatalog() { $('#novidades').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' }); }
   function syncScrollLock() { document.body.classList.toggle('no-scroll', !!$('[role="dialog"]:not([hidden])')); }
+  function regularStoreHours(now = new Date()) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+      timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+    }).formatToParts(now).map(p=>[p.type,p.value]));
+    const minutes=Number(parts.hour)*60+Number(parts.minute);
+    const weekday=['Mon','Tue','Wed','Thu','Fri'].includes(parts.weekday);
+    const saturday=parts.weekday==='Sat';
+    const slots=weekday?[[510,720],[780,1080]]:saturday?[[510,780]]:[];
+    const open=slots.some(([start,end])=>minutes>=start&&minutes<end);
+    const lunch=weekday&&minutes>=720&&minutes<780;
+    return {open,label:open?'Aberto agora (horário habitual)':lunch?'Fechado · intervalo de almoço':'Fechado (horário habitual)'};
+  }
+  function updateStoreHours(){
+    const el=$('[data-store-hours-status]');
+    if(!el)return;
+    const status=regularStoreHours();
+    el.dataset.open=String(status.open);
+    if(el.textContent!==status.label)el.textContent=status.label;
+    el.hidden=false;
+  }
   function closeMenu() { $('[data-drawer]').hidden = true; $('[data-drawer-overlay]').hidden = true; $('[data-hamburger]').setAttribute('aria-expanded', 'false'); syncScrollLock(); }
   function closeCart() { $('[data-cart-drawer]').hidden = true; $('[data-cart-overlay]').hidden = true; $('[data-cart-toggle]').setAttribute('aria-expanded', 'false'); syncScrollLock(); }
   function openCart() { closeMenu(); closeProduct(); clearTimeout(toastTimer); $('[data-toast]').classList.remove('is-visible'); renderCart(); $('[data-cart-drawer]').hidden = false; $('[data-cart-overlay]').hidden = false; $('[data-cart-toggle]').setAttribute('aria-expanded', 'true'); syncScrollLock(); }
@@ -277,7 +297,7 @@
     else if (b.hasAttribute('data-universe') || b.hasAttribute('data-collection')) { event.preventDefault(); state.category = b.dataset.universe ? 'universe:' + b.dataset.universe : ''; state.collection = b.dataset.collection || 'new'; state.favorites = false; state.query = ''; searchInput.value = ''; closeMenu(); renderCatalog(); scrollCatalog(); }
     else if (b.hasAttribute('data-view-all') || b.hasAttribute('data-clear-filters')) { event.preventDefault(); clearFilters(); scrollCatalog(); }
     else if (b.hasAttribute('data-retry-catalog')) loadCatalog();
-    else if (b.hasAttribute('data-hamburger')) { closeCart(); closeProduct(); $('[data-drawer]').hidden = false; $('[data-drawer-overlay]').hidden = false; b.setAttribute('aria-expanded', 'true'); syncScrollLock(); }
+    else if (b.hasAttribute('data-hamburger')) { closeCart(); closeProduct(); updateStoreHours(); $('[data-drawer]').hidden = false; $('[data-drawer-overlay]').hidden = false; b.setAttribute('aria-expanded', 'true'); syncScrollLock(); }
     else if (b.hasAttribute('data-drawer-close')) closeMenu();
     else if (b.hasAttribute('data-cart-toggle') || b.hasAttribute('data-toast-cart')) openCart();
     else if (b.hasAttribute('data-cart-close') || b.hasAttribute('data-cart-continue')) closeCart();
@@ -298,5 +318,8 @@
   $('[data-current-year]').textContent = new Date().getFullYear();
   const header = $('[data-header]');
   new IntersectionObserver(([entry]) => header.classList.toggle('is-scrolled', !entry.isIntersecting)).observe($('.topbar'));
+  updateStoreHours();
+  setInterval(()=>{if(!$('[data-drawer]').hidden)updateStoreHours();},15000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateStoreHours();});
   updateFavorites(); loadCatalog();
 })();

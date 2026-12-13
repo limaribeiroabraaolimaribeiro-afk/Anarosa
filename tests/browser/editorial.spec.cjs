@@ -182,3 +182,17 @@ test('mobile service menu is full screen, category-free and uses official contac
     await expect(page.locator('.universe-card')).toHaveCount(4);
   }
 });
+
+test('regular store hours use Sao Paulo time and respect lunch and weekends', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{const NativeDate=Date;const fixed=NativeDate.parse('2026-12-14T15:30:00Z');window.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}};});
+  await page.goto('/');
+  await page.locator('[data-hamburger]').click();
+  const drawer=page.locator('[data-drawer]');
+  await expect(drawer.locator('[data-store-hours-status]')).toContainText('intervalo de almoço');
+  await expect(drawer.locator('.drawer-hours-list')).toContainText('08h30 – 12h00');
+  await expect(drawer.locator('.drawer-hours-list')).toContainText('13h00 – 18h00');
+  await expect(drawer.locator('.drawer-hours-list')).toContainText('08h30 – 13h00');
+  await expect(drawer.locator('.drawer-hours-note')).toContainText('feriados');
+  expect(await drawer.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
