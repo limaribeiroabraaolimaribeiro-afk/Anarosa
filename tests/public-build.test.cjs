@@ -363,3 +363,18 @@ test('homepage has a dedicated JPEG sharing preview for the root domain',()=>{
  assert.equal(image[0],255);assert.equal(image[1],216);
  assert.ok(image.equals(logo));
 });
+
+test('VIP enrollment and authenticated marketing workspace are included in public build',()=>{
+ const vip=fs.readFileSync(path.join(root,'vip/index.html'),'utf8');
+ const js=fs.readFileSync(path.join(root,'vip/vip.js'),'utf8');
+ const admin=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8');
+ assert.match(vip,/name="consent" required/);
+ assert.match(vip,/data-success hidden/);
+ assert.match(vip,/Confirmar no WhatsApp/);
+ assert.match(js,/storefront-vip/);
+ assert.match(js,/version:'vip-v1'/);
+ assert.match(admin,/data-nav="vip"/);
+ assert.match(admin,/data-vip-panel="marketing"/);
+ assert.match(admin,/data-vip-panel="settings"/);
+ assert.match(fs.readFileSync(path.join(root,'gestao/js/gestao-api.js'),'utf8'),/admin-vip-club/);
+});
