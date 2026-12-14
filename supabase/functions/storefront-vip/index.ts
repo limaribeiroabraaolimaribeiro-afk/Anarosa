@@ -7,8 +7,8 @@ Deno.serve(async(req:Request)=>{
  try{
  const db=getServiceClient();
  if(req.method==='GET'){
- const {data,error}=await db.from('vip_settings').select('enrollment_enabled').eq('id',1).single();if(error)throw error;
- return json(req,{ok:true,enabled:data.enrollment_enabled});
+ const {data,error}=await db.from('vip_settings').select('enrollment_enabled,group_url').eq('id',1).single();if(error)throw error;
+ return json(req,{ok:true,enabled:data.enrollment_enabled,mode:!data.enrollment_enabled?'closed':data.group_url?'club':'waitlist'});
  }
  if(req.method!=='POST')return methodNotAllowed(req,['GET','POST']);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return json(req,{ok:false,message:'Formato inválido.'},415);

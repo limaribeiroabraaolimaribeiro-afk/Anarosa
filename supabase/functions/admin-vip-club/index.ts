@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
  if(b.action==='settings'){
  const group=typeof b.groupUrl==='string'?b.groupUrl.trim():'';
  if(group&&!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{12,100}$/.test(group))return json(req,{ok:false,message:'Use o link oficial de convite do grupo WhatsApp.'},422);
- if(b.enabled===true&&!group)return json(req,{ok:false,message:'Cadastre o link antes de abrir inscrições.'},422);
+ // A lista de espera pode ser aberta sem grupo; o link continua privado.
  const {error}=await db.from('vip_settings').update({group_url:group||null,enrollment_enabled:b.enabled===true,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;
  return json(req,{ok:true});
  }
