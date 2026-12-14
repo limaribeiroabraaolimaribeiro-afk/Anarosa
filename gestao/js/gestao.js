@@ -376,11 +376,11 @@
   // ---------------------------------------------------------------
   const PAGE_TITLES = {
     dashboard: 'Visão geral', pedidos: 'Pedidos', produtos: 'Produtos', anuncios: 'Anúncios',
-    clientes: 'Clientes', crm: 'CRM e Marketing', marketing: 'Campanhas e cupons', reposicoes: 'Reposições', recuperacao: 'Carrinhos e recuperação', vip: 'Clube VIP', integracao: 'Integrações', configuracoes: 'Configurações',
+    clientes: 'Clientes', comercial: 'Inteligência comercial', crm: 'CRM e Marketing', marketing: 'Campanhas e cupons', reposicoes: 'Reposições', recuperacao: 'Carrinhos e recuperação', vip: 'Clube VIP', integracao: 'Integrações', configuracoes: 'Configurações',
   };
   const LOADERS = {
     dashboard: loadDashboard, pedidos: loadOrders, produtos: loadProducts, anuncios: () => { window.MarketplaceListings?.load(); window.AnarosaMetaAds?.load(); },
-    clientes: loadCustomers, crm: () => window.AnarosaCRM?.enter(), marketing: () => window.AnarosaMarketing?.load(), reposicoes: () => window.AnarosaRestock?.load(), recuperacao: () => window.AnarosaRecovery?.load(), vip: () => window.AnarosaVip?.load(), integracao: loadIntegration, configuracoes: loadSettings,
+    clientes: loadCustomers, comercial: () => window.AnarosaCommercial?.load(), crm: () => window.AnarosaCRM?.enter(), marketing: () => window.AnarosaMarketing?.load(), reposicoes: () => window.AnarosaRestock?.load(), recuperacao: () => window.AnarosaRecovery?.load(), vip: () => window.AnarosaVip?.load(), integracao: loadIntegration, configuracoes: loadSettings,
   };
 
   function currentPage() {
@@ -406,6 +406,7 @@
     if(page!=='marketing')window.AnarosaMarketing?.clear();
     if(page!=='reposicoes')window.AnarosaRestock?.clear();
     if(page!=='recuperacao')window.AnarosaRecovery?.clear();
+    if(page!=='comercial')window.AnarosaCommercial?.clear();
     const loader = LOADERS[page];
     if (loader) loader();
   }

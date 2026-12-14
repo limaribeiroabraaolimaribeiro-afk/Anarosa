@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/product-editor.css?v=20261209-fixed-textareas">
   <link rel="stylesheet" href="css/vip-club.css">
   <link rel="stylesheet" href="css/crm.css">
+  <link rel="stylesheet" href="css/commercial.css">
   <link rel="stylesheet" href="css/campaigns.css">
 </head>
 <body>
@@ -85,6 +86,7 @@
         <a href="#/anuncios" data-nav="anuncios"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v14H4z M7 7V4h10v3 M9 13h6 M12 10v6"/></svg>Anúncios<span class="nav-chevron">›</span></a>
         <a href="#/pedidos" data-nav="pedidos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4Z M8 8V6a4 4 0 0 1 8 0v2"/></svg>Pedidos<span class="nav-chevron">›</span></a>
         <a href="#/clientes" data-nav="clientes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></svg>Clientes<span class="nav-chevron">›</span></a>
+        <a href="#/comercial" data-nav="comercial"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>Inteligência comercial<span class="nav-chevron">›</span></a>
         <a href="#/crm" data-nav="crm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 3h5v5M21 3l-5 5M17 13h4v8h-4"/></svg>CRM e Marketing<span class="nav-chevron">›</span></a>
         <a href="#/marketing" data-nav="marketing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 17-5v16L3 15V9Zm4 7 2 5h4l-2-4M3 9H1v6h2"/></svg>Campanhas e cupons<span class="nav-chevron">›</span></a>
         <a href="#/reposicoes" data-nav="reposicoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Reposições<span class="nav-chevron">›</span></a>
@@ -405,6 +407,25 @@
           </div>
         </div>
       </section>
+      <section class="gestao-view vip-admin crm-view" data-page="comercial" hidden>
+        <div class="vip-admin-hero"><span>ANAROSA · INTELIGÊNCIA COMERCIAL</span><h2>Visão comercial</h2><p>Transforme informações em decisões. Acompanhe vendas online, relacionamento e oportunidades em um só lugar.</p><div class="commercial-controls"><label>Período<select data-com-days><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label><button type="button" class="btn btn-primary" data-com-refresh>Atualizar</button></div></div>
+        <p class="vip-admin-status" data-com-status role="status"></p>
+        <div data-com-content hidden>
+        <div class="vip-admin-metrics crm-metrics"><div><small>Pagamentos online confirmados</small><strong data-com="paid">—</strong></div><div><small>Pedidos registrados no site</small><strong data-com="orders">—</strong></div><div><small>Pedidos pagos no período</small><strong data-com="paidOrders">—</strong></div><div><small>Valor médio pago</small><strong data-com="ticket">—</strong></div><div><small>Pedidos com cupom</small><strong data-com="coupons">—</strong></div><div><small>Pedidos pagos com cupom</small><strong data-com="paidCoupons">—</strong></div></div>
+        <p class="crm-caption">Valores recebidos registrados pela plataforma, sem dedução de taxas. Não incluem vendas físicas, Bling ou marketplaces. Pedidos e pagamentos usam datas diferentes; não constituem uma taxa de conversão.</p>
+        <div class="crm-section"><div class="commercial-heading"><h3>Evolução diária</h3><label>Indicador<select data-com-chart-kind><option value="orders">Pedidos</option><option value="paid_cents">Valor pago</option></select></label></div><div data-com-chart class="commercial-chart" aria-label="Gráfico diário"></div><details><summary>Ver dados por dia</summary><div data-com-table class="commercial-table"></div></details></div>
+        <div class="crm-section"><h3>Prioridades comerciais</h3><div data-com-priorities></div></div>
+        <div class="crm-section"><h3>Relacionamento e fidelização</h3><div class="commercial-grid">
+          <a class="commercial-card" href="#/vip"><small>Clube VIP e lista de espera</small><strong data-com="vipActive">—</strong><span>Autorizações confirmadas · <span data-com="vipState"></span></span><span data-com="vipPending"></span><span data-com="vipNew"></span><b>Gerenciar clube ›</b></a>
+          <a class="commercial-card" href="#/marketing"><small>Campanhas e cupons</small><strong data-com="activeCoupons">—</strong><span>Cupons vigentes com saldo</span><span data-com="drafts"></span><b>Gerenciar campanhas ›</b></a>
+          <a class="commercial-card" href="#/reposicoes"><small>Reposições</small><strong data-com="restockConfirmed">—</strong><span>Solicitações autorizadas · saldo a consultar</span><span data-com="restockPending"></span><span data-com="restockSent"></span><b>Consultar reposições ›</b></a>
+          <a class="commercial-card" href="#/recuperacao"><small>Recuperação de carrinhos</small><strong data-com="eligible">—</strong><span>Elegíveis agora</span><span data-com="potential"></span><span data-com="recoverySent"></span><b>Ver oportunidades ›</b></a>
+          <a class="commercial-card" href="#/crm"><small>CRM Bling</small><strong>Consultar</strong><span>Histórico de compras e clientes recorrentes em consulta independente.</span><b>Abrir CRM ›</b></a>
+          <a class="commercial-card" href="../index.html#novidades"><small>Complete seu look</small><strong>Curadoria</strong><span>Recomendações de peças complementares. Atribuição de vendas ainda não medida.</span><b>Abrir catálogo ›</b></a>
+        </div></div>
+        <div class="crm-section"><h3>Origem dos novos cadastros VIP</h3><div data-com-sources></div><p>Origem declarada no link de convite. Não mede cliques ou alcance.</p></div>
+        </div>
+      </section>
       <section class="gestao-view vip-admin" data-page="vip" hidden>
         <div class="vip-admin-hero"><span>RELACIONAMENTO &amp; MARKETING</span><h2>Clube VIP Anarosa</h2><p>Transforme compradores em clientes recorrentes.</p><a class="btn btn-outline" href="../vip/" target="_blank" rel="noopener">Prévia da página pública ↗</a></div>
         <p data-vip-status role="status" class="vip-admin-status"></p>
@@ -674,6 +695,7 @@
   <script src="js/campaigns.js"></script>
   <script src="js/restock.js"></script>
   <script src="js/cart-recovery.js"></script>
+  <script src="js/commercial.js"></script>
   <script src="js/gestao.js?v=20261211-smart-product-search"></script>
 </body>
 </html>

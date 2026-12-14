@@ -78,6 +78,7 @@
     marketingAction: (body) => call('admin-marketing', {body}),
     restockList: (params) => call('admin-restock',{params}),
     restockAction: (body) => call('admin-restock',{body}),
+    commercialDashboard: (params) => call('admin-commercial-dashboard',{params}),
     recoveryList: (params) => call('admin-cart-recovery',{params}),
     recoveryAction: (body) => call('admin-cart-recovery',{body}),
     vipList: (params) => call('admin-vip-club', {params}),
