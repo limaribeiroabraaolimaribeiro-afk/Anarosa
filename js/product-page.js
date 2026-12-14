@@ -221,8 +221,8 @@
       return true;
     }).slice(0,limit);
   }
-  function renderRelated(list) {
-    const others=relatedProducts(list,item);
+  function renderRelated(list,exclude=[]) {
+    const others=relatedProducts(list,item,Infinity).filter(p=>!exclude.includes(p.slug)).slice(0,4);
     const section=$('[data-related]');
     section.hidden=!others.length;
     $('[data-related-grid]').innerHTML=others.map(p=>{
@@ -345,7 +345,7 @@
       console.error('[ANAROSA] Falha na exibição do produto:',error?.name||'Erro');
       retryStatus('Não foi possível exibir os detalhes da peça. Tente novamente.');return;
     }
-    catalog.getProducts().then(list=>{let shown=[];try{shown=renderLook(list);}catch{/* curadoria opcional, não bloqueia a compra */}renderRelated(list.filter(p=>!shown.includes(p.slug)));}).catch(() => { /* sugestões opcionais */ });
+    catalog.getProducts().then(list=>{let shown=[];try{shown=renderLook(list);}catch{/* curadoria opcional, não bloqueia a compra */}renderRelated(list,shown);}).catch(() => { /* sugestões opcionais */ });
   }
   $('[data-thumbnails]').addEventListener('click',e=>{const b=e.target.closest('[data-thumbnail]');if(b)setMain(Number(b.dataset.thumbnail));});
   $('[data-gallery-next]').addEventListener('click',()=>setMain(photoIndex+1));
