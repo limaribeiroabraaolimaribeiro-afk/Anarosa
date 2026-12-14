@@ -32,7 +32,7 @@ Deno.serve(async(req:Request)=>{
  const url=new URL(req.url),offset=Number(url.searchParams.get('offset')||0);
  if(!integer(offset,0,100000))return json(req,{ok:false,message:'Página inválida.'},422);
  const archived=url.searchParams.get('archived')==='true';
- const {data,error,count}=await db.from('marketing_campaigns').select('id,title,message,channel,starts_on,ends_on,coupon_code,discount_kind,discount_value,minimum_cents,max_discount_cents,planned_uses,archived,updated_at',{count:'exact'}).eq('archived',archived).order('updated_at',{ascending:false}).range(offset,offset+49);
+ const {data,error,count}=await db.from('marketing_campaigns').select('id,title,message,channel,starts_on,ends_on,coupon_code,discount_kind,discount_value,minimum_cents,max_discount_cents,planned_uses,archived,coupon_enabled,redeemed_count,updated_at',{count:'exact'}).eq('archived',archived).order('updated_at',{ascending:false}).range(offset,offset+49);
  if(error)throw error;return json(req,{ok:true,items:data,total:count});
  }
  if(req.method!=='POST')return methodNotAllowed(req,['GET','POST']);
@@ -40,18 +40,26 @@ Deno.serve(async(req:Request)=>{
  if(Number(req.headers.get('content-length')||0)>12000)return json(req,{ok:false},413);
  const raw=await req.text();if(raw.length>12000)return json(req,{ok:false},413);
  let b;try{b=JSON.parse(raw);}catch{return json(req,{ok:false,message:'JSON inválido.'},400);}
+ if(b.action==='enable_coupon'||b.action==='pause_coupon'){
+ if(!uuid.test(String(b.id)))return json(req,{ok:false,message:'ID inválido.'},422);
+ const enable=b.action==='enable_coupon';
+ if(enable&&b.confirmed!==true)return json(req,{ok:false,message:'Confirme a ativação do desconto real.'},422);
+ let q=db.from('marketing_campaigns').update({coupon_enabled:enable,updated_at:new Date().toISOString()}).eq('id',b.id).eq('archived',false);
+ if(enable)q=q.not('coupon_code','is',null).gte('ends_on',new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+ const {data,error}=await q.select('id').maybeSingle();if(error)throw error;if(!data)return json(req,{ok:false,message:'Cupom indisponível para ativação.'},409);return json(req,{ok:true});
+ }
  if(b.action==='archive'||b.action==='restore'){
  if(!uuid.test(String(b.id)))return json(req,{ok:false,message:'ID inválido.'},422);
- const {data,error}=await db.from('marketing_campaigns').update({archived:b.action==='archive',updated_at:new Date().toISOString()}).eq('id',b.id).select('id').maybeSingle();if(error)throw error;if(!data)return json(req,{ok:false,message:'Campanha não encontrada.'},404);return json(req,{ok:true});
+ const {data,error}=await db.from('marketing_campaigns').update({archived:b.action==='archive',coupon_enabled:false,updated_at:new Date().toISOString()}).eq('id',b.id).select('id').maybeSingle();if(error)throw error;if(!data)return json(req,{ok:false,message:'Campanha não encontrada.'},404);return json(req,{ok:true});
  }
  if(!['save','simulate'].includes(b.action))return json(req,{ok:false,message:'Ação inválida.'},422);
  let c;try{c=normalize(b.campaign||{});}catch(e){return json(req,{ok:false,message:(e as Error).message},422);}
  if(b.action==='simulate'){if(!integer(b.subtotal_cents,0,10000000))return json(req,{ok:false,message:'Subtotal inválido.'},422);return json(req,{ok:true,...simulate(c,b.subtotal_cents)});}
  const id=b.campaign.id;if(id&&!uuid.test(String(id)))return json(req,{ok:false,message:'ID inválido.'},422);
- let q=id?db.from('marketing_campaigns').update({...c,updated_at:new Date().toISOString()}).eq('id',id).eq('archived',false):db.from('marketing_campaigns').insert({...c,created_by:admin.id});
+ let q=id?db.from('marketing_campaigns').update({...c,updated_at:new Date().toISOString()}).eq('id',id).eq('archived',false).eq('coupon_enabled',false).eq('redeemed_count',0):db.from('marketing_campaigns').insert({...c,created_by:admin.id});
  const {data,error}=await q.select('id').maybeSingle();
  if(error?.code==='23505')return json(req,{ok:false,message:'Este código já está reservado por outra campanha.'},409);
- if(error)throw error;if(!data)return json(req,{ok:false,message:'Campanha não encontrada ou arquivada.'},404);
+ if(error)throw error;if(!data)return json(req,{ok:false,message:'Campanha não encontrada, arquivada, ativa ou já utilizada. Pause antes de editar; cupons utilizados são imutáveis.'},404);
  return json(req,{ok:true,id:data.id});
  }catch{return json(req,{ok:false,message:'Não foi possível concluir a operação.'},500);}
 });

@@ -160,6 +160,12 @@
         <h3>Pagamento</h3>
         <p data-review-payment></p>
       </div>
+      <div class="checkout-coupon">
+        <label for="checkout-coupon">Tem um cupom ANAROSA?</label>
+        <div class="checkout-coupon-fields"><input id="checkout-coupon" data-coupon-input maxlength="24" autocomplete="off" placeholder="Digite seu código"><button type="button" class="btn btn-outline" data-coupon-apply>Aplicar</button><button type="button" class="btn btn-outline" data-coupon-remove hidden>Remover</button></div>
+        <p data-coupon-status role="status"></p>
+        <div data-coupon-savings hidden><span>Desconto do cupom</span><strong data-coupon-value></strong></div>
+      </div>
       <div class="checkout-review-total">
         <span>Total</span>
         <strong data-review-total>R$ 0,00</strong>

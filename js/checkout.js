@@ -264,7 +264,34 @@
 
   const PAYMENT_LABELS = { infinitepay: 'Online pela InfinitePay (Pix ou cartão)', whatsapp: 'Combinar pelo WhatsApp' };
 
+  let coupon=null,reviewSubtotal=0,couponSequence=0,reviewReady=false;
+  const couponInput=document.querySelector('[data-coupon-input]'),couponApply=document.querySelector('[data-coupon-apply]'),couponRemove=document.querySelector('[data-coupon-remove]'),couponStatus=document.querySelector('[data-coupon-status]');
+  function clearCoupon(message=''){
+    couponSequence++;coupon=null;
+    couponInput.disabled=false;couponApply.disabled=!reviewReady;couponRemove.hidden=true;
+    document.querySelector('[data-coupon-savings]').hidden=true;
+    document.querySelector('[data-review-total]').textContent=formatPrice(reviewSubtotal);
+    couponStatus.textContent=message;
+    if(reviewReady&&!confirmInFlight)document.querySelector('[data-confirm-order]').disabled=false;
+  }
+  couponInput.addEventListener('input',()=>clearCoupon());
+  couponRemove.addEventListener('click',()=>{couponInput.value='';clearCoupon('Cupom removido.');});
+  couponApply.addEventListener('click',async()=>{
+    if(!reviewReady||confirmInFlight)return;
+    const code=couponInput.value.trim().toUpperCase();if(!/^[A-Z0-9_-]{3,24}$/.test(code)){clearCoupon('Informe um código válido.');return;}
+    clearCoupon();const seq=++couponSequence;couponApply.disabled=true;document.querySelector('[data-confirm-order]').disabled=true;couponStatus.textContent='Verificando cupom…';
+    try{
+      const items=cart.getItems().map(i=>({slug:i.slug,variantBlingId:i.variantBlingId||null,quantity:i.quantity}));
+      const r=await fetch(baseUrl+'/storefront-checkout',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({quoteCoupon:true,couponCode:code,items}),signal:AbortSignal.timeout(15000)});
+      const d=await r.json();if(seq!==couponSequence)return;if(!r.ok||!d.ok)throw Error(d.message||'Cupom indisponível.');
+      if(!Number.isSafeInteger(d.subtotalCents)||!Number.isSafeInteger(d.discountCents)||d.discountCents<=0||d.totalCents!==d.subtotalCents-d.discountCents)throw Error('Resposta inválida.');
+      if(d.subtotalCents!==Math.round(reviewSubtotal*100)){clearCoupon('O preço mudou. Revise o pedido e aplique novamente.');await runReview();return;}
+      coupon={code,subtotal:d.subtotalCents,discount:d.discountCents,key:'coupon-'+crypto.randomUUID()};couponInput.value=code;couponInput.disabled=true;couponRemove.hidden=false;
+      document.querySelector('[data-coupon-savings]').hidden=false;document.querySelector('[data-coupon-value]').textContent='− '+formatPrice(d.discountCents/100);document.querySelector('[data-review-total]').textContent=formatPrice(d.totalCents/100);couponStatus.textContent='Cupom aplicado. Desconto confirmado no fechamento.';
+    }catch(e){if(seq===couponSequence)clearCoupon(e.message||'Não foi possível consultar o cupom.');}finally{if(seq===couponSequence){couponApply.disabled=!!coupon||!reviewReady;document.querySelector('[data-confirm-order]').disabled=!reviewReady;}}
+  });
   async function runReview() {
+    reviewReady=false;clearCoupon();couponApply.disabled=true;
     const items = cart.getItems();
     const loadingEl = document.querySelector('[data-review-loading]');
     const warningsEl = document.querySelector('[data-review-warnings]');
@@ -349,6 +376,7 @@
     }
 
     const total = reviewItems.filter((i) => !i.unavailable).reduce((sum, i) => sum + i.currentUnitPrice * i.quantity, 0);
+    reviewSubtotal=total;
     if (totalEl) totalEl.textContent = formatPrice(total);
 
     const custEl = document.querySelector('[data-review-customer]');
@@ -370,6 +398,7 @@
     }
 
     confirmBtn.disabled = reviewItems.some((i) => i.unavailable) || reviewItems.length === 0;
+    reviewReady=!confirmBtn.disabled;couponApply.disabled=!reviewReady;
   }
 
   /* -----------------------------------------------------------
@@ -385,6 +414,7 @@
     confirmBtn.disabled = true;
     const originalLabel = confirmBtn.textContent;
     confirmBtn.textContent = 'Enviando pedido...';
+    couponApply.disabled=true;couponRemove.disabled=true;couponInput.disabled=true;
 
     const items = cart.getItems().map((i) => ({ slug: i.slug, variantBlingId: i.variantBlingId || null, quantity: i.quantity }));
     const payload = {
@@ -392,6 +422,7 @@
       shipping: { method: draft.shipping.method, address: draft.shipping.address || null },
       payment: draft.payment,
       items,
+      ...(coupon?{couponCode:coupon.code,idempotencyKey:coupon.key,expectedSubtotalCents:coupon.subtotal,expectedDiscountCents:coupon.discount}:{}),
     };
 
     try {
@@ -407,7 +438,10 @@
         confirmBtn.textContent = originalLabel;
         confirmBtn.disabled = false;
         confirmInFlight = false;
-        await runReview(); // estoque/preço podem ter mudado entre a revisão e a confirmação
+        const failure=errEl.textContent;
+        couponRemove.disabled=false;
+        await runReview(); // estoque/preço podem ter mudado
+        errEl.textContent=failure;errEl.hidden=false;
         return;
       }
 
@@ -449,12 +483,15 @@
       confirmBtn.textContent = 'Tentar pagamento novamente';
       confirmBtn.disabled = false;
       confirmInFlight = false;
+      // Preserve the applied coupon/key for payment-link retry. Never create a second order.
+      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
     } catch (err) {
       errEl.textContent = 'Falha de conexão. Verifique sua internet e tente novamente.';
       errEl.hidden = false;
       confirmBtn.textContent = originalLabel;
       confirmBtn.disabled = false;
       confirmInFlight = false;
+      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
       console.error('[Anarosa checkout] falha ao confirmar pedido:', err);
     }
   });

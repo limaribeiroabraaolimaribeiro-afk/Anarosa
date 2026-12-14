@@ -357,7 +357,7 @@
         </div>
       </section>
       <section class="gestao-view vip-admin marketing-view" data-page="marketing" hidden>
-       <div class="vip-admin-hero"><span>ANAROSA · MARKETING COMERCIAL</span><h2>Campanhas que vendem.</h2><p>Planeje lançamentos, ofertas e condições exclusivas. Prepare o próximo motivo para visitar a loja.</p><button class="btn btn-primary" type="button" data-mkt-new>+ Nova campanha</button><p class="mkt-note">Ambiente de planejamento: cupons não são resgatáveis no checkout nesta versão.</p></div>
+       <div class="vip-admin-hero"><span>ANAROSA · MARKETING COMERCIAL</span><h2>Campanhas que vendem.</h2><p>Planeje lançamentos, ofertas e condições exclusivas. Prepare o próximo motivo para visitar a loja.</p><button class="btn btn-primary" type="button" data-mkt-new>+ Nova campanha</button><p class="mkt-note">Cupons salvos ficam pausados até ativação manual. Confira regras e margem antes de liberar descontos reais.</p></div>
        <p data-mkt-status class="vip-admin-status" role="status"></p>
        <div data-mkt-content hidden>
         <div class="vip-admin-tabs"><button type="button" data-mkt-tab="drafts" aria-pressed="true">Rascunhos</button><button type="button" data-mkt-tab="archived" aria-pressed="false">Arquivados</button></div>
@@ -371,7 +371,7 @@
           <label>Benefício planejado<select name="discount_kind"><option value="none">Sem cupom</option><option value="percent">Desconto percentual</option><option value="fixed">Desconto em reais</option></select></label>
           <div data-mkt-coupon hidden>
            <label>Código do cupom<input name="coupon_code" maxlength="24" placeholder="VERAOVIP" autocomplete="off"></label>
-           <div class="mkt-grid"><label><span data-mkt-value-label>Desconto (%)</span><input type="number" name="discount_value" min="1" step="1" inputmode="decimal"></label><label>Compra mínima (R$)<input type="number" name="minimum" min="2" max="100000" step=".01" inputmode="decimal"></label><label>Limite de desconto (R$)<input type="number" name="maximum" min=".01" max="10000" step=".01" inputmode="decimal"></label><label>Utilizações planejadas<input type="number" name="planned_uses" min="1" max="100000" step="1"></label></div>
+           <div class="mkt-grid"><label><span data-mkt-value-label>Desconto (%)</span><input type="number" name="discount_value" min="1" step="1" inputmode="decimal"></label><label>Compra mínima (R$)<input type="number" name="minimum" min="2" max="100000" step=".01" inputmode="decimal"></label><label>Limite de desconto (R$)<input type="number" name="maximum" min=".01" max="10000" step=".01" inputmode="decimal"></label><label>Limite de pedidos com cupom<input type="number" name="planned_uses" min="1" max="100000" step="1"></label></div>
            <p class="mkt-note">Não acumula descontos nesta proposta. Limite percentual de 50% e total mínimo de R$ 2,00 na simulação.</p>
           </div>
           <div class="mkt-preview"><small>PRÉVIA INTERATIVA · NÃO PUBLICADA</small><h3 data-mkt-preview-title>Seu próximo lançamento</h3><p data-mkt-preview-message>O texto da campanha aparecerá aqui.</p><strong data-mkt-preview-code hidden></strong><p data-mkt-preview-terms></p><div class="mkt-grid"><label>Subtotal simulado (R$)<input name="sample" type="number" min="0" max="100000" step=".01" value="200"></label><button type="button" class="btn btn-outline" data-mkt-simulate>Simular no servidor</button></div><p data-mkt-result role="status"></p></div>
