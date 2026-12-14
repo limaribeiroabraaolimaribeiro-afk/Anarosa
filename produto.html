@@ -68,6 +68,20 @@
           <div class="pdp-options-list" data-options role="group" aria-label="Opções de cor e tamanho"></div>
           <p class="pdp-option-error" data-option-error role="status" hidden>Selecione uma opção disponível antes de adicionar ao carrinho.</p>
         </section>
+        <section class="pdp-restock" data-restock hidden aria-labelledby="restock-title">
+          <p class="pdp-eyebrow">NÃO PERCA SUA ESCOLHA</p><h2 id="restock-title">Avise-me quando chegar</h2><p>Seu tamanho está esgotado? Deixe seu interesse e receba um aviso quando a peça voltar.</p>
+          <button type="button" class="pdp-restock-toggle" data-restock-toggle aria-expanded="false">Quero receber um aviso <span aria-hidden="true">+</span></button>
+          <form data-restock-form hidden>
+            <label data-restock-option-label>Opção esgotada<select name="variant" aria-label="Tamanho ou cor esgotado"></select></label>
+            <label>Seu nome<input name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Como podemos chamar você?"></label>
+            <label>WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" required placeholder="(47) 99999-9999"></label>
+            <div class="pdp-restock-trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+            <label class="pdp-restock-check"><input name="consent" type="checkbox" required><span>Autorizo a ANAROSA a entrar em contato pelo WhatsApp exclusivamente para confirmar e avisar sobre a reposição desta opção. Posso cancelar pelo WhatsApp.</span></label>
+            <button type="submit" class="pdp-restock-toggle">Solicitar aviso de reposição</button>
+          </form>
+          <p data-restock-status role="status"></p>
+          <div data-restock-success hidden><strong>Mais um passo!</strong><p>Confirme sua solicitação pelo mesmo número de WhatsApp. Não é uma reserva de estoque nem uma inscrição no Clube VIP.</p><a class="pdp-restock-toggle" data-restock-confirm href="#" target="_blank" rel="noopener noreferrer">Confirmar pelo WhatsApp ↗</a></div>
+        </section>
         <div class="pdp-buy-row">
           <label class="pdp-quantity">Quantidade
             <span class="pdp-quantity-controls"><button type="button" data-quantity-minus aria-label="Diminuir quantidade">−</button><input data-quantity type="number" inputmode="numeric" min="1" max="20" value="1" aria-label="Quantidade"><button type="button" data-quantity-plus aria-label="Aumentar quantidade">+</button></span>

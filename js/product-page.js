@@ -311,6 +311,36 @@
     try {await navigator.clipboard.writeText(link);feedback('Link do produto copiado! Compartilhe onde quiser.');}
     catch {feedback('Copie o link na barra de endereço para compartilhar.');}
   }
+  function renderRestock(){
+    const section=$('[data-restock]'),form=$('[data-restock-form]'),f=form.elements,options=variantList(item);
+    const empty=v=>v.stock!=null&&Number.isFinite(Number(v.stock))&&Number(v.stock)<=0;
+    const unavailable=options.length?options.filter(empty):empty(item)?[item]:[];
+    section.hidden=!unavailable.length;if(!unavailable.length)return;
+    f.variant.replaceChildren();
+    for(const v of unavailable){const o=document.createElement('option');o.value=options.length?String(v.blingId):'';o.textContent=options.length?variantName(v):'Peça sem estoque';f.variant.append(o);}
+    $('[data-restock-option-label]').hidden=!options.length;
+  }
+  $('[data-restock-toggle]').addEventListener('click',()=>{
+    const form=$('[data-restock-form]'),button=$('[data-restock-toggle]');
+    if(!$('[data-restock-success]').hidden)return;
+    form.hidden=!form.hidden;button.setAttribute('aria-expanded',String(!form.hidden));
+    if(!form.hidden)form.elements.name.focus();
+  });
+  $('[data-restock-form]').addEventListener('submit',async e=>{
+    e.preventDefault();const form=e.currentTarget,f=form.elements,status=$('[data-restock-status]'),button=form.querySelector('[type=submit]');
+    if(button.disabled||!item)return;
+    button.disabled=true;status.textContent='Registrando sua solicitação…';
+    try{
+      const cfg=window.ANAROSA_CONFIG||{},base=cfg.functionsBaseUrl||(cfg.supabaseUrl?cfg.supabaseUrl.replace(/\/+$/,'')+'/functions/v1':'');
+      if(!base)throw Error('Serviço indisponível.');
+      const headers={'Content-Type':'application/json',Accept:'application/json'};if(cfg.supabaseAnonKey){headers.apikey=cfg.supabaseAnonKey;headers.Authorization='Bearer '+cfg.supabaseAnonKey;}
+      const option=variantList(item).find(v=>String(v.blingId)===f.variant.value);
+      const res=await fetch(base+'/storefront-restock',{method:'POST',headers,body:JSON.stringify({slug:item.slug,variant:f.variant.value,name:f.name.value,phone:f.phone.value,consent:f.consent.checked,version:'restock-v1',website:f.website.value}),signal:AbortSignal.timeout(15000)});
+      const data=await res.json();if(!res.ok||!data.ok)throw Error(data.message||'Não foi possível registrar.');
+      const msg='Olá! Confirmo meu pedido de aviso de reposição da ANAROSA: '+item.name+(option?' · '+variantName(option):'')+'. Autorizo contato apenas para confirmação e reposição desta opção. '+productURL();
+      $('[data-restock-confirm]').href='https://wa.me/'+whatsapp+'?text='+encodeURIComponent(msg);form.reset();form.hidden=true;$('[data-restock-toggle]').hidden=true;$('[data-restock-success]').hidden=false;status.textContent='Solicitação registrada.';
+    }catch(err){status.textContent=err.message||'Não foi possível registrar. Tente novamente.';}finally{button.disabled=false;}
+  });
   function render() {
     document.title=item.name+' | ANAROSA';
     const meta=document.querySelector('meta[name="description"]');
@@ -325,6 +355,7 @@
     renderImages();
     renderVariants();
     updateBuy();
+    renderRestock();
     $('[data-whatsapp]').href='https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Olá! Tenho interesse na peça '+item.name+'. Gostaria de saber mais: '+shareURL());
     $('[data-product-status]').hidden=true;
     $('[data-product-content]').hidden=false;

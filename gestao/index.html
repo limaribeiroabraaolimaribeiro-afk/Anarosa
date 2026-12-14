@@ -87,6 +87,7 @@
         <a href="#/clientes" data-nav="clientes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></svg>Clientes<span class="nav-chevron">›</span></a>
         <a href="#/crm" data-nav="crm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 3h5v5M21 3l-5 5M17 13h4v8h-4"/></svg>CRM e Marketing<span class="nav-chevron">›</span></a>
         <a href="#/marketing" data-nav="marketing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 17-5v16L3 15V9Zm4 7 2 5h4l-2-4M3 9H1v6h2"/></svg>Campanhas e cupons<span class="nav-chevron">›</span></a>
+        <a href="#/reposicoes" data-nav="reposicoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Reposições<span class="nav-chevron">›</span></a>
         <a href="#/vip" data-nav="vip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z M5 22h14"/></svg>Clube VIP<span class="nav-chevron">›</span></a>
         <a href="#/integracao" data-nav="integracao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 5-5a4 4 0 0 1 6 6l-3 3 M16 12l-5 5a4 4 0 0 1-6-6l3-3"/></svg>Integrações<span class="nav-chevron">›</span></a>
         <a href="#/configuracoes" data-nav="configuracoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/></svg>Configurações<span class="nav-chevron">›</span></a>
@@ -381,6 +382,16 @@
         <div class="mkt-panel"><div class="mkt-list-head"><h3 data-mkt-list-title>Campanhas em preparação</h3><button type="button" class="btn btn-outline" data-mkt-refresh>Atualizar</button></div><p data-mkt-count></p><div data-mkt-list></div><div class="vip-admin-pages"><button type="button" class="btn btn-outline" data-mkt-prev>Anterior</button><button type="button" class="btn btn-outline" data-mkt-next>Próxima</button></div></div>
        </div>
       </section>
+      <section class="gestao-view vip-admin crm-view" data-page="reposicoes" hidden>
+        <div class="vip-admin-hero"><span>ANAROSA · OPORTUNIDADES DE VENDA</span><h2>Avise-me quando chegar.</h2><p>Transforme interesse em vendas quando as peças voltarem ao estoque.</p><button class="btn btn-primary" type="button" data-rs-refresh>Atualizar solicitações</button><p class="crm-caption">Saldo consultado no catálogo sincronizado. Confirme o estoque físico antes de enviar. Nenhum aviso automático.</p></div>
+        <p data-rs-status role="status" class="vip-admin-status"></p>
+        <div data-rs-content hidden>
+          <div class="vip-admin-metrics crm-metrics"><div><small>Aguardando consentimento</small><strong data-rs-metric="pending">—</strong></div><div><small>Autorizados</small><strong data-rs-metric="confirmed">—</strong></div><div><small>Avisos registrados</small><strong data-rs-metric="sent">—</strong></div><div><small>Cancelados</small><strong data-rs-metric="cancelled">—</strong></div></div>
+          <div class="crm-section"><h3>Solicitações de reposição</h3><p>Confirme pelo próprio WhatsApp do cliente. Depois consulte o saldo da opção solicitada, abra a mensagem e registre o envio somente após enviá-la.</p>
+           <div class="crm-filters"><select data-rs-filter aria-label="Status"><option value="">Todas</option><option value="pending">Pendentes</option><option value="confirmed">Autorizadas</option><option value="sent">Enviadas</option><option value="cancelled">Canceladas</option></select></div><p data-rs-count></p><div data-rs-list></div><div class="vip-admin-pages"><button type="button" class="btn btn-outline" data-rs-prev>Anterior</button><button type="button" class="btn btn-outline" data-rs-next>Próxima</button></div>
+          </div>
+        </div>
+      </section>
       <section class="gestao-view vip-admin" data-page="vip" hidden>
         <div class="vip-admin-hero"><span>RELACIONAMENTO &amp; MARKETING</span><h2>Clube VIP Anarosa</h2><p>Transforme compradores em clientes recorrentes.</p><a class="btn btn-outline" href="../vip/" target="_blank" rel="noopener">Prévia da página pública ↗</a></div>
         <p data-vip-status role="status" class="vip-admin-status"></p>
@@ -648,6 +659,7 @@
   <script src="js/vip-club.js"></script>
   <script src="js/crm.js"></script>
   <script src="js/campaigns.js"></script>
+  <script src="js/restock.js"></script>
   <script src="js/gestao.js?v=20261211-smart-product-search"></script>
 </body>
 </html>

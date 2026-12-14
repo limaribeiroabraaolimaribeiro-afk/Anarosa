@@ -399,3 +399,5 @@ test('Complete seu look only recommends compatible in-stock complementary pieces
  assert.deepEqual(m.displayPrice(variant,variant.variants.items[0]),{cents:12000,from:false});
  const html=fs.readFileSync(path.join(root,'produto.html'),'utf8');assert.match(html,/data-look hidden/);assert.match(html,/js\/services\/look-service\.js/);
 });
+
+test('restock interest is opt-in and owner managed',()=>{const h=fs.readFileSync(path.join(root,'produto.html'),'utf8'),j=fs.readFileSync(path.join(root,'js/product-page.js'),'utf8'),a=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8'),r=fs.readFileSync(path.join(root,'gestao/js/restock.js'),'utf8');assert.match(h,/data-restock hidden/);assert.match(h,/name="consent" type="checkbox" required/);assert.match(j,/storefront-restock/);assert.match(j,/restock-v1/);assert.match(a,/data-nav="reposicoes"/);assert.match(r,/action:'check'/);assert.match(r,/action:'sent'/);});

@@ -76,6 +76,8 @@
     crmPage: (params) => call('admin-crm', {params,timeoutMs:45000}),
     marketingList: (params) => call('admin-marketing', {params}),
     marketingAction: (body) => call('admin-marketing', {body}),
+    restockList: (params) => call('admin-restock',{params}),
+    restockAction: (body) => call('admin-restock',{body}),
     vipList: (params) => call('admin-vip-club', {params}),
     vipAction: (body) => call('admin-vip-club', {body}),
     getIntegrationStatus: () => call('admin-integration-status'),
