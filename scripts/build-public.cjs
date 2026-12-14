@@ -37,6 +37,7 @@ const files = [
   'js/informacoes.js',
   'js/services/catalog-service.js',
   'js/services/cart-service.js',
+  'js/services/look-service.js',
   'js/services/ui-service.js',
   'oauth/consent/index.html',
   'oauth/consent/consent.js',

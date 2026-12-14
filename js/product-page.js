@@ -151,6 +151,7 @@
     qty.value=Math.max(1,Math.min(Number(qty.value)||1,Number(qty.max)));
     $$('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(selected!=null&&String(selected.id)===b.dataset.variant)));
     $('[data-option-error]').hidden=true;
+    updateLookTotals();
   }
   function selectVariant(id) {
     const v=variantList(item).find(x=>String(x.id)===String(id));
@@ -197,7 +198,7 @@
   }
   // The public API can return both a parent product and its size records.
   // Recommendations must be distinct PRODUCTS, never duplicate size cards.
-  function relatedProducts(list, current) {
+  function relatedProducts(list, current, limit=4) {
     const products=Array.isArray(list)?list:[];
     const key=(value)=>value==null?'':String(value).trim();
     const belongsTo=(variant, product) =>
@@ -218,7 +219,7 @@
       if(seen.has(unique))return false;
       seen.add(unique);
       return true;
-    }).slice(0,4);
+    }).slice(0,limit);
   }
   function renderRelated(list) {
     const others=relatedProducts(list,item);
@@ -229,6 +230,55 @@
       return '<article class="pdp-related-card"><a class="pdp-related-item" href="'+href+'"><span class="pdp-related-image"><img src="'+esc(validImage(p.image))+'" alt="'+esc(p.name)+'" loading="lazy" width="320" height="400"></span><strong>'+esc(p.name)+'</strong><span class="pdp-related-price">'+format(p.promotionalPrice??p.price)+'</span></a><button type="button" class="pdp-favorite pdp-related-favorite" data-pdp-favorite="'+esc(p.id)+'" data-favorite-name="'+esc(p.name)+'" aria-pressed="false" aria-label="Salvar nos favoritos">'+"<svg class=\"pdp-ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 4.8c-2.3-2.3-6-1.3-8.5 1.6C9.5 3.5 5.8 2.5 3.5 4.8-.5 8.8 4 14 12 20c8-6 12.5-11.2 8.5-15.2Z\"/></svg>"+'</button><a class="pdp-related-bag" href="'+href+'" aria-label="Ver opções e comprar '+esc(p.name)+'">'+"<svg class=\"pdp-ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 8h14l1 13H4L5 8Z\"/><path d=\"M8 9V6a4 4 0 0 1 8 0v3\"/></svg>"+'</a></article>';
     }).join('');
     syncFavorites();
+  }
+  const look=window.AnarosaLooks;
+  let lookRows=[];
+  function lookNode(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
+  function updateLookTotals(){
+    if(!item||!look||!lookRows.length)return;
+    const base=look.displayPrice(item,selected);
+    $('[data-look-base]').textContent=item.name+' · '+(base.cents===null?'Consulte o valor':(base.from?'a partir de ':'')+format(base.cents/100));
+    for(const r of lookRows){
+      const v=r.select?variantList(r.product).find(x=>String(x.id)===r.select.value):null;
+      const value=look.displayPrice(r.product,v);
+      r.price.textContent=value.cents===null?'Consulte o valor':(value.from?'A partir de ':'')+format(value.cents/100);
+      const sum=base.cents!==null&&value.cents!==null?base.cents+value.cents:null;
+      r.total.textContent=sum===null?'Valor a confirmar':(base.from||value.from?'Look a partir de ':'Look por ')+format(sum/100);
+      r.add.disabled=value.cents===null||!!r.select&&!v||!!v&&variantOut(v);
+    }
+  }
+  function renderLook(list){
+    const section=$('[data-look]'),grid=$('[data-look-grid]');
+    section.hidden=true;grid.replaceChildren();lookRows=[];
+    if(!look||!item)return [];
+    const picks=look.recommend(item,relatedProducts(list,item,Infinity));
+    if(!picks.length)return [];
+    for(const pick of picks){
+      const p=pick.product,card=lookNode('article',undefined,'pdp-look-card');
+      const link=lookNode('a',undefined,'pdp-look-photo');link.href='produto.html?slug='+encodeURIComponent(p.slug);
+      const img=lookNode('img');img.src=validImage(p.image);img.alt=p.name;img.loading='lazy';img.width=320;img.height=400;link.append(img);
+      const body=lookNode('div',undefined,'pdp-look-card-body'),type=lookNode('small',pick.label,'pdp-look-type'),title=lookNode('a',p.name,'pdp-look-name');title.href=link.href;
+      const price=lookNode('strong',undefined,'pdp-look-price'),total=lookNode('p',undefined,'pdp-look-total');
+      body.append(type,title,price);
+      let select=null;const variants=variantList(p);
+      if(variants.length){
+        const label=lookNode('label','Escolha sua opção','pdp-look-label');select=lookNode('select');select.setAttribute('aria-label','Escolher tamanho ou cor de '+p.name);
+        const empty=lookNode('option','Selecione');empty.value='';select.append(empty);
+        for(const v of variants){const opt=lookNode('option',variantName(v)+(variantOut(v)?' · Esgotado':''));opt.value=String(v.id);opt.disabled=variantOut(v);select.append(opt);}
+        label.append(select);body.append(label);select.addEventListener('change',updateLookTotals);
+      }
+      const add=lookNode('button','Adicionar complemento','pdp-look-add');add.type='button';
+      body.append(total,add);card.append(link,body);grid.append(card);
+      const row={product:p,select,price,total,add};lookRows.push(row);
+      add.addEventListener('click',()=>{
+        const v=select?variantList(p).find(x=>String(x.id)===select.value):null;
+        if(select&&(!v||variantOut(v)))return;
+        const before=cart.getCount();cart.addItem(p,v,1);
+        if(cart.getCount()<=before){$('[data-look-feedback]').textContent='Não foi possível adicionar mais unidades deste complemento. Confira o estoque.';return;}
+        $('[data-look-feedback]').textContent='Complemento adicionado ao carrinho: '+p.name+'.';toggleCart(true);
+      });
+    }
+    section.hidden=false;updateLookTotals();return picks.map(p=>p.product.slug);
   }
   function updateCart() {
     const items=cart.getItems();
@@ -295,7 +345,7 @@
       console.error('[ANAROSA] Falha na exibição do produto:',error?.name||'Erro');
       retryStatus('Não foi possível exibir os detalhes da peça. Tente novamente.');return;
     }
-    catalog.getProducts().then(renderRelated).catch(() => { /* sugestões opcionais */ });
+    catalog.getProducts().then(list=>{let shown=[];try{shown=renderLook(list);}catch{/* curadoria opcional, não bloqueia a compra */}renderRelated(list.filter(p=>!shown.includes(p.slug)));}).catch(() => { /* sugestões opcionais */ });
   }
   $('[data-thumbnails]').addEventListener('click',e=>{const b=e.target.closest('[data-thumbnail]');if(b)setMain(Number(b.dataset.thumbnail));});
   $('[data-gallery-next]').addEventListener('click',()=>setMain(photoIndex+1));

@@ -385,3 +385,17 @@ test('VIP supports waitlist before group and explicit WhatsApp confirmation',()=
 test('marketing drafts are separate from live checkout',()=>{const h=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8');const s=fs.readFileSync(path.join(root,'gestao/js/campaigns.js'),'utf8');assert.match(h,/data-nav="marketing"/);assert.match(h,/ativação manual/);assert.match(s,/action:'simulate'/);assert.match(s,/action:'save'/);assert(!fs.readFileSync(path.join(root,'js/checkout.js'),'utf8').includes('admin-marketing'));});
 
 test('checkout quotes coupon and submits only code and expected values',()=>{const html=fs.readFileSync(path.join(root,'checkout.html'),'utf8'),js=fs.readFileSync(path.join(root,'js/checkout.js'),'utf8');assert.match(html,/data-coupon-input/);assert.match(js,/quoteCoupon:true/);assert.match(js,/expectedDiscountCents:coupon.discount/);assert.match(js,/coupon.key/);assert.doesNotMatch(js,/discount:coupon.discount/);});
+
+test('Complete seu look only recommends compatible in-stock complementary pieces',()=>{
+ const m=require(path.join(root,'js/services/look-service.js'));
+ const p=(id,name,category,extra={})=>({id,blingId:id,slug:id,name,category,active:true,available:true,stock:5,price:100,...extra});
+ const base=p('1','Polo masculina','masculino');
+ const candidates=[p('2','Bermuda masculina','masculino'),p('3','Camiseta masculina','masculino'),p('4','Tênis masculino','masculino'),p('5','Bermuda feminina','feminino'),p('6','Calça masculina','masculino',{stock:0}),p('7','Cinto masculino','masculino'),p('8','Bermuda infantil menino','infantil'),p('9','Calça masculina','masculino',{variants:{items:[{id:'x',stock:0}]}}),p('2','Bermuda masculina','masculino')];
+ assert.deepEqual(m.recommend(base,candidates).map(x=>x.product.id),['2','4','7']);
+ assert.deepEqual(m.recommend(p('x','Item desconhecido',''),candidates),[]);
+ assert.deepEqual(m.recommend(p('x','Polo masculina','masculino',{available:false}),candidates),[]);
+ const variant=p('v','Bermuda masculina','masculino',{variants:{items:[{id:'P',price:120,stock:2},{id:'M',price:150,promotionalPrice:99.99,stock:1},{id:'G',price:10,stock:0}]}});
+ assert.deepEqual(m.displayPrice(variant,null),{cents:9999,from:true});
+ assert.deepEqual(m.displayPrice(variant,variant.variants.items[0]),{cents:12000,from:false});
+ const html=fs.readFileSync(path.join(root,'produto.html'),'utf8');assert.match(html,/data-look hidden/);assert.match(html,/js\/services\/look-service\.js/);
+});
