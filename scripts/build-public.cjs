@@ -13,6 +13,7 @@ const files = [
   'gestao/js/crm.js',
   'gestao/js/campaigns.js',
   'gestao/js/restock.js',
+  'gestao/js/cart-recovery.js',
   'gestao/css/campaigns.css',
   'gestao/css/crm.css',
   'gestao/css/vip-club.css',

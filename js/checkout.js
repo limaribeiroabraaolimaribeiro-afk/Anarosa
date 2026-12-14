@@ -153,6 +153,47 @@
     customerForm.document.value = draft.customer.document || '';
   }
 
+  // Optional reminders do not participate in order creation or payment.
+  const recoveryForm=customerForm, recoveryConsent=recoveryForm.elements.recoveryConsent;
+  const recoveryResult=document.querySelector('[data-recovery-result]'),recoveryStatus=document.querySelector('[data-recovery-status]'),recoveryLink=document.querySelector('[data-recovery-whatsapp]'),recoverySave=document.querySelector('[data-recovery-save]');
+  const RECOVERY_KEY='anarosa_cart_recovery_key_v1';
+  let recoveryKey=null,recoveryPhone='',recoveryActive=false,recoveryDone=false,recoveryTail=Promise.resolve(),recoveryLast=0;
+  try{recoveryKey=sessionStorage.getItem(RECOVERY_KEY);}catch{}
+  const normalizeRecoveryPhone=v=>{let s=String(v||'').replace(/\D/g,'');if(s.length===10||s.length===11)s='55'+s;return s;};
+  function recoveryUi(text,link=false){recoveryResult.hidden=false;recoveryStatus.textContent=text;recoveryLink.hidden=!link;}
+  function forgetRecovery(){recoveryKey=null;recoveryPhone='';recoveryActive=false;try{sessionStorage.removeItem(RECOVERY_KEY);}catch{}}
+  function recoveryRequest(body,keepalive=false){
+    const task=async()=>{if(!baseUrl)throw Error('Serviço indisponível.');const headers={'Content-Type':'application/json',Accept:'application/json'};if(cfg.supabaseAnonKey){headers.apikey=cfg.supabaseAnonKey;headers.Authorization='Bearer '+cfg.supabaseAnonKey;}
+      const res=await fetch(baseUrl+'/storefront-cart-recovery',{method:'POST',headers,body:JSON.stringify(body),keepalive,signal:AbortSignal.timeout(12000)});const d=await res.json();if(!res.ok||!d.ok)throw Error(d.message||'Não foi possível registrar o lembrete.');return d;};
+    const next=recoveryTail.then(task,task);recoveryTail=next.catch(()=>{});return next;
+  }
+  async function stopRecovery(action){
+    const key=recoveryKey;recoveryActive=false;
+    if(!key){recoveryResult.hidden=true;return;}
+    try{await recoveryRequest({action,key},true);if(recoveryKey===key)forgetRecovery();recoveryResult.hidden=true;}catch{if(action==='cancel')recoveryUi('Não foi possível cancelar agora. Tente novamente ou fale com a loja.');}
+  }
+  async function saveRecovery(explicit=false){
+    if(recoveryDone||!recoveryConsent.checked)return;
+    const name=recoveryForm.elements.name.value.trim(),phone=normalizeRecoveryPhone(recoveryForm.elements.phone.value),items=cart.getItems().map(i=>({slug:i.slug,variantBlingId:i.variantBlingId||null,quantity:i.quantity}));
+    if(name.length<2||name.length>100||!/^55[1-9][0-9][0-9]{8,9}$/.test(phone)||!items.length){if(explicit)recoveryUi('Informe nome, WhatsApp e mantenha ao menos um item no carrinho.');return;}
+    if(!explicit&&Date.now()-recoveryLast<30000)return;
+    if(recoveryKey&&recoveryPhone&&recoveryPhone!==phone){await stopRecovery('cancel');if(recoveryKey)return;}
+    if(!recoveryKey){if(!globalThis.crypto?.randomUUID){if(explicit)recoveryUi('Não foi possível gerar o lembrete. Continue a compra normalmente.');return;}recoveryKey=crypto.randomUUID();try{sessionStorage.setItem(RECOVERY_KEY,recoveryKey);}catch{}}
+    const key=recoveryKey;recoveryPhone=phone;recoveryLast=Date.now();recoverySave.disabled=true;
+    if(explicit)recoveryUi('Registrando lembrete…');
+    try{await recoveryRequest({action:'save',key,name,phone,items,consent:true,version:'cart-v1'});
+      if(recoveryKey!==key||recoveryDone||!recoveryConsent.checked)return;
+      recoveryActive=true;recoveryLink.href='https://wa.me/554730911041?text='+encodeURIComponent('Olá! Confirmo que autorizo a ANAROSA a enviar um único lembrete individual sobre meu carrinho de compras, caso eu não conclua o pedido.');
+      recoveryUi('Lembrete solicitado. Confirme pelo mesmo número de WhatsApp. Você pode continuar sua compra normalmente.',true);
+    }catch(e){if(recoveryKey===key&&!recoveryDone)recoveryUi(e.message+' Você pode continuar comprando normalmente.');}
+    finally{recoverySave.disabled=false;}
+  }
+  if(recoveryKey)recoveryUi('Existe uma solicitação de lembrete nesta sessão. Você pode cancelá-la ou solicitar novamente.');
+  recoverySave.addEventListener('click',()=>{if(!recoveryConsent.checked){recoveryUi('Marque a autorização opcional para solicitar o lembrete.');return;}void saveRecovery(true);});
+  recoveryConsent.addEventListener('change',()=>{if(!recoveryConsent.checked)void stopRecovery('cancel');});
+  document.querySelector('[data-recovery-cancel]').addEventListener('click',()=>{recoveryConsent.checked=false;void stopRecovery('cancel');});
+  cart.onChange(()=>{if(recoveryKey&&!cart.getItems().length)void stopRecovery('cancel');else if(recoveryActive&&!recoveryDone)void saveRecovery();});
+  setInterval(()=>{if(recoveryActive&&!recoveryDone&&!document.hidden)void saveRecovery();},5*60000);
   function validateCustomer() {
     const errEl = document.querySelector('[data-form-error="customer"]');
     const name = customerForm.name.value.trim();
@@ -170,6 +211,7 @@
       document: customerForm.document.value.trim() || null,
     };
     saveDraft();
+    if(recoveryConsent.checked)void saveRecovery(true);
     return true;
   }
 
@@ -445,6 +487,8 @@
         return;
       }
 
+      recoveryDone=true;
+      void stopRecovery('close');
       // A InfinitePay oferece Pix ou cartão no checkout externo.
       // Somente "whatsapp" não inicia uma cobrança online.
       if (draft.payment.method !== 'infinitepay') {

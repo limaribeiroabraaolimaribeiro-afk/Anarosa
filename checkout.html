@@ -38,6 +38,11 @@
     </ol>
 
     <div class="checkout-banner" data-checkout-banner hidden></div>
+    <aside class="checkout-recovery" data-recovery-result hidden aria-label="Lembrete de compra">
+      <p data-recovery-status role="status"></p>
+      <a class="btn btn-outline" data-recovery-whatsapp href="#" target="_blank" rel="noopener noreferrer" hidden>Confirmar lembrete pelo WhatsApp ↗</a>
+      <button type="button" class="btn btn-outline" data-recovery-cancel>Cancelar lembrete</button>
+    </aside>
 
     <!-- ETAPA 1 — Carrinho -->
     <section class="checkout-panel" data-panel="cart">
@@ -67,6 +72,12 @@
         <label>CPF (opcional)
           <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-4 6-4 6 0m3-6h4m-4 4h4"/></svg><input type="text" name="document" inputmode="numeric" placeholder="000.000.000-00"></span>
         </label>
+        <div class="checkout-recovery">
+          <strong>Quer continuar sua compra depois?</strong>
+          <p>Se não concluir o pedido, podemos lembrar você das suas escolhas.</p>
+          <label class="checkout-recovery-check"><input name="recoveryConsent" type="checkbox"><span>Autorizo um lembrete individual pelo WhatsApp sobre este carrinho, após confirmação pelo meu número. É opcional e posso cancelar a qualquer momento. O lembrete fica disponível por até 7 dias.</span></label>
+          <button type="button" class="btn btn-outline" data-recovery-save>Solicitar lembrete</button>
+        </div>
         <p class="checkout-form-error" data-form-error="customer" hidden></p>
       </form>
       <div class="checkout-actions">

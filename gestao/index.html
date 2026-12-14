@@ -88,6 +88,7 @@
         <a href="#/crm" data-nav="crm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 3h5v5M21 3l-5 5M17 13h4v8h-4"/></svg>CRM e Marketing<span class="nav-chevron">›</span></a>
         <a href="#/marketing" data-nav="marketing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 17-5v16L3 15V9Zm4 7 2 5h4l-2-4M3 9H1v6h2"/></svg>Campanhas e cupons<span class="nav-chevron">›</span></a>
         <a href="#/reposicoes" data-nav="reposicoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Reposições<span class="nav-chevron">›</span></a>
+        <a href="#/recuperacao" data-nav="recuperacao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h16l-1 11H5L3 8Zm5 0V6a4 4 0 0 1 8 0v2M12 11v5m-2-2 2 2 2-2"/></svg>Carrinhos e recuperação<span class="nav-chevron">›</span></a>
         <a href="#/vip" data-nav="vip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z M5 22h14"/></svg>Clube VIP<span class="nav-chevron">›</span></a>
         <a href="#/integracao" data-nav="integracao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 5-5a4 4 0 0 1 6 6l-3 3 M16 12l-5 5a4 4 0 0 1-6-6l3-3"/></svg>Integrações<span class="nav-chevron">›</span></a>
         <a href="#/configuracoes" data-nav="configuracoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/></svg>Configurações<span class="nav-chevron">›</span></a>
@@ -392,6 +393,18 @@
           </div>
         </div>
       </section>
+      <section class="gestao-view vip-admin crm-view" data-page="recuperacao" hidden>
+        <div class="vip-admin-hero"><span>ANAROSA · RECUPERAÇÃO DE VENDAS</span><h2>Uma segunda oportunidade.</h2><p>Acompanhe clientes que pediram um lembrete das suas escolhas e ainda não concluíram o pedido.</p><button class="btn btn-primary" type="button" data-recovery-refresh>Atualizar carrinhos</button><p class="crm-caption">Janela de 7 dias · autorização confirmada · pelo menos 2 horas sem atividade. Pedidos já registrados bloqueiam o lembrete. Nenhum disparo automático.</p></div>
+        <p data-recovery-admin-status role="status" class="vip-admin-status"></p>
+        <div data-recovery-content hidden>
+          <div class="vip-admin-metrics crm-metrics"><div><small>Aguardando autorização</small><strong data-rec-metric="pending">—</strong></div><div><small>Autorizados</small><strong data-rec-metric="confirmed">—</strong></div><div><small>Avisos registrados</small><strong data-rec-metric="sent">—</strong></div><div><small>Encerrados</small><strong data-rec-metric="closed">—</strong></div><div><small>Cancelados</small><strong data-rec-metric="cancelled">—</strong></div></div>
+          <div class="crm-section"><h3>Oportunidades de recuperação</h3><p>Confirme a autorização recebida pelo próprio número. Consulte a elegibilidade antes de abrir a mensagem. O valor é uma estimativa histórica; não representa uma venda.</p>
+           <div class="crm-filters"><select data-rec-filter aria-label="Status"><option value="">Todos</option><option value="pending">Pendentes</option><option value="confirmed">Autorizados</option><option value="sent">Enviados</option><option value="closed">Encerrados</option><option value="cancelled">Cancelados</option></select></div>
+           <p data-rec-count></p><div data-rec-list></div><div class="vip-admin-pages"><button type="button" class="btn btn-outline" data-rec-prev>Anterior</button><button type="button" class="btn btn-outline" data-rec-next>Próxima</button></div>
+           <button type="button" class="btn btn-outline" data-rec-purge>Excluir registros expirados (mais de 7 dias)</button>
+          </div>
+        </div>
+      </section>
       <section class="gestao-view vip-admin" data-page="vip" hidden>
         <div class="vip-admin-hero"><span>RELACIONAMENTO &amp; MARKETING</span><h2>Clube VIP Anarosa</h2><p>Transforme compradores em clientes recorrentes.</p><a class="btn btn-outline" href="../vip/" target="_blank" rel="noopener">Prévia da página pública ↗</a></div>
         <p data-vip-status role="status" class="vip-admin-status"></p>
@@ -660,6 +673,7 @@
   <script src="js/crm.js"></script>
   <script src="js/campaigns.js"></script>
   <script src="js/restock.js"></script>
+  <script src="js/cart-recovery.js"></script>
   <script src="js/gestao.js?v=20261211-smart-product-search"></script>
 </body>
 </html>
