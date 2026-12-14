@@ -74,6 +74,8 @@
     saveMarketplaceListing: (body) => call('admin-marketplace-listings', { body }),
     listCustomers: (params) => call('admin-customers', { params }),
     crmPage: (params) => call('admin-crm', {params,timeoutMs:45000}),
+    marketingList: (params) => call('admin-marketing', {params}),
+    marketingAction: (body) => call('admin-marketing', {body}),
     vipList: (params) => call('admin-vip-club', {params}),
     vipAction: (body) => call('admin-vip-club', {body}),
     getIntegrationStatus: () => call('admin-integration-status'),

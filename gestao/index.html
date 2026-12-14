@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/product-editor.css?v=20261209-fixed-textareas">
   <link rel="stylesheet" href="css/vip-club.css">
   <link rel="stylesheet" href="css/crm.css">
+  <link rel="stylesheet" href="css/campaigns.css">
 </head>
 <body>
 
@@ -85,6 +86,7 @@
         <a href="#/pedidos" data-nav="pedidos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4Z M8 8V6a4 4 0 0 1 8 0v2"/></svg>Pedidos<span class="nav-chevron">›</span></a>
         <a href="#/clientes" data-nav="clientes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></svg>Clientes<span class="nav-chevron">›</span></a>
         <a href="#/crm" data-nav="crm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 3h5v5M21 3l-5 5M17 13h4v8h-4"/></svg>CRM e Marketing<span class="nav-chevron">›</span></a>
+        <a href="#/marketing" data-nav="marketing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 17-5v16L3 15V9Zm4 7 2 5h4l-2-4M3 9H1v6h2"/></svg>Campanhas e cupons<span class="nav-chevron">›</span></a>
         <a href="#/vip" data-nav="vip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z M5 22h14"/></svg>Clube VIP<span class="nav-chevron">›</span></a>
         <a href="#/integracao" data-nav="integracao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 5-5a4 4 0 0 1 6 6l-3 3 M16 12l-5 5a4 4 0 0 1-6-6l3-3"/></svg>Integrações<span class="nav-chevron">›</span></a>
         <a href="#/configuracoes" data-nav="configuracoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/></svg>Configurações<span class="nav-chevron">›</span></a>
@@ -354,6 +356,31 @@
           <div class="crm-section"><h3>Marketing por segmento</h3><p>Prepare uma mensagem para publicações e contatos com consentimento confirmado. Não envie publicidade a contatos sem autorização; nenhum disparo automático será realizado.</p><label>Mensagem<textarea data-crm-copy rows="6" aria-label="Rascunho de campanha"></textarea></label><div class="vip-admin-actions"><button type="button" class="btn btn-primary" data-crm-copy-btn>Copiar rascunho</button><a class="btn btn-outline" href="#/vip">Gerenciar autorizações VIP</a></div><p>Os contatos sem histórico podem incluir fornecedores e outros cadastros do Bling. Não são considerados clientes compradores.</p></div>
         </div>
       </section>
+      <section class="gestao-view vip-admin marketing-view" data-page="marketing" hidden>
+       <div class="vip-admin-hero"><span>ANAROSA · MARKETING COMERCIAL</span><h2>Campanhas que vendem.</h2><p>Planeje lançamentos, ofertas e condições exclusivas. Prepare o próximo motivo para visitar a loja.</p><button class="btn btn-primary" type="button" data-mkt-new>+ Nova campanha</button><p class="mkt-note">Ambiente de planejamento: cupons não são resgatáveis no checkout nesta versão.</p></div>
+       <p data-mkt-status class="vip-admin-status" role="status"></p>
+       <div data-mkt-content hidden>
+        <div class="vip-admin-tabs"><button type="button" data-mkt-tab="drafts" aria-pressed="true">Rascunhos</button><button type="button" data-mkt-tab="archived" aria-pressed="false">Arquivados</button></div>
+        <div data-mkt-editor hidden class="mkt-panel"><h3 data-mkt-heading>Nova campanha</h3>
+         <form data-mkt-form>
+          <label>Título da campanha<input name="title" required minlength="2" maxlength="100" placeholder="Ex.: Coleção de verão"></label>
+          <label>Canal<select name="channel"><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="site">Loja virtual</option><option value="balcao">Balcão</option></select></label>
+          <div class="mkt-grid"><label>Início<input type="date" name="starts_on" required></label><label>Término<input type="date" name="ends_on" required></label></div>
+          <label>Mensagem de marketing<textarea name="message" maxlength="2000" rows="5" placeholder="Escreva uma chamada que desperte interesse."></textarea></label>
+          <button class="btn btn-outline" type="button" data-mkt-template>Gerar texto sugerido</button>
+          <label>Benefício planejado<select name="discount_kind"><option value="none">Sem cupom</option><option value="percent">Desconto percentual</option><option value="fixed">Desconto em reais</option></select></label>
+          <div data-mkt-coupon hidden>
+           <label>Código do cupom<input name="coupon_code" maxlength="24" placeholder="VERAOVIP" autocomplete="off"></label>
+           <div class="mkt-grid"><label><span data-mkt-value-label>Desconto (%)</span><input type="number" name="discount_value" min="1" step="1" inputmode="decimal"></label><label>Compra mínima (R$)<input type="number" name="minimum" min="2" max="100000" step=".01" inputmode="decimal"></label><label>Limite de desconto (R$)<input type="number" name="maximum" min=".01" max="10000" step=".01" inputmode="decimal"></label><label>Utilizações planejadas<input type="number" name="planned_uses" min="1" max="100000" step="1"></label></div>
+           <p class="mkt-note">Não acumula descontos nesta proposta. Limite percentual de 50% e total mínimo de R$ 2,00 na simulação.</p>
+          </div>
+          <div class="mkt-preview"><small>PRÉVIA INTERATIVA · NÃO PUBLICADA</small><h3 data-mkt-preview-title>Seu próximo lançamento</h3><p data-mkt-preview-message>O texto da campanha aparecerá aqui.</p><strong data-mkt-preview-code hidden></strong><p data-mkt-preview-terms></p><div class="mkt-grid"><label>Subtotal simulado (R$)<input name="sample" type="number" min="0" max="100000" step=".01" value="200"></label><button type="button" class="btn btn-outline" data-mkt-simulate>Simular no servidor</button></div><p data-mkt-result role="status"></p></div>
+          <div class="vip-admin-actions"><button class="btn btn-primary" type="submit">Salvar rascunho</button><button class="btn btn-outline" type="button" data-mkt-cancel>Cancelar</button></div>
+         </form>
+        </div>
+        <div class="mkt-panel"><div class="mkt-list-head"><h3 data-mkt-list-title>Campanhas em preparação</h3><button type="button" class="btn btn-outline" data-mkt-refresh>Atualizar</button></div><p data-mkt-count></p><div data-mkt-list></div><div class="vip-admin-pages"><button type="button" class="btn btn-outline" data-mkt-prev>Anterior</button><button type="button" class="btn btn-outline" data-mkt-next>Próxima</button></div></div>
+       </div>
+      </section>
       <section class="gestao-view vip-admin" data-page="vip" hidden>
         <div class="vip-admin-hero"><span>RELACIONAMENTO &amp; MARKETING</span><h2>Clube VIP Anarosa</h2><p>Transforme compradores em clientes recorrentes.</p><a class="btn btn-outline" href="../vip/" target="_blank" rel="noopener">Prévia da página pública ↗</a></div>
         <p data-vip-status role="status" class="vip-admin-status"></p>
@@ -620,6 +647,7 @@
   <script src="js/meta-ads.js"></script>
   <script src="js/vip-club.js"></script>
   <script src="js/crm.js"></script>
+  <script src="js/campaigns.js"></script>
   <script src="js/gestao.js?v=20261211-smart-product-search"></script>
 </body>
 </html>

@@ -11,6 +11,8 @@ const files = [
   'vip/vip.js',
   'gestao/js/vip-club.js',
   'gestao/js/crm.js',
+  'gestao/js/campaigns.js',
+  'gestao/css/campaigns.css',
   'gestao/css/crm.css',
   'gestao/css/vip-club.css',
   'produto.html',

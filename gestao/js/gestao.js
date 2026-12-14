@@ -376,11 +376,11 @@
   // ---------------------------------------------------------------
   const PAGE_TITLES = {
     dashboard: 'Visão geral', pedidos: 'Pedidos', produtos: 'Produtos', anuncios: 'Anúncios',
-    clientes: 'Clientes', crm: 'CRM e Marketing', vip: 'Clube VIP', integracao: 'Integrações', configuracoes: 'Configurações',
+    clientes: 'Clientes', crm: 'CRM e Marketing', marketing: 'Campanhas e cupons', vip: 'Clube VIP', integracao: 'Integrações', configuracoes: 'Configurações',
   };
   const LOADERS = {
     dashboard: loadDashboard, pedidos: loadOrders, produtos: loadProducts, anuncios: () => { window.MarketplaceListings?.load(); window.AnarosaMetaAds?.load(); },
-    clientes: loadCustomers, crm: () => window.AnarosaCRM?.enter(), vip: () => window.AnarosaVip?.load(), integracao: loadIntegration, configuracoes: loadSettings,
+    clientes: loadCustomers, crm: () => window.AnarosaCRM?.enter(), marketing: () => window.AnarosaMarketing?.load(), vip: () => window.AnarosaVip?.load(), integracao: loadIntegration, configuracoes: loadSettings,
   };
 
   function currentPage() {
@@ -403,6 +403,7 @@
     if(page!=='configuracoes')leaveSecurity();
     if(page!=='vip')window.AnarosaVip?.clear();
     if(page!=='crm')window.AnarosaCRM?.clear();
+    if(page!=='marketing')window.AnarosaMarketing?.clear();
     const loader = LOADERS[page];
     if (loader) loader();
   }
