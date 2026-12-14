@@ -10,6 +10,8 @@ const files = [
   'vip/vip.css',
   'vip/vip.js',
   'gestao/js/vip-club.js',
+  'gestao/js/crm.js',
+  'gestao/css/crm.css',
   'gestao/css/vip-club.css',
   'produto.html',
   'checkout.html',

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/gestao.css?v=20261211-smart-product-search">
   <link rel="stylesheet" href="css/product-editor.css?v=20261209-fixed-textareas">
   <link rel="stylesheet" href="css/vip-club.css">
+  <link rel="stylesheet" href="css/crm.css">
 </head>
 <body>
 
@@ -83,6 +84,7 @@
         <a href="#/anuncios" data-nav="anuncios"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v14H4z M7 7V4h10v3 M9 13h6 M12 10v6"/></svg>Anúncios<span class="nav-chevron">›</span></a>
         <a href="#/pedidos" data-nav="pedidos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4Z M8 8V6a4 4 0 0 1 8 0v2"/></svg>Pedidos<span class="nav-chevron">›</span></a>
         <a href="#/clientes" data-nav="clientes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3Z"/></svg>Clientes<span class="nav-chevron">›</span></a>
+        <a href="#/crm" data-nav="crm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 3h5v5M21 3l-5 5M17 13h4v8h-4"/></svg>CRM e Marketing<span class="nav-chevron">›</span></a>
         <a href="#/vip" data-nav="vip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z M5 22h14"/></svg>Clube VIP<span class="nav-chevron">›</span></a>
         <a href="#/integracao" data-nav="integracao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 5-5a4 4 0 0 1 6 6l-3 3 M16 12l-5 5a4 4 0 0 1-6-6l3-3"/></svg>Integrações<span class="nav-chevron">›</span></a>
         <a href="#/configuracoes" data-nav="configuracoes"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/></svg>Configurações<span class="nav-chevron">›</span></a>
@@ -342,6 +344,16 @@
       </section>
 
       <!-- ---------------- INTEGRAÇÃO ---------------- -->
+      <section class="gestao-view vip-admin crm-view" data-page="crm" hidden>
+        <div class="vip-admin-hero"><span>ANAROSA · INTELIGÊNCIA COMERCIAL</span><h2>Conheça seus clientes.</h2><p>Entenda quem compra, quem retorna e onde estão as próximas oportunidades de venda.</p><button type="button" class="btn btn-primary" data-crm-refresh>Consultar Bling</button><p class="crm-caption">Contatos ativos e pedidos Atendidos dos últimos 365 dias. Não representa recebimentos financeiros.</p></div>
+        <p data-crm-status role="status" class="vip-admin-status">Consulte o Bling para iniciar.</p>
+        <div data-crm-content hidden>
+          <div class="vip-admin-metrics crm-metrics"><div><small>Contatos ativos</small><strong data-crm-metric="contacts">—</strong></div><div><small>Compradores no período</small><strong data-crm-metric="buyers">—</strong></div><div><small>Compradores recorrentes</small><strong data-crm-metric="repeat">—</strong></div><div><small>Sem compra há 60+ dias</small><strong data-crm-metric="inactive">—</strong></div><div><small>Ticket médio de pedidos</small><strong data-crm-metric="ticket">—</strong></div><div><small>Valor dos pedidos</small><strong data-crm-metric="revenue">—</strong></div></div>
+          <div class="crm-section"><h3>Segmentos de relacionamento</h3><p>Selecione um perfil para explorar os contatos. Limiares iniciais: 2 compras para recorrência, R$ 500 em pedidos para alto valor e 60 dias sem compra para reativação.</p><div class="crm-chips" role="group" aria-label="Segmentos"><button type="button" data-crm-segment="all" aria-pressed="true">Todos <span data-crm-count="all"></span></button><button type="button" data-crm-segment="repeat" aria-pressed="false">Recorrentes <span data-crm-count="repeat"></span></button><button type="button" data-crm-segment="high" aria-pressed="false">Alto valor <span data-crm-count="high"></span></button><button type="button" data-crm-segment="inactive" aria-pressed="false">Reativação <span data-crm-count="inactive"></span></button><button type="button" data-crm-segment="new" aria-pressed="false">Compra recente <span data-crm-count="new"></span></button><button type="button" data-crm-segment="none" aria-pressed="false">Sem compra no período <span data-crm-count="none"></span></button></div>
+          <div class="crm-filters"><input type="search" data-crm-search placeholder="Buscar nome ou ID Bling" aria-label="Buscar contato"><select data-crm-consent aria-label="Autorização de marketing"><option value="all">Todas as autorizações</option><option value="active">VIP confirmado</option><option value="pending">VIP pendente</option><option value="withdrawn">Cancelado</option><option value="unknown">Não comprovada</option></select><select data-crm-sort aria-label="Ordenar contatos"><option value="recent">Última compra</option><option value="spent">Maior valor</option><option value="frequency">Mais compras</option><option value="name">Nome</option></select></div><p data-crm-results></p><div data-crm-list></div><div class="vip-admin-pages"><button type="button" class="btn btn-outline" data-crm-prev>Anterior</button><button type="button" class="btn btn-outline" data-crm-next>Próxima</button></div></div>
+          <div class="crm-section"><h3>Marketing por segmento</h3><p>Prepare uma mensagem para publicações e contatos com consentimento confirmado. Não envie publicidade a contatos sem autorização; nenhum disparo automático será realizado.</p><label>Mensagem<textarea data-crm-copy rows="6" aria-label="Rascunho de campanha"></textarea></label><div class="vip-admin-actions"><button type="button" class="btn btn-primary" data-crm-copy-btn>Copiar rascunho</button><a class="btn btn-outline" href="#/vip">Gerenciar autorizações VIP</a></div><p>Os contatos sem histórico podem incluir fornecedores e outros cadastros do Bling. Não são considerados clientes compradores.</p></div>
+        </div>
+      </section>
       <section class="gestao-view vip-admin" data-page="vip" hidden>
         <div class="vip-admin-hero"><span>RELACIONAMENTO &amp; MARKETING</span><h2>Clube VIP Anarosa</h2><p>Transforme compradores em clientes recorrentes.</p><a class="btn btn-outline" href="../vip/" target="_blank" rel="noopener">Prévia da página pública ↗</a></div>
         <p data-vip-status role="status" class="vip-admin-status"></p>
@@ -607,6 +619,7 @@
   <script src="js/mercadolivre-connect.js"></script>
   <script src="js/meta-ads.js"></script>
   <script src="js/vip-club.js"></script>
+  <script src="js/crm.js"></script>
   <script src="js/gestao.js?v=20261211-smart-product-search"></script>
 </body>
 </html>
