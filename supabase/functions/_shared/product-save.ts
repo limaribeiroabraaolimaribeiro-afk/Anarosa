@@ -1,9 +1,9 @@
 import type { Handler } from './context.ts';
 import { requireAdminUser } from './admin-user-auth.ts';
-import { buildProductEditorPayload, productRevision, validateMerchandising } from './product-editor.ts';
+import { buildProductEditorPayload, productRevision, validateMerchandising, requireCostSupplier, matchesPersistedCost } from './product-editor.ts';
 import { canWriteProductImages } from './product-image-permission.ts';
 import { json, methodNotAllowed } from './responses.ts';
-import { ValidationError } from './errors.ts';
+import { IntegrationError, ValidationError } from './errors.ts';
 import { syncProductById } from './sync-service.ts';
 import { runAdminMutation } from './admin-mutation.ts';
 
@@ -36,6 +36,15 @@ export function productSave(update: boolean): Handler {
         current,
         await canWriteProductImages(ctx.tokenStore),
       );
+      const costRequested = body.precoCusto !== undefined;
+      let costSupplier: string | null = null;
+      if (costRequested) {
+        if (!update || !current) throw new ValidationError('Crie o produto e vincule o fornecedor real antes de registrar o custo.');
+        if (Object.keys(payload).some(k => k !== 'fornecedor') || merchandising) {
+          throw new ValidationError('Edite o preço de custo em uma operação separada, sem outros campos.');
+        }
+        costSupplier = requireCostSupplier(current);
+      }
       if (body.categoriaId && !await ctx.repo.findCategoryIdByBlingId(body.categoriaId)) {
         throw new ValidationError('Categoria não encontrada.');
       }
@@ -53,11 +62,26 @@ export function productSave(update: boolean): Handler {
         throw new ValidationError('SKU já cadastrado no Bling. Use um código único.');
       }
       await submitted();
-      const result = update
+      const result = costSupplier
+        ? await ctx.client().patchProductSupplierCost(costSupplier, body.precoCusto)
+        : update
         ? await ctx.client().patchProduct(body.blingId, payload)
         : await ctx.client().createProduct(payload);
       const id = update ? body.blingId : String(result.data?.id ?? '');
       if (!id) throw new Error('product_save_no_id');
+      let verifiedCost: Record<string, unknown> = {};
+      if (costSupplier) {
+        const confirmed = (await ctx.client().getProductById(id)).data;
+        if (!matchesPersistedCost(confirmed, body.precoCusto, costSupplier) ||
+            confirmed.preco !== current?.preco || confirmed.codigo !== current?.codigo) {
+          // A remote request was sent: the existing durable operation guard
+          // requires reconciliation rather than claiming success or retrying.
+          throw new IntegrationError('cost_not_verified',
+            'Bling respondeu à atualização, mas o custo, fornecedor ou preço de venda não foi confirmado na releitura. Confira no Bling; não repita automaticamente.',
+            409);
+        }
+        verifiedCost = { costVerified: true, precoCusto: body.precoCusto };
+      }
       ctx.logger.info('admin.product_save', 'Produto salvo no Bling', {
         entityType: 'product',
         entityId: id,
@@ -74,11 +98,12 @@ export function productSave(update: boolean): Handler {
         return {
           ok: true,
           blingId: id,
+          ...verifiedCost,
           syncPending: true,
           message: 'Salvo no Bling. A atualização da vitrine está pendente; não crie o produto novamente.',
         };
       }
-      return { ok: true, blingId: id, message: 'Salvo no Bling e sincronizado.' };
+      return { ok: true, blingId: id, ...verifiedCost, message: 'Salvo no Bling e sincronizado.' };
     });
     return json(req, saved, saved.syncPending ? 202 : update ? 200 : 201);
   };
