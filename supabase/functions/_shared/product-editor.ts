@@ -9,6 +9,7 @@ export function productEditorView(raw: Row) {
     sku: raw.codigo ?? '',
     preco: raw.preco,
     precoCusto: raw.fornecedor?.precoCusto ?? null,
+    fornecedorPadrao: Number(raw.fornecedor?.id) > 0 ? { vinculoId: String(raw.fornecedor.id), contatoId: String(raw.fornecedor?.contato?.id ?? ''), nome: raw.fornecedor?.contato?.nome ?? '' } : null,
     categoriaId: raw.categoria?.id ? String(raw.categoria.id) : '',
     marca: raw.marca ?? '',
     unidade: raw.unidade ?? 'UN',
@@ -84,6 +85,20 @@ export function validateMerchandising(raw: Row): {
   return { tags: [...data.tags], colecao, segmento, precoPromocional, ...(videos !== undefined ? { videos } : {}) };
 }
 
+/** Custo de cadastro pertence ao vínculo padrão do produto, não ao PATCH genérico. */
+export function requireCostSupplier(raw: Row): string {
+  const id = String(raw.fornecedor?.id ?? '');
+  if (!/^[1-9]\d{0,15}$/.test(id)) {
+    throw new ValidationError('Produto sem fornecedor padrão vinculado no Bling. Vincule o fornecedor real antes de editar o preço de custo. Nenhum dado foi alterado.');
+  }
+  return id;
+}
+export function matchesPersistedCost(raw: Row, expected: number, supplierId: string): boolean {
+  return String(raw.fornecedor?.id ?? '') === supplierId &&
+    typeof raw.fornecedor?.precoCusto === 'number' &&
+    Number.isFinite(raw.fornecedor.precoCusto) &&
+    Math.round(raw.fornecedor.precoCusto * 100) === Math.round(expected * 100);
+}
 export const productRevision = (raw: Row) => sha256Hex(JSON.stringify({ ...productEditorView(raw), fornecedor: raw.fornecedor ?? null }));
 export function buildProductEditorPayload(raw: Row, current: Row | null = null, imagesAllowed = false): Row {
   // PATCH: validate the complete identity against the current record, but
