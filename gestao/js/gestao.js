@@ -132,7 +132,8 @@
     if(factor&&!factor.busy)window.GestaoAuth.cancelMfa(factor.id).catch(()=>{});
   }
   async function authorizePanel(){
-    const state=await window.GestaoAuth.mfaState();
+    let state;
+    try{state=await window.GestaoAuth.mfaState();}catch(err){const issue=new Error('Não foi possível verificar a autenticação da sessão.');issue.stage='mfa_state';issue.status=err?.status;throw issue;}
     if(needsMfa(state)){
       if(!state.factors.length)throw Error('Autenticador não compatível.');
       appView.hidden=true;loginView.hidden=false;loginForm.reset();loginForm.hidden=true;recoveryForm.hidden=true;mfaLogin.hidden=false;
@@ -140,7 +141,9 @@
       for(const f of state.factors){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||'Aplicativo autenticador';select.append(o);}
       $('[data-mfa-code]').value='';$('[data-mfa-error]').hidden=true;$('[data-mfa-code]').focus();return false;
     }
-    await window.GestaoApi.getDashboardSummary();
+    let authorization;
+    try{authorization=await window.GestaoApi.getDashboardSummary();}catch(err){err.stage='admin_dashboard';throw err;}
+    if(authorization?.ok!==true||!authorization.summary){const issue=new Error('Resposta administrativa inválida.');issue.stage='admin_dashboard';throw issue;}
     mfaLogin.hidden=true;return true;
   }
   mfaLogin.addEventListener('submit',async e=>{
@@ -281,7 +284,12 @@
         if (err?.status === 401 || err?.status === 403) {
           message = 'Senha aceita, mas esta conta não tem acesso ao painel. Verifique a permissão administrativa.';
         } else {
-          message = 'Senha aceita, mas não foi possível abrir o painel. Verifique sua conexão e tente novamente.';
+          message = err?.stage==='mfa_state'
+            ? 'Senha aceita, mas não foi possível verificar a sessão. Tente entrar novamente.'
+            : err?.stage==='admin_dashboard'
+              ? 'Senha aceita, mas o serviço administrativo não respondeu corretamente. Tente novamente.'
+              : 'Senha aceita, mas não foi possível abrir o painel. Tente novamente.';
+          console.warn('[Gestao] login não concluído', {stage:err?.stage||'startup',status:err?.status||0});
         }
       } else if (err?.code === 'invalid_credentials' || err?.status === 400) {
         message = 'E-mail ou senha inválidos.';
