@@ -21,7 +21,7 @@ serve(async (req, ctx) => {
   if (!/^[1-9]\d{0,15}$/.test(id)) throw new ValidationError('Produto inválido.');
   const { data } = await ctx.client().getProductById(id);
   const merchandising = await ctx.repo.getMerchandisingByBlingId(id);
-  const cost = await readUnitCost(ctx,id,String(data.codigo??''));
+  const cost = data.codigo ? await readUnitCost(ctx,id,String(data.codigo)) : {precoCusto:null,revision:null};
   return json(req, {
     ok: true,
     product: { ...productEditorView(data), precoCustoBling: productEditorView(data).precoCusto, precoCusto: cost.precoCusto, custoRevision: cost.revision, custoSource: 'gestao', merchandising: merchandising ?? {
