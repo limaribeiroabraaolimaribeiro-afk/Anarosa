@@ -631,10 +631,11 @@ const actions: Record<string,Tool> = {
       {...jsonParams(a,['nome','sku','preco','marca','categoriaId','descricaoCurta','descricaoComplementar','ativo','images','variacoes','gtin','unidade','tributacao','dimensoes','pesoLiquido','pesoBruto','volumes']),operationKey:a.operationKey});},
   },
   atualizar_produto: {
-    description:'Atualizar somente os campos confirmados de produto existente no Bling, inclusive pesos em kg, dimensões, GTIN e dados fiscais. Consulte detalhar_produto para obter revisão; omita campos inalterados. Não invente NCM, origem, medidas nem estoque. Exige confirmação e UUID de idempotência.',
+    description:'Atualizar somente os campos confirmados de produto existente no Bling, inclusive preço de custo unitário em BRL, pesos em kg, dimensões, GTIN e dados fiscais. Para custo por tamanho, use o ID Bling da própria variação, não o produto pai. Consulte detalhar_produto para obter revisão; omita campos inalterados. Não invente NCM, origem, medidas nem estoque. Exige confirmação e UUID de idempotência.',
     schema:properties({confirmar:S.bool('Confirmação explícita'),operationKey:S.str('UUID persistente',40),
       blingId:S.str('ID Bling',19),revision:S.str('Revisão retornada ao consultar cadastro',100),
-      nome:S.str('Nome real'),sku:S.str('SKU atual'),preco:S.number('Preço base confirmado'),
+      nome:S.str('Nome real'),sku:S.str('SKU atual'),preco:S.number('Preço de venda confirmado'),
+      precoCusto:{type:'number',minimum:0,description:'Preço de custo unitário em BRL, até duas casas decimais; não altera preço de venda nem estoque'},
       descricaoCurta:S.str('Descrição curta',500),descricaoComplementar:S.str('Descrição completa',7000),marca:S.str('Marca',100),
       categoriaId:S.str('Categoria Bling',19),ativo:S.bool('Ativo ou inativo'),
       variacoes:S.arr('Manter todas variações existentes com IDs; desativar em vez de apagar'),
@@ -648,7 +649,7 @@ const actions: Record<string,Tool> = {
     },['confirmar','operationKey','blingId','revision']),
     action:(a,t)=>{yes(a);operationId(a);validBlingId(a.blingId);
       return requestAdmin('admin-product-update',t,undefined,
-        {...jsonParams(a,['blingId','revision','nome','sku','preco','descricaoCurta','descricaoComplementar','marca','categoriaId','ativo','variacoes','images','gtin','unidade','tributacao','dimensoes','pesoLiquido','pesoBruto','volumes']),operationKey:a.operationKey});},
+        {...jsonParams(a,['blingId','revision','nome','sku','preco','precoCusto','descricaoCurta','descricaoComplementar','marca','categoriaId','ativo','variacoes','images','gtin','unidade','tributacao','dimensoes','pesoLiquido','pesoBruto','volumes']),operationKey:a.operationKey});},
   },
   ajustar_estoque: {
     description:'Registrar entrada, saída ou balanço por SKU/depósito no Bling e sincronizar saldo. Exige confirmação explícita; nunca definir números presumidos.',
