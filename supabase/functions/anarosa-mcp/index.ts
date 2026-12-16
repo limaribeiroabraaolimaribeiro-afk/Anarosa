@@ -454,6 +454,25 @@ const actions: Record<string,Tool> = {
       return {ok:true,blingId,entries:singles,duplicateSkus:[...new Set(duplicates)],unresolved,next,message:unresolved?'Reconcilie publicação pendente antes de continuar.':'Fila consultada; nenhuma publicação executada.'};
     },
   },
+  mercadolivre_rentabilidade: {
+    description:'Calcular resultado unitário estimado com custo privado da Gestão e tarifa oficial Mercado Livre, após confirmar SKU do anúncio próprio. Não altera anúncios. Exclui frete, impostos e outras cobranças; não é lucro líquido.',
+    schema:properties({blingId:S.str('ID do produto ou variação na Gestão',19),id:S.str('Código MLB do anúncio',30)},['blingId','id']),readOnly:true,openWorld:true,
+    action:async(a,t)=>{
+      const cost=await requestAdmin('admin-product-detail',t,{id:validBlingId(a.blingId),costOnly:1}) as any;
+      if(cost.ok!==true||typeof cost.precoCusto!=='number'||!Number.isFinite(cost.precoCusto)||cost.precoCusto<0)return {ok:false,message:'Cadastre o custo unitário na Gestão primeiro.'};
+      const id=requiredText(a,'id',30).toUpperCase();
+      if(!/^MLB[0-9]{8,16}$/.test(id))throw Error('Código MLB inválido.');
+      const d=await requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'detail',id}) as any;
+      const item=d.item;
+      const matches=(item?.attributes||[]).some((x:any)=>x.id==='SELLER_SKU'&&x.value_name===cost.sku)||(item?.variations||[]).some((v:any)=>(v.attributes||[]).some((x:any)=>x.id==='SELLER_SKU'&&x.value_name===cost.sku));
+      if(d.ok!==true||!matches)return {ok:false,message:'SKU não confirmado no anúncio; nenhuma estimativa calculada.'};
+      const q=await requestAdmin('mercadolivre-oauth-callback',t,undefined,{action:'fees',id}) as any;
+      if(q.ok!==true||q.itemId!==id||q.currency!=='BRL'||typeof q.price!=='number'||!Number.isFinite(q.price)||q.price<=0||q.price!==item.price)return {ok:false,message:'Preço ou tarifa não confirmado.'};
+      const round=(v:number)=>Math.round(v*100)/100;
+      const quotes=(q.quotes||[]).filter((x:any)=>x.available===true&&typeof x.saleFee==='number'&&Number.isFinite(x.saleFee)&&x.saleFee>=0).map((x:any)=>({type:x.type,saleFee:x.saleFee,resultBeforeShippingAndTax:round(q.price-cost.precoCusto-x.saleFee),marginBeforeShippingAndTaxPercent:round((q.price-cost.precoCusto-x.saleFee)/q.price*100)}));
+      return {ok:quotes.length>0,sku:cost.sku,itemId:id,price:q.price,precoCusto:cost.precoCusto,source:'Gestão Anarosa + Mercado Livre listing_prices API',quotes,notice:'Estimativa por unidade antes de frete, impostos e outras despesas. Não altera anúncios.'};
+    },
+  },
   mercadolivre_comparar_modalidades: {
     description:'Consultar a cotação de tarifa por venda do Mercado Livre para Clássico e Premium do anúncio MLB informado, com detalhes de comissão. Somente leitura; nunca altera tipo de anúncio nem promete parcelamento.',
     schema:properties({id:S.str('ID MLB do anúncio',30)},['id']),readOnly:true,openWorld:true,
