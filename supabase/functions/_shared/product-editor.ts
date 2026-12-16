@@ -8,6 +8,7 @@ export function productEditorView(raw: Row) {
     nome: raw.nome,
     sku: raw.codigo ?? '',
     preco: raw.preco,
+    precoCusto: raw.fornecedor?.precoCusto ?? null,
     categoriaId: raw.categoria?.id ? String(raw.categoria.id) : '',
     marca: raw.marca ?? '',
     unidade: raw.unidade ?? 'UN',
@@ -83,7 +84,7 @@ export function validateMerchandising(raw: Row): {
   return { tags: [...data.tags], colecao, segmento, precoPromocional, ...(videos !== undefined ? { videos } : {}) };
 }
 
-export const productRevision = (raw: Row) => sha256Hex(JSON.stringify(productEditorView(raw)));
+export const productRevision = (raw: Row) => sha256Hex(JSON.stringify({ ...productEditorView(raw), fornecedor: raw.fornecedor ?? null }));
 export function buildProductEditorPayload(raw: Row, current: Row | null = null, imagesAllowed = false): Row {
   // PATCH: validate the complete identity against the current record, but
   // write only fields explicitly supplied by the caller.
@@ -101,6 +102,23 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
     for (const [input, output] of [['nome','nome'],['sku','codigo'],['preco','preco'],['ativo','situacao'],['marca','marca'],['descricaoCurta','descricaoCurta']]) {
       if (raw[input] === undefined) delete out[output];
     }
+  }
+  if (raw.precoCusto !== undefined) {
+    const cost = raw.precoCusto;
+    if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0 ||
+      !Number.isSafeInteger(Math.round(cost * 100)) ||
+      Math.abs(cost * 100 - Math.round(cost * 100)) > 1e-7) {
+      throw new ValidationError('Preço de custo inválido. Informe um valor em BRL com até duas casas decimais.');
+    }
+    // Bling v3: custo unitário pertence ao objeto fornecedor, não a preco.
+    // Preserve o vínculo existente e o preço de compra, sem inventar fornecedor.
+    const old = current?.fornecedor ?? {};
+    const supplier: Row = { precoCusto: Math.round(cost * 100) / 100 };
+    if (typeof old.id === 'number' && old.id > 0) supplier.id = old.id;
+    if (typeof old.contato?.id === 'number' && old.contato.id > 0) supplier.contato = { id: old.contato.id };
+    if (typeof old.codigo === 'string' && old.codigo) supplier.codigo = old.codigo;
+    if (typeof old.precoCompra === 'number' && Number.isFinite(old.precoCompra)) supplier.precoCompra = old.precoCompra;
+    out.fornecedor = supplier;
   }
   if (raw.unidade != null && String(raw.unidade).trim() !== '') {
     const unidade = String(raw.unidade).trim().toUpperCase();
@@ -212,6 +230,7 @@ export function buildProductEditorPayload(raw: Row, current: Row | null = null, 
         throw new ValidationError('Variação não pertence ao produto ou está repetida.');
       }
       ids.add(v.id);
+      if (v.precoCusto !== undefined) throw new ValidationError('Atualize o preço de custo de cada variação diretamente pelo seu ID Bling.');
       const data = validateProductAdminInput({ nome: v.nome, sku: v.sku, preco: v.preco, ativo: v.ativo });
       if (!data.sku || skus.has(data.sku.toLowerCase())) {
         throw new ValidationError('Cada variação precisa de SKU único.');
