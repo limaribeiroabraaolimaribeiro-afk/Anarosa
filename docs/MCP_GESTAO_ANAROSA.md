@@ -89,6 +89,19 @@ Para chamadas que criam/modificam algo, exigir `confirmar=true`.
 Para cadastro, atualização e estoque, o argumento `operationKey`
 deve ser UUID estável, reutilizado em tentativas repetidas.
 
+### Padrão de galeria comercial
+Quando o administrador pedir para melhorar ou criar fotos de um produto, use
+`planejar_galeria_produto` e adote **5 imagens finais individuais por produto/cor**.
+Uma quantidade explicitamente solicitada de 1 a 12 prevalece. Ordem sugerida:
+capa, vista complementar, ângulo alternativo, textura e acabamento.
+Use as referências reais; não invente costas, logotipos, estampas, cores ou
+detalhes invisíveis. Substitua vistas sem referência por enquadramentos
+comprovados ou solicite fotos adicionais. Priorize arquivos quadrados e
+resolução de 1200 × 1200 ou superior quando disponível, sem colagem.
+O planejamento não cria bytes: o ChatGPT deve usar edição visual disponível
+e apresentar os arquivos separadamente. Não aumenta o limite da API paga
+nem autoriza uso de créditos, importação, vinculação ou publicação automática.
+
 ### Geração opcional de imagem
 O MCP aceita `OPENAI_API_KEY` como segredo **apenas no Supabase Edge
 Functions**, não na web nem no GitHub. Nunca cole esse segredo no chat.
