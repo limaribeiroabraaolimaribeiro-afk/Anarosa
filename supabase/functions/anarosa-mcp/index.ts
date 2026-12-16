@@ -15,6 +15,7 @@
 import { getServiceClient } from '../_shared/supabase.ts';
 import { AdminAccessError, requireAdminUser } from '../_shared/admin-user-auth.ts';
 import { mcpAuthFailure } from '../_shared/mcp-auth-response.ts';
+import { GALLERY_INSTRUCTIONS, planGallery } from '../_shared/mcp-photo-gallery.ts';
 
 type Args = Record<string, unknown>;
 type JsonRpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Args };
@@ -820,8 +821,22 @@ const actions: Record<string,Tool> = {
     schema:properties({confirmar:S.bool('Administrador autorizou vincular este vídeo ao produto'),blingId:S.str('ID numérico do produto principal Bling',19),sku:S.str('SKU confirmado',160),url:S.str('URL HTTPS do vídeo no Storage ANAROSA',1024)},['confirmar','blingId','sku','url']),
     action:attachProductVideo,
   },
+  planejar_galeria_produto: {
+    description:'Use quando o usuário pedir melhorar/criar fotos de um produto. Padrão 5 imagens individuais por produto/cor; quantidade explícita de 1 a 12 substitui o padrão. Retorna plano para edição visual com referências reais; depois crie as imagens, não apenas o briefing. Não publica nem gera bytes, e não autoriza API paga.',
+    schema:properties({produto:S.str('Nome real do produto',120),blingId:S.str('ID confirmado do produto/variação, opcional',19),quantidade:{type:'integer',minimum:1,maximum:12,default:5,description:'Quantidade de imagens finais separadas; omita para usar 5'}}),readOnly:true,
+    action:async(a,t)=>{
+      const plan=planGallery(a.quantidade);
+      if(a.blingId!==undefined){
+        const detail=await requestAdmin('admin-product-detail',t,{id:validBlingId(a.blingId)}) as any;
+        if(detail.ok!==true||!detail.product)return {ok:false,message:'Produto não confirmado; consulte a referência real antes de criar.'};
+        const p=detail.product;
+        return {ok:true,produto:p.nome,sku:p.sku,referencias:p.images||[],...plan};
+      }
+      return {ok:true,produto:toText(a.produto,120)||null,...plan,referencias:'Utilize as imagens reais anexadas ou consultadas na conversa.'};
+    },
+  },
   sugerir_titulo_e_briefing: {
-    description:'Gerar títulos iniciais e briefing de fotos a partir de atributos comprovados. Você, ChatGPT, pode melhorar a redação e criar a imagem visual antes de enviá-la via importar_imagem_gerada. Não inventar materiais, marcas nem características.',
+    description:'Gerar títulos iniciais e briefing de fotos a partir de atributos comprovados. Galeria padrão: 5 fotos individuais, salvo quantidade explícita. Use planejar_galeria_produto e crie as imagens com referências reais. Não inventar materiais, marcas nem características.',
     schema:properties({produto:S.str('Nome real do produto',120),marca:S.str('Marca confirmada',60),
       categoria:S.str('Categoria confirmada',80),cor:S.str('Cor confirmada',40),tamanho:S.str('Tamanho',25),
       diferenciais:S.str('Atributos comerciais confirmados',200)},['produto']),readOnly:true,
@@ -833,6 +848,7 @@ const actions: Record<string,Tool> = {
         description:[requiredText(a,'produto',120),details].filter(Boolean).join('. '),
         creativeBrief:'Fotografia comercial realista em fundo neutro da peça ' + title +
           ', com frente, costas e detalhes reais do tecido; não inventar logotipo, estampas ou características não presentes nas fotos fornecidas.',
+        galeria:planGallery(),
         notice:'Revisar informações reais e imagens antes de cadastrar. A ferramenta não gera bytes da foto automaticamente.' };
     },
   },
@@ -884,8 +900,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.9.2'},
-    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar.',
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.10.0'},
+    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. ' + GALLERY_INSTRUCTIONS,
   });
   if(data.method==='ping')return ok(data.id,{});
   if(data.method==='tools/list')return ok(data.id,{tools:toolIndex});
