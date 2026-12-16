@@ -12,6 +12,7 @@
   let revision = null, imagePermission = false, binaryUpload = false, videoPermission = false, imageIndex = 0, generation = 0;
   let pendingFiles = [], pendingPreviewUrls = [], pendingVideos = [], pendingVideoPreviewUrls = [];
   let savedProduct = null, ready = false, busy = false;
+  let costState = null, costRequest = 0, costBusy = false;
   page.className = 'product-workspace';
   // Keep the editor inside the authenticated app, including during session expiry.
   document.querySelector('.gestao-main').append(page);
@@ -65,6 +66,23 @@
             <div class="editor-category-field"><label for="editor-category">Categoria</label><div class="editor-select-with-action"><select id="editor-category" name="categoriaId" data-product-category-select><option value="">Sem categoria</option></select><button type="button" class="category-refresh" data-refresh-categories title="Atualizar categorias do Bling" aria-label="Atualizar categorias do Bling">↻</button></div></div>
             ${field('marca', 'Marca', 'maxlength="100" placeholder="Informe a marca"')}
           </div>
+        </section>
+        <section class="product-section" data-unit-cost-section hidden aria-labelledby="unit-cost-title">
+          <div class="section-heading"><div><h2 id="unit-cost-title">Custo unitário · Gestão</h2><p>Controle financeiro privado por SKU. Não depende de fornecedor ou Bling.</p></div></div>
+          <div class="editor-extra-grid">
+            <label>Produto / variação<select data-unit-cost-target></select></label>
+            <label>Custo unitário (R$)<input type="number" min="0" step="0.01" max="21474836.47" data-unit-cost-value disabled placeholder="Não cadastrado"></label>
+          </div>
+          <p class="field-note" data-unit-cost-margin></p>
+          <button type="button" class="btn btn-primary" data-unit-cost-save disabled>Salvar apenas custo</button>
+          <p class="field-note" data-unit-cost-status role="status" aria-live="polite"></p>
+          <details class="editor-advanced-disclosure"><summary>Rentabilidade no Mercado Livre</summary>
+            <p class="field-note">Consulte tarifas oficiais de um anúncio vinculado ao SKU escolhido. Não publica nem modifica o anúncio.</p>
+            <div class="editor-extra-grid">
+              <label>Código do anúncio MLB<input type="text" data-unit-cost-ml maxlength="20" placeholder="MLB1234567890"></label>
+              <button type="button" class="btn btn-outline" data-unit-cost-quote disabled>Consultar rentabilidade</button>
+            </div><div class="field-note" data-unit-cost-quote-result role="status" aria-live="polite"></div>
+          </details>
         </section>
         <section class="product-section editor-description-section" id="product-description" aria-labelledby="description-title">
           <div class="editor-field-heading"><span class="editor-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><h2 id="description-title">Descrição</h2></span></div>
@@ -394,6 +412,94 @@
     buttons.forEach(b=>{if(b.dataset.checkTarget===target)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');});
   }
   form.addEventListener('invalid',e=>{for(let d=e.target.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;},true);
+  function costControls() {
+    const disabled = !ready || busy || costBusy || !costState;
+    $('[data-unit-cost-target]').disabled = !ready || busy || costBusy;
+    $('[data-unit-cost-value]').disabled = disabled;
+    $('[data-unit-cost-save]').disabled = disabled;
+    $('[data-unit-cost-quote]').disabled = disabled || costState?.precoCusto == null;
+    $('[data-unit-cost-ml]').disabled = disabled;
+  }
+  function costMargin() {
+    const value = $('[data-unit-cost-value]').value;
+    const cost = Number(value), price = Number($('[data-unit-cost-target]').selectedOptions[0]?.dataset.price);
+    $('[data-unit-cost-margin]').textContent = value !== '' && Number.isFinite(cost) && Number.isFinite(price)
+      ? 'Margem bruta antes de taxas: ' + money(price-cost) + (price > 0 ? ' (' + ((price-cost)/price*100).toFixed(2).replace('.',',') + '%)' : '')
+      : 'Informe o custo para calcular a margem bruta.';
+  }
+  async function loadUnitCost() {
+    const key=++costRequest, id=$('[data-unit-cost-target]').value;
+    costState=null;costBusy=true;
+    $('[data-unit-cost-value]').value='';
+    $('[data-unit-cost-quote-result]').textContent='';
+    $('[data-unit-cost-status]').textContent='Consultando custo registrado…';
+    costControls();
+    try {
+      const result=await window.GestaoApi.getUnitCost(id);
+      if(key!==costRequest)return;
+      if(!result.ok||result.blingId!==id)throw new Error('Custo não confirmado.');
+      costState=result;
+      $('[data-unit-cost-value]').value=result.precoCusto??'';
+      $('[data-unit-cost-status]').textContent=result.precoCusto==null?'Custo ainda não cadastrado.':'Custo confirmado na Gestão Anarosa.';
+    }catch(err){
+      if(key===costRequest)$('[data-unit-cost-status]').textContent=err.message||'Falha ao consultar custo.';
+    }finally{if(key===costRequest){costBusy=false;costMargin();costControls();}}
+  }
+  async function saveUnitCost() {
+    if(!ready||busy||costBusy||!costState)return;
+    const input=$('[data-unit-cost-value]');
+    if(input.value===''||!input.checkValidity()){input.reportValidity();return;}
+    const value=Number(input.value);
+    if(!Number.isFinite(value)||value<0)return;
+    const state=costState,key=costRequest;
+    if(!confirm('Registrar '+money(value)+' de custo por unidade para o SKU '+state.sku+'? Nenhum preço de venda será alterado.'))return;
+    costBusy=true;costControls();
+    $('[data-unit-cost-status]').textContent='Salvando custo…';
+    try{
+      const result=await window.GestaoApi.saveUnitCost({blingId:state.blingId,sku:state.sku,precoCusto:value,revision:state.revision,operationKey:crypto.randomUUID()});
+      if(key!==costRequest)return;
+      if(!result.costVerified||result.precoCusto!==value)throw new Error('Gravação não confirmada.');
+      costState=result;
+      $('[data-unit-cost-value]').value=result.precoCusto;
+      $('[data-unit-cost-status]').textContent='Custo registrado e confirmado na Gestão.';
+      $('[data-unit-cost-quote-result]').textContent='';
+    }catch(err){
+      if(key!==costRequest)return;
+      const msg=err.message||'Gravação não confirmada.';
+      await loadUnitCost();
+      if($('[data-unit-cost-target]').value===state.blingId)$('[data-unit-cost-status]').textContent=msg+' Confira o valor relido antes de tentar novamente.';
+    }finally{if(key===costRequest){costBusy=false;costMargin();costControls();}}
+  }
+  async function quoteUnitCost() {
+    if(!ready||busy||costBusy||!costState||costState.precoCusto==null)return;
+    const id=$('[data-unit-cost-ml]').value.trim().toUpperCase(), resultEl=$('[data-unit-cost-quote-result]'), state=costState,key=costRequest;
+    if(!/^MLB[0-9]{8,16}$/.test(id)){resultEl.textContent='Informe um código MLB válido.';return;}
+    costBusy=true;costControls();resultEl.textContent='Consultando a API oficial…';
+    try{
+      const d=await window.GestaoApi.mercadoLivreControl('detail',{id});
+      const item=d.item;
+      const skuMatch=(item?.attributes||[]).some(a=>a.id==='SELLER_SKU'&&a.value_name===state.sku)||
+        (item?.variations||[]).some(v=>(v.attributes||[]).some(a=>a.id==='SELLER_SKU'&&a.value_name===state.sku));
+      if(!d.ok||!skuMatch)throw new Error('A API não confirmou o SKU no anúncio.');
+      const q=await window.GestaoApi.mercadoLivreControl('fees',{id});
+      if(!q.ok||q.itemId!==id||q.currency!=='BRL'||!Number.isFinite(q.price)||q.price!==item.price)throw new Error('Cotação não confirmada ou preço mudou.');
+      if(key!==costRequest)return;
+      resultEl.replaceChildren();
+      for(const quote of q.quotes||[]){
+        if(!quote.available||typeof quote.saleFee!=='number'||!Number.isFinite(quote.saleFee)||quote.saleFee<0)continue;
+        const line=document.createElement('p');
+        const margin=q.price-state.precoCusto-quote.saleFee;
+        line.textContent=(quote.type==='gold_pro'?'Premium':'Clássico')+': tarifa '+money(quote.saleFee)+' · resultado antes de frete e impostos '+money(margin);
+        resultEl.append(line);
+      }
+      if(!resultEl.children.length)resultEl.textContent='Tarifa indisponível.';
+    }catch(err){if(key===costRequest)resultEl.textContent=err.message||'Cotação indisponível.';}
+    finally{if(key===costRequest){costBusy=false;costControls();}}
+  }
+  $('[data-unit-cost-target]').addEventListener('change',loadUnitCost);
+  $('[data-unit-cost-value]').addEventListener('input',costMargin);
+  $('[data-unit-cost-save]').addEventListener('click',saveUnitCost);
+  $('[data-unit-cost-quote]').addEventListener('click',quoteUnitCost);
   form.addEventListener('input', (e) => {
     form.querySelectorAll('[data-v-sku],[data-v-size],[data-v-color]').forEach((input) => input.setCustomValidity(''));
     if (e.target === form.images) gallery(); else refresh();
@@ -483,6 +589,7 @@
     gallery();
     renderVideos();
     renderPendingVideos();
+    costControls();
   }
   window.AnaProductEditor = {
     reset() {
@@ -490,7 +597,13 @@
       filesInput.value = ''; videoInput.value = '';
       releasePreviews(); releaseVideoPreviews();
       pendingContainer.replaceChildren(); pendingVideoContainer.replaceChildren();
-      generation++;
+      generation++; costRequest++; costState=null; costBusy=false;
+      $('[data-unit-cost-section]').hidden=true;
+      $('[data-unit-cost-target]').replaceChildren();
+      $('[data-unit-cost-value]').value='';
+      $('[data-unit-cost-ml]').value='';
+      $('[data-unit-cost-status]').textContent='';
+      $('[data-unit-cost-quote-result]').textContent='';
       ready = false; busy = false; savedProduct = null; imagePermission = false; binaryUpload = false; videoPermission = false; revision = null; imageIndex = 0;
       form.querySelectorAll('[data-was-disabled]').forEach((el) => { el.disabled = el.dataset.wasDisabled === 'true'; delete el.dataset.wasDisabled; });
       $('[data-editor-variants]').replaceChildren();
@@ -523,7 +636,7 @@
       $('[data-save-merchandising]').hidden = true;
       setBusy(true);
     },
-    cancel() { pendingFiles = []; pendingVideos = []; filesInput.value = ''; videoInput.value = ''; releasePreviews(); releaseVideoPreviews(); pendingContainer.replaceChildren(); pendingVideoContainer.replaceChildren(); generation++; },
+    cancel() { pendingFiles = []; pendingVideos = []; filesInput.value = ''; videoInput.value = ''; releasePreviews(); releaseVideoPreviews(); pendingContainer.replaceChildren(); pendingVideoContainer.replaceChildren(); generation++; costRequest++; costState=null; costBusy=false; },
     setBusy,
     async load(id, listing) {
       const request = generation;
@@ -577,6 +690,19 @@
       $('[data-editor-stock]').dataset.wasDisabled = String(!id);
       $('[data-stock-availability]').textContent = id ? 'Os saldos da grade são os da listagem na abertura. Consulte e ajuste por depósito em “Ajustar estoque”. Salvar o cadastro não movimenta estoque.' : 'Salve o produto para cadastrar estoque no depósito existente.';
       ready = true; setBusy(false);
+      const target=$('[data-unit-cost-target]');
+      target.replaceChildren();
+      if(id){
+        const choices=(p.variacoes||[]).filter(v=>v.id&&v.sku);
+        for(const v of choices.length?choices:[{id,sku:p.sku,nome:p.nome,preco:p.preco}]){
+          if(!v.sku)continue;
+          const o=document.createElement('option');
+          o.value=String(v.id);o.dataset.price=String(v.preco??'');o.textContent=v.sku+' · '+(v.nome||'');
+          target.append(o);
+        }
+      }
+      $('[data-unit-cost-section]').hidden=!target.options.length;
+      if(target.options.length)void loadUnitCost();
       return true;
     },
     fail() { $('[data-editor-loading]').hidden = true; $('[data-product-status]').textContent = 'Não carregado'; $('[data-product-status-note]').textContent = 'Não foi possível consultar o produto. Reabra o cadastro para tentar novamente.'; },

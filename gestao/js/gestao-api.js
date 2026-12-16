@@ -58,6 +58,8 @@
     GestaoApiError,
     securityHistory:()=>call('admin-security-history'),
     getProductDetail:(id)=>call('admin-product-detail',{params:{id}}),
+    getUnitCost:(id)=>call('admin-product-detail',{params:{id,costOnly:1}}),
+    saveUnitCost:(body)=>call('admin-product-update',{body:{...body,action:'unit_cost'}}),
     stockHistory:(id)=>call('admin-stock-history',{params:{id}}),
     getDashboardSummary: () => call('admin-dashboard-summary'),
     listOrders: (params) => call('admin-orders', { params }),
