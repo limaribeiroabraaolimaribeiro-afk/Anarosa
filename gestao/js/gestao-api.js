@@ -37,15 +37,19 @@
     if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
 
     let res;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       res = await fetch(url.toString(), {
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: controller.signal,
         method: method || (body !== undefined ? 'POST' : 'GET'),
         headers,
         ...(body !== undefined ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
       });
     } catch (err) {
-      throw new GestaoApiError('Falha de rede ao contatar o painel.', 0, null);
+      throw new GestaoApiError(err?.name==='AbortError'?'Tempo limite ao contatar o painel.':'Falha de rede ao contatar o painel.', 0, null);
+    } finally {
+      clearTimeout(timer);
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
