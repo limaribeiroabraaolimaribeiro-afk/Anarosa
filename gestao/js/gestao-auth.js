@@ -71,11 +71,31 @@
     if(error)throw error;
   }
   async function mfaState(){
-    const mfa=assertClient().auth.mfa;
-    const [level,list]=await Promise.all([mfa.getAuthenticatorAssuranceLevel(),mfa.listFactors()]);
-    if(level.error||list.error)throw level.error||list.error;
-    if(!level.data||!list.data)throw Error('Estado de autenticação indisponível.');
-    return {current:level.data.currentLevel,next:level.data.nextLevel,factors:(list.data.totp||[]).filter(f=>f.status==='verified')};
+    // One authoritative Auth lookup, using the same session token. Avoid
+    // parallel SDK session locks and legacy MFA helper JWT parsing.
+    const auth=assertClient().auth;
+    const sessionResult=await auth.getSession();
+    if(sessionResult.error)throw sessionResult.error;
+    const token=sessionResult.data?.session?.access_token;
+    if(typeof token!=='string')throw Error('Sessão indisponível.');
+    const result=await auth.getUser(token);
+    if(result.error||!result.data?.user?.id)throw result.error||Error('Usuário não confirmado.');
+    let claims;
+    try{
+      const part=token.split('.');
+      if(part.length!==3||!part[1])throw Error('JWT');
+      const encoded=part[1].replace(/-/g,'+').replace(/_/g,'/');
+      const bytes=Uint8Array.from(atob(encoded.padEnd(Math.ceil(encoded.length/4)*4,'=')),c=>c.charCodeAt(0));
+      claims=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    }catch{throw Error('Estado da sessão inválido.');}
+    if(claims.sub!==result.data.user.id||!['aal1','aal2'].includes(claims.aal))throw Error('Estado da sessão não confirmado.');
+    const factors=result.data.user.factors;
+    if(factors!=null&&!Array.isArray(factors))throw Error('Estado de autenticação indisponível.');
+    const verified=(factors||[]).filter(f=>f.status==='verified');
+    // UI routing only: the admin endpoint still checks authorization,
+    // active session and required AAL independently on every request.
+    return {current:claims.aal,next:verified.length?'aal2':claims.aal,
+      factors:verified.filter(f=>f.factor_type==='totp')};
   }
   async function enrollMfa(password){
     await confirmCurrentPassword(password);
