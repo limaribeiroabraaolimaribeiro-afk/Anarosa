@@ -3174,7 +3174,7 @@ Deno.serve(async(req:Request)=>{
       catch{fetched={ok:false,status:0};}
       if(!fetched.ok){quotes.push({type:typ,available:false,httpStatus:fetched.status||null});continue;}
       const val=Array.isArray(fetched.data)?fetched.data.find((v:any)=>v.listing_type_id===typ):fetched.data;
-      if(!val || val.listing_type_id!==typ){quotes.push({type:typ,available:false});continue;}
+      if(!val || val.listing_type_id!==typ || val.sale_fee_amount==null || !Number.isFinite(Number(val.sale_fee_amount)) || Number(val.sale_fee_amount)<0){quotes.push({type:typ,available:false});continue;}
       quotes.push({type:typ,available:true,name:val.listing_type_name,
         saleFee:Number(val.sale_fee_amount),feeDetails:{
           fixedFee:val.sale_fee_details?.fixed_fee??null,
