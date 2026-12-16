@@ -405,3 +405,31 @@ test('restock interest is opt-in and owner managed',()=>{const h=fs.readFileSync
 test('cart recovery is optional and isolated from payment',()=>{const h=fs.readFileSync(path.join(root,'checkout.html'),'utf8'),j=fs.readFileSync(path.join(root,'js/checkout.js'),'utf8'),a=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8'),r=fs.readFileSync(path.join(root,'gestao/js/cart-recovery.js'),'utf8');assert.match(h,/name="recoveryConsent" type="checkbox"/);assert.doesNotMatch(h,/name="recoveryConsent"[^>]*required/);assert.match(j,/storefront-cart-recovery/);assert.match(j,/void stopRecovery\('close'\)/);assert.match(a,/data-nav="recuperacao"/);assert.match(r,/action:'check'/);assert.match(r,/action:'sent'/);});
 
 test('commercial dashboard is linked and distinguishes sales from opportunities',()=>{const h=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8'),j=fs.readFileSync(path.join(root,'gestao/js/commercial.js'),'utf8');assert.match(h,/data-nav="comercial"/);assert.match(h,/Não incluem vendas físicas/);assert.match(j,/estimativa, não receita/);assert.match(j,/commercialDashboard/);assert.match(j,/paid_missing_amount/);});
+
+
+test('mobile login verifies exact token, handles absent MFA and never trusts a mismatched identity', async()=>{
+ const vm=require('node:vm');
+ const jwt=(claims)=>'e30.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
+ const user={id:'user-a',factors:[]};
+ let token=jwt({sub:'user-a',aal:'aal1',name:'João'});
+ let observed;
+ const auth={getSession:async()=>({data:{session:{access_token:token}}}),getUser:async(t)=>{observed=t;return {data:{user}};}};
+ const window={ANAROSA_CONFIG:{supabaseUrl:'https://example.com',supabaseAnonKey:'public'},supabase:{createClient:()=>({auth})}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'gestao/js/gestao-auth.js'),'utf8'),{window,atob,TextDecoder,Uint8Array,console});
+ let state=await window.GestaoAuth.mfaState();
+ assert.equal(observed,token);assert.equal(state.current,'aal1');assert.equal(state.next,'aal1');assert.equal(state.factors.length,0);
+ user.factors=[{id:'factor-1',status:'verified',factor_type:'totp'}];
+ state=await window.GestaoAuth.mfaState();assert.equal(state.next,'aal2');assert.equal(state.factors[0].id,'factor-1');
+ token=jwt({sub:'user-a',aal:'aal2'});state=await window.GestaoAuth.mfaState();assert.equal(state.current,'aal2');
+ token=jwt({sub:'user-b',aal:'aal1'});await assert.rejects(()=>window.GestaoAuth.mfaState());
+ token=jwt({sub:'user-a'});await assert.rejects(()=>window.GestaoAuth.mfaState());
+ token='broken';await assert.rejects(()=>window.GestaoAuth.mfaState());
+});
+test('admin request works without AbortSignal.timeout and still sends the session token',async()=>{
+ const vm=require('node:vm');let received;
+ const window={ANAROSA_CONFIG:{supabaseUrl:'https://example.com',supabaseAnonKey:'public'},GestaoAuth:{getSession:async()=>({access_token:'test-session'})}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'gestao/js/gestao-api.js'),'utf8'),{window,URL,AbortController,setTimeout,clearTimeout,FormData,fetch:async(url,opts)=>{received={url,opts};return {ok:true,json:async()=>({ok:true,summary:{}})};},console});
+ const data=await window.GestaoApi.getDashboardSummary();
+ assert.equal(data.ok,true);assert.equal(received.opts.headers.Authorization,'Bearer test-session');assert.equal(received.opts.signal.aborted,false);
+ assert.match(received.url,/admin-dashboard-summary$/);
+});
