@@ -501,6 +501,12 @@ export class BlingClient {
   patchProduct(id: string, payload: Record<string, unknown>) {
     return this.request<BlingItemResponse>(`produtos/${encodeURIComponent(id)}`, { method: 'PATCH', operation: 'products.patch', body: payload });
   }
+  // Official partial update of an existing product/supplier association.
+  patchProductSupplierCost(id: string, precoCusto: number) {
+    return this.request<BlingItemResponse>(`produtos/fornecedores/${encodeURIComponent(id)}`, {
+      method: 'PATCH', operation: 'products.supplier.cost.patch', body: { precoCusto },
+    });
+  }
   findProductsBySku(skus: string[]) {
     return this.request<BlingListResponse>('produtos', { operation: 'products.find_sku', query: { codigos: skus, criterio: 5, limite: 100 } });
   }
