@@ -15,7 +15,7 @@
 import { getServiceClient } from '../_shared/supabase.ts';
 import { AdminAccessError, requireAdminUser } from '../_shared/admin-user-auth.ts';
 import { mcpAuthFailure } from '../_shared/mcp-auth-response.ts';
-import { GALLERY_INSTRUCTIONS, planGallery } from '../_shared/mcp-photo-gallery.ts';
+import { GALLERY_INSTRUCTIONS, planGallery, validateGalleryManifest } from '../_shared/mcp-photo-gallery.ts';
 
 type Args = Record<string, unknown>;
 type JsonRpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Args };
@@ -801,13 +801,13 @@ const actions: Record<string,Tool> = {
     action:generateImage,
   },
   importar_imagem_gerada: {
-    description:'Receber foto JÁ criada no ChatGPT ou outra ferramenta, em base64 JPG/PNG/WebP (máximo 3MB), validar pelo backend e guardar no Storage. Não gera imagem aqui; retorno traz URL para usar no cadastro.',
+    description:'Receber foto JÁ criada no ChatGPT ou outra ferramenta, em base64 JPG/PNG/WebP (máximo 3MB), validar pelo backend e guardar no Storage. Não gera imagem aqui; retorno traz URL para usar no cadastro. Para galerias, importe cada arquivo individualmente; não importe colagens e valide a quantidade de arquivos distintos.',
     schema:properties({confirmar:S.bool('Autorização para armazenar foto'),mime:{type:'string',enum:['image/jpeg','image/png','image/webp']},
       base64:S.str('Conteúdo binário base64 da imagem sem prefixo data URI',MAX_INPUT)},['confirmar','mime','base64']),
     action:uploadImage,
   },
   importar_imagem_anexo: {
-    description:'Importar uma imagem de anexo já transferida pelo Pollo conectado à ANAROSA, usando o accessURL retornado por upload_attachment. Somente origem e caminho autorizados, JPG/PNG/WebP até 3MB. Requer confirmação. Salva no Storage sem alterar produto ou anúncio. Não aceita caminhos locais, IDs de arquivos ou URLs arbitrárias.',
+    description:'Importar uma imagem de anexo já transferida pelo Pollo conectado à ANAROSA, usando o accessURL retornado por upload_attachment. Somente origem e caminho autorizados, JPG/PNG/WebP até 3MB. Requer confirmação. Salva no Storage sem alterar produto ou anúncio. Não aceita caminhos locais, IDs de arquivos ou URLs arbitrárias. Para galerias, importe cada fotografia em chamada individual e valide os arquivos distintos antes de substituir.',
     schema:properties({confirmar:S.bool('Administrador autorizou armazenar esta imagem'),url:S.str('accessURL exato do anexo retornado pelo Pollo da ANAROSA',1500)},['confirmar','url']),
     action:importAttachmentUrl,
   },
@@ -821,8 +821,13 @@ const actions: Record<string,Tool> = {
     schema:properties({confirmar:S.bool('Administrador autorizou vincular este vídeo ao produto'),blingId:S.str('ID numérico do produto principal Bling',19),sku:S.str('SKU confirmado',160),url:S.str('URL HTTPS do vídeo no Storage ANAROSA',1024)},['confirmar','blingId','sku','url']),
     action:attachProductVideo,
   },
+  validar_galeria_individual: {
+    description:'Antes de cadastrar uma galeria melhorada, confirme que cada posição tem um arquivo HTTPS próprio, visualmente inspecionado, com exatamente uma fotografia e sem colagem. Valida quantidade e URLs únicas; não analisa pixels e não publica.',
+    schema:properties({quantidade:{type:'integer',minimum:1,maximum:12,default:5},arquivos:{type:'array',minItems:1,maxItems:12,items:{type:'object',additionalProperties:false,required:['ordem','url','fotoUnica'],properties:{ordem:{type:'integer',minimum:1,maximum:12},url:S.str('URL do arquivo individual importado',1500),fotoUnica:S.bool('Inspecionei visualmente: exatamente uma fotografia, sem montagem')}}}},['arquivos']),readOnly:true,
+    action:async(a)=>validateGalleryManifest(a.quantidade,a.arquivos),
+  },
   planejar_galeria_produto: {
-    description:'Use quando o usuário pedir melhorar/criar fotos de um produto. Padrão 5 imagens individuais por produto/cor; quantidade explícita de 1 a 12 substitui o padrão. Retorna plano para edição visual com referências reais; depois crie as imagens, não apenas o briefing. Não publica nem gera bytes, e não autoriza API paga.',
+    description:'Use quando o usuário pedir melhorar/criar fotos de um produto. Padrão 5 imagens individuais por produto/cor; quantidade explícita de 1 a 12 substitui o padrão. Retorna um prompt individual por foto. Execute cada prompt em uma chamada visual separada com uma imagem por chamada, ou lote que retorne arquivos independentes. Nunca reúna os prompts em uma colagem. Valide os arquivos com validar_galeria_individual antes de cadastrar. Não publica nem gera bytes, e não autoriza API paga.',
     schema:properties({produto:S.str('Nome real do produto',120),blingId:S.str('ID confirmado do produto/variação, opcional',19),quantidade:{type:'integer',minimum:1,maximum:12,default:5,description:'Quantidade de imagens finais separadas; omita para usar 5'}}),readOnly:true,
     action:async(a,t)=>{
       const plan=planGallery(a.quantidade);
@@ -900,7 +905,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.10.0'},
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.10.1'},
     instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. ' + GALLERY_INSTRUCTIONS,
   });
   if(data.method==='ping')return ok(data.id,{});
