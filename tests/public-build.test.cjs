@@ -370,7 +370,7 @@ test('VIP enrollment and authenticated marketing workspace are included in publi
  const admin=fs.readFileSync(path.join(root,'gestao/index.html'),'utf8');
  assert.match(vip,/name="consent" required/);
  assert.match(vip,/data-success hidden/);
- assert.match(vip,/Confirmar no WhatsApp/);
+ assert.match(vip,/Entrar no grupo VIP/);
  assert.match(js,/storefront-vip/);
  assert.match(js,/version:'vip-v1'/);
  assert.match(admin,/data-nav="vip"/);
