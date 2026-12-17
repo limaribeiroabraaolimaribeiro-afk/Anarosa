@@ -23,6 +23,10 @@ Deno.serve(async(req:Request)=>{
  if(data==='disabled')return json(req,{ok:false,message:'Inscrições ainda não abertas.'},409);
  if(data==='busy')return json(req,{ok:false,message:'Limite temporário de cadastros. Tente mais tarde.'},429);
  if(data!=='received')throw Error('Unexpected result');
- return json(req,{ok:true,message:'Solicitação recebida. Confirme pelo seu WhatsApp.'});
+ // Share the current invitation only after an accepted registration. Do not expose it in GET.
+ const {data:settings,error:settingsError}=await db.from('vip_settings').select('enrollment_enabled,group_url').eq('id',1).single();
+ if(settingsError)throw settingsError;
+ const inviteUrl=settings.enrollment_enabled&&typeof settings.group_url==='string'&&/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{12,100}$/.test(settings.group_url)?settings.group_url:null;
+ return json(req,{ok:true,mode:inviteUrl?'club':'waitlist',inviteUrl,message:inviteUrl?'Cadastro recebido. Solicite entrada no grupo.':'Cadastro recebido. Aguarde o lançamento.'},200,{'Cache-Control':'no-store'});
  }catch{return json(req,{ok:false,message:'Serviço temporariamente indisponível.'},503);}
 });
