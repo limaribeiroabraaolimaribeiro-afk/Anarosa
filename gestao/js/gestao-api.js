@@ -98,6 +98,7 @@
     deleteProduct: (body) => call('admin-product-delete', { body }),
     adjustStock: (body) => call('admin-stock-adjust', { body }),
     listDeposits: () => call('admin-deposits'),
+    createCategory: (body) => call('admin-categories', { body, timeoutMs: 60000 }),
     listCategories: (refresh = false) => call('admin-categories', { params: refresh ? { refresh: 1 } : {} }),
   };
 })();

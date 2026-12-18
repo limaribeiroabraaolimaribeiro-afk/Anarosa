@@ -327,9 +327,15 @@ const actions: Record<string,Tool> = {
     action:(a,t)=>requestAdmin('admin-product-detail',t,{id:validBlingId(a.id)}),
   },
   listar_categorias: {
-    description:'Consultar categorias do catálogo do Bling sincronizado na Gestão.',
-    schema:properties({}),readOnly:true,
-    action:(_,t)=>requestAdmin('admin-categories',t),
+    description:'Consultar categorias e caminhos de subcategorias do Bling sincronizado na Gestão. Use atualizar=true caso uma categoria não apareça.',
+    schema:properties({atualizar:S.bool('Atualizar lista diretamente do Bling antes de consultar')}),readOnly:true,
+    action:(a,t)=>requestAdmin('admin-categories',t,a.atualizar===true?{refresh:1}:undefined),
+  },
+  cadastrar_categoria: {
+    description:'Cadastrar categoria ou subcategoria real no Bling e sincronizar na Gestão. Consulte listar_categorias primeiro. Se já existir no mesmo nível, reutiliza sem duplicar. Para subcategoria use o ID do pai confirmado. Requer aprovação explícita e UUID; não altera produtos, preços, estoque nem categorias do Mercado Livre.',
+    schema:properties({confirmar:S.bool('Confirmação explícita do administrador'),operationKey:S.str('UUID estável para evitar duplicidade',40),nome:S.str('Nome da categoria',120),categoriaPaiId:S.str('ID Bling da categoria principal; omita para categoria de primeiro nível',16)},['confirmar','operationKey','nome']),
+    openWorld:true,
+    action:(a,t)=>{yes(a);return requestAdmin('admin-categories',t,undefined,{name:requiredText(a,'nome',120),parentBlingId:a.categoriaPaiId===undefined?null:validBlingId(a.categoriaPaiId),operationKey:operationId(a)});},
   },
   consultar_estoque: {
     description:'Consultar saldos por depósito e movimentações de um produto ou variação.',
@@ -900,8 +906,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if(data.method==='initialize')return ok(data.id,{
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
-    serverInfo:{name:'Anarosa Gestao MCP',version:'1.10.0'},
-    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. ' + GALLERY_INSTRUCTIONS,
+    serverInfo:{name:'Anarosa Gestao MCP',version:'1.11.0'},
+    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos e categorias, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. ' + GALLERY_INSTRUCTIONS,
   });
   if(data.method==='ping')return ok(data.id,{});
   if(data.method==='tools/list')return ok(data.id,{tools:toolIndex});

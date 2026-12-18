@@ -63,7 +63,18 @@
             <label class="field-name">Nome do produto <em>*</em><input name="nome" required minlength="2" maxlength="120" placeholder="Ex.: Conjunto feminino de linho"></label>
             ${field('sku', 'SKU (código) <em>*</em>', 'required maxlength="60" pattern="[A-Za-z0-9._\\-]+" title="Use letras, números, ponto, hífen ou sublinhado" placeholder="Código único"')}
             <div id="product-pricing" class="editor-price-field">${field('preco', 'Preço de venda (R$) <em>*</em>', 'type="number" required min="0" step="0.01" placeholder="0,00"')}</div>
-            <div class="editor-category-field"><label for="editor-category">Categoria</label><div class="editor-select-with-action"><select id="editor-category" name="categoriaId" data-product-category-select><option value="">Sem categoria</option></select><button type="button" class="category-refresh" data-refresh-categories title="Atualizar categorias do Bling" aria-label="Atualizar categorias do Bling">↻</button></div></div>
+            <div class="editor-category-field"><label for="editor-category">Categoria</label><div class="editor-select-with-action"><select id="editor-category" name="categoriaId" data-product-category-select><option value="">Sem categoria</option></select><button type="button" class="category-refresh" data-refresh-categories title="Atualizar categorias do Bling" aria-label="Atualizar categorias do Bling">↻</button></div>
+              <button type="button" class="btn btn-outline" data-new-category style="margin-top:8px">+ Nova categoria</button>
+              <div data-category-create-panel hidden style="margin-top:10px">
+                <label>Nome da categoria<input data-category-name maxlength="120" placeholder="Ex.: Shorts e Shorts-saia"></label>
+                <label>Categoria principal<select data-category-parent><option value="">Nenhuma (categoria principal)</option></select></label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <button type="button" class="btn btn-primary" data-category-create>Cadastrar no Bling</button>
+                  <button type="button" class="btn btn-outline" data-category-cancel>Cancelar</button>
+                </div>
+                <p class="field-note" data-category-create-status role="status" aria-live="polite"></p>
+              </div>
+            </div>
             ${field('marca', 'Marca', 'maxlength="100" placeholder="Informe a marca"')}
           </div>
         </section>
@@ -582,7 +593,7 @@
     busy = value;
     page.setAttribute('aria-busy', String(value));
     $('[data-product-form-submit]').disabled = $('[data-save-draft]').disabled = value || !ready;
-    form.querySelectorAll('.product-fields input, .product-fields select, .product-fields textarea, [data-add-variant], [data-size-grid], [data-editor-stock]').forEach((el) => {
+    form.querySelectorAll('.product-fields input, .product-fields select, .product-fields textarea, [data-add-variant], [data-size-grid], [data-editor-stock], [data-new-category], [data-category-create], [data-category-cancel], [data-refresh-categories]').forEach((el) => {
       if (value) { el.dataset.wasDisabled = String(el.disabled); el.disabled = true; }
       else if (el.dataset.wasDisabled !== undefined) { el.disabled = el.dataset.wasDisabled === 'true'; delete el.dataset.wasDisabled; }
     });

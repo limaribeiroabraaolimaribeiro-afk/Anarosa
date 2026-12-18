@@ -465,6 +465,13 @@ export class BlingClient {
   // -------------------------------------------------------------------
   // Categorias
   // -------------------------------------------------------------------
+  /** A categoria é criada no Bling; a Gestão apenas sincroniza a confirmação. */
+  createCategory(payload: { descricao: string; categoriaPai?: { id: number } }) {
+    return this.request<BlingItemResponse>('categorias/produtos', {
+      method: 'POST', body: payload, operation: 'categories.create',
+    });
+  }
+
   async getCategories(): Promise<Record<string, unknown>[]> {
     const all: Record<string, unknown>[] = [];
     const limit = 100;
@@ -473,11 +480,12 @@ export class BlingClient {
         operation: 'categories.list',
         query: { pagina: page, limite: limit },
       });
-      const items = Array.isArray(res?.data) ? res.data : [];
+      if (!Array.isArray(res?.data)) throw new BlingApiError(502, 'Resposta inválida ao consultar categorias.', { operation:'categories.list' });
+      const items = res.data;
       all.push(...items);
-      if (items.length < limit) break;
+      if (items.length < limit) return all;
     }
-    return all;
+    throw new BlingApiError(502, 'Listagem de categorias incompleta.', { operation:'categories.list' });
   }
 
   // -------------------------------------------------------------------

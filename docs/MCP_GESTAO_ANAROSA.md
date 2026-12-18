@@ -89,6 +89,11 @@ Para chamadas que criam/modificam algo, exigir `confirmar=true`.
 Para cadastro, atualização e estoque, o argumento `operationKey`
 deve ser UUID estável, reutilizado em tentativas repetidas.
 
+### Categorias do catálogo
+- `listar_categorias` retorna o ID Bling e o caminho completo; use `atualizar=true` para consultar a fonte oficial.
+- `cadastrar_categoria` cria ou reutiliza uma categoria mediante confirmação explícita e UUID de operação. Para subcategoria, informe o `categoriaPaiId` consultado anteriormente.
+- Use o ID confirmado e sincronizado no cadastro/edição de produto. Categorias Bling não são categorias dos marketplaces.
+
 ### Padrão de galeria comercial
 Quando o administrador pedir para melhorar ou criar fotos de um produto, use
 `planejar_galeria_produto` e adote **5 imagens finais individuais por produto/cor**.

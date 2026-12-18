@@ -900,6 +900,8 @@
   const productForm = $('[data-product-form]');
   let editingBlingId = null;
   let categoriesCache = null;
+  let categoryCreating = false;
+  let categoryOperation = null;
   let productOpenSequence = 0;
   let editorStockProduct = null;
 
@@ -919,6 +921,7 @@
 
   async function loadCategoryOptions(selectedName, forceRefresh = false) {
     const select = $('[data-product-category-select]');
+    const previousOptions = select.innerHTML, previousValue = select.value;
     select.innerHTML = '<option value="">Carregando categorias…</option>';
     try {
       if (!categoriesCache || forceRefresh) {
@@ -926,7 +929,7 @@
         categoriesCache = items;
       }
       const options = ['<option value="">Sem categoria</option>']
-        .concat(categoriesCache.map((c) => `<option value="${escapeHtml(c.blingId)}">${escapeHtml(c.name)}</option>`));
+        .concat(categoriesCache.map((c) => `<option value="${escapeHtml(c.blingId)}">${escapeHtml(c.path || c.name)}</option>`));
       select.innerHTML = options.join('');
       // A listagem de produtos só traz o NOME da categoria (já resolvido),
       // não o id do Bling — casamos pelo nome para pré-selecionar ao
@@ -938,7 +941,11 @@
       }
     } catch (err) {
       console.error('[Gestao] falha ao carregar categorias:', err);
-      if (err.status === 401) throw err;
+      if (err.status === 401 || forceRefresh) {
+        select.innerHTML = previousOptions;
+        select.value = previousValue;
+        throw err;
+      }
       select.innerHTML = '<option value="">Sem categoria</option>';
     }
   }
@@ -962,9 +969,67 @@
     }
   });
 
+  function resetCategoryPanel() {
+    $('[data-category-create-panel]').hidden = true;
+    $('[data-category-name]').value = '';
+    $('[data-category-create-status]').textContent = '';
+    categoryOperation = null;
+  }
+  $('[data-new-category]')?.addEventListener('click', () => {
+    if (productSubmitInFlight || categoryCreating) return;
+    const panel = $('[data-category-create-panel]');
+    const previous = $('[data-product-category-select]').value;
+    $('[data-category-parent]').innerHTML = '<option value="">Nenhuma (categoria principal)</option>' +
+      (categoriesCache || []).map(c => `<option value="${escapeHtml(c.blingId)}">${escapeHtml(c.path || c.name)}</option>`).join('');
+    $('[data-category-parent]').value = previous || '';
+    panel.hidden = false;
+    $('[data-category-name]').focus();
+  });
+  $('[data-category-cancel]')?.addEventListener('click', () => { if (!categoryCreating) resetCategoryPanel(); });
+  $('[data-category-name]')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('[data-category-create]').click(); }
+  });
+  $('[data-category-create]')?.addEventListener('click', async () => {
+    if (productSubmitInFlight || categoryCreating) return;
+    const name = $('[data-category-name]').value.trim().replace(/\s+/g,' ');
+    const parentBlingId = $('[data-category-parent]').value || null;
+    const status = $('[data-category-create-status]');
+    if (name.length < 2 || name.length > 120) { status.textContent = 'Informe um nome de 2 a 120 caracteres.'; return; }
+    const signature = JSON.stringify([name,parentBlingId]);
+    if (categoryOperation?.signature !== signature) categoryOperation={signature,key:crypto.randomUUID()};
+    const sequence = productOpenSequence;
+    categoryCreating = true;
+    const controls = $('[data-category-create], [data-category-cancel], [data-new-category], [data-refresh-categories], [data-category-name], [data-category-parent]');
+    const previous = controls.map(el=>el.disabled);
+    controls.forEach(el=>el.disabled=true);
+    status.textContent = 'Cadastrando categoria no Bling…';
+    try {
+      const result = await window.GestaoApi.createCategory({name,parentBlingId,operationKey:categoryOperation.key});
+      categoriesCache = null;
+      if (sequence !== productOpenSequence) return;
+      const selected = $('[data-product-category-select]').value;
+      await loadCategoryOptions(null, result.syncPending === true);
+      if (sequence !== productOpenSequence) return;
+      const available = (categoriesCache || []).some(c=>c.blingId===result.blingId);
+      $('[data-product-category-select]').value = available ? result.blingId : selected;
+      if (available) {
+        resetCategoryPanel();
+        showToast(result.message || 'Categoria cadastrada.');
+      } else status.textContent = result.message || 'Sincronização pendente. Atualize a lista.';
+    } catch(err) {
+      if (sequence !== productOpenSequence) return;
+      if (err.status === 401) { closeProductDrawer(); return handleSessionExpired('produtos'); }
+      status.textContent = friendlyErrorMessage(err,'Não foi possível confirmar o cadastro. Atualize a lista antes de repetir.');
+    } finally {
+      categoryCreating = false;
+      controls.forEach((el,i)=>el.disabled=previous[i]);
+    }
+  });
+
   async function openProductDrawer(mode, product) {
-    if (productSubmitInFlight) return;
+    if (productSubmitInFlight || categoryCreating) return;
     const sequence = ++productOpenSequence;
+    resetCategoryPanel();
     productForm.reset();
     window.AnaProductEditor.reset();
     editingBlingId = mode === 'edit' ? product.blingId : null;
@@ -1019,7 +1084,7 @@
   });
 
   $('[data-save-merchandising]')?.addEventListener('click', async (event) => {
-    if (!editingBlingId || productSubmitInFlight) return;
+    if (!editingBlingId || productSubmitInFlight || categoryCreating) return;
     const button = event.currentTarget;
     const errorEl = $('[data-product-form-error]');
     errorEl.hidden = true;
@@ -1054,7 +1119,7 @@
   let productSubmitInFlight = false;
   productForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (productSubmitInFlight) return; // bloqueia duplo clique
+    if (productSubmitInFlight || categoryCreating) return; // bloqueia duplo clique e cadastro de categoria em andamento
     productSubmitInFlight = true;
     const errEl = $('[data-product-form-error]');
     const submitBtn = $('[data-product-form-submit]');
