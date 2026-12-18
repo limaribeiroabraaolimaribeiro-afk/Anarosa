@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mapBlingCategory} from '../_shared/product-mapper.ts';
 import { createOrReuseCategory, categoryTree, parseCategoryInput } from '../_shared/category-admin.ts';
 
 const key = '00000000-0000-4000-8000-000000000001';
@@ -37,6 +38,7 @@ Deno.test('categoria principal é criada sem categoriaPai', async()=>{
   assert.equal(result.syncPending,false);assert.equal(result.blingId,'10');
 });
 Deno.test('validação e caminho completo no seletor',()=>{
+  assert.equal(mapBlingCategory(root)?.parent_bling_id,null);
   assert.throws(()=>parseCategoryInput({name:'',operationKey:key}));
   assert.throws(()=>parseCategoryInput({name:'Feminina',operationKey:'invalid'}));
   assert.throws(()=>parseCategoryInput({name:'Shorts',parentBlingId:'x',operationKey:key}));

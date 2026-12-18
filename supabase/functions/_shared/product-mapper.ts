@@ -337,10 +337,11 @@ export function mapBlingCategory(raw: BlingRaw): StoreCategoryRow | null {
   const id = toId(raw?.id);
   if (!id) return null;
   const name = toText(raw?.descricao) ?? toText(raw?.nome) ?? `Categoria ${id}`;
+  const parent = toId(raw?.categoriaPai);
   return {
     bling_id: id,
     name,
     slug: slugify(name),
-    parent_bling_id: toId(raw?.categoriaPai) ?? null,
+    parent_bling_id: parent === '0' ? null : parent,
   };
 }

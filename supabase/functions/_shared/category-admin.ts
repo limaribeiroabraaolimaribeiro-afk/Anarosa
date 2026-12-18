@@ -20,8 +20,7 @@ export function parseCategoryInput(body: Record<string, unknown>) {
 export const categoryNameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
 function mappedCategories(raw: Record<string, unknown>[]): StoreCategoryRow[] {
-  return raw.map(mapBlingCategory).filter((r): r is StoreCategoryRow => r !== null)
-    .map(r => ({ ...r, parent_bling_id: r.parent_bling_id === '0' ? null : r.parent_bling_id }));
+  return raw.map(mapBlingCategory).filter((r): r is StoreCategoryRow => r !== null);
 }
 
 export function categoryTree(rows: Array<{id: string; bling_id: string; name: string; parent_id: string | null}>) {
