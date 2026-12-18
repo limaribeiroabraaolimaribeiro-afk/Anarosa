@@ -1,0 +1,24 @@
+'use strict';
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),core=require('./core.cjs');
+const env=process.env,required=k=>{if(!env[k]?.trim())throw Error('Configuração ausente: '+k);return env[k].trim();};
+const instance=env.EVOLUTION_INSTANCE||'anarosa';if(instance!=='anarosa')throw Error('Instância exclusiva anarosa obrigatória');
+const key=required('EVOLUTION_API_KEY'),token=required('WEBHOOK_TOKEN'),publicKey=required('CATALOG_PUBLIC_KEY');
+if(!/^[a-f0-9]{48,128}$/i.test(token))throw Error('WEBHOOK_TOKEN precisa ser hexadecimal aleatório de pelo menos 48 caracteres');
+const api=new URL(required('EVOLUTION_API_URL'));if(!['http:','https:'].includes(api.protocol)||api.username||api.password||api.search||api.hash)throw Error('URL Evolution inválida');
+const base=api.href.replace(/\/+$/,'');
+const cfg={shopUrl:'https://www.lojaanarosa.com.br',imageHosts:['gpmbkptimjipqsayrvce.supabase.co','orgbling.s3.amazonaws.com','www.lojaanarosa.com.br',...(env.IMAGE_HOSTS||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean)],hours:env.BOT_HOURS||''};
+const file=path.resolve(env.STATE_FILE||'./data/state.json');fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});
+let state={sessions:{},seen:{}};if(fs.existsSync(file)){state=JSON.parse(fs.readFileSync(file,'utf8'));if(!state.sessions||!state.seen)throw Error('Estado inválido');}
+function persist(){const temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify(state),{mode:0o600});fs.renameSync(temp,file);}
+function cleanup(now){for(const [id,t] of Object.entries(state.seen))if(t<now-86400000)delete state.seen[id];for(const [jid,s] of Object.entries(state.sessions))if(s.expires<now)delete state.sessions[jid];}
+async function json(url,options={}){const res=await fetch(url,{...options,signal:AbortSignal.timeout(12000),redirect:'error'});if(!res.ok){const e=Error('HTTP '+res.status);e.status=res.status;throw e;}return res.json();}
+async function catalog(){const rows=[];for(let offset=0;offset<2000;offset+=200){const u=new URL('https://gpmbkptimjipqsayrvce.supabase.co/functions/v1/storefront-products');u.searchParams.set('limit','200');u.searchParams.set('offset',String(offset));const d=await json(u,{headers:{apikey:publicKey,Authorization:'Bearer '+publicKey,Accept:'application/json'}});if(d.ok!==true||!Array.isArray(d.items))throw Error('Catálogo inválido');rows.push(...d.items);if(d.items.length<200||rows.length>=d.total)return rows;}throw Error('Catálogo excedeu limite de segurança');}
+async function send(number,m){const headers={apikey:key,'Content-Type':'application/json'};const post=(kind,body)=>json(base+'/message/'+kind+'/'+instance,{method:'POST',headers,body:JSON.stringify(body)});
+if(m.image){try{const ext=new URL(m.image).pathname.toLowerCase();const mimetype=ext.endsWith('.png')?'image/png':ext.endsWith('.webp')?'image/webp':'image/jpeg';await post('sendMedia',{number,mediatype:'image',mimetype,media:m.image,caption:m.text});return;}catch(e){if(!e.status||e.status>=500)throw e;console.warn('Mídia rejeitada; usando texto');}}
+await post('sendText',{number,text:m.text});}
+let queue=Promise.resolve(),pending=0;
+async function processMessage(m){const now=Date.now();cleanup(now);if(state.seen[m.id])return;state.seen[m.id]=now;persist();if(env.BOT_ENABLED!=='true')return;const r=await core.reply(state.sessions[m.jid],m.body,catalog,cfg,now);state.sessions[m.jid]=r.session;persist();for(const msg of r.messages)await send(m.number,msg);}
+function out(res,status,obj){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(obj));}
+function authorized(url){const a=Buffer.from(url),b=Buffer.from('/webhook/evolution/'+token);return a.length===b.length&&crypto.timingSafeEqual(a,b);}
+const server=http.createServer(async(req,res)=>{try{if(req.method==='GET'&&req.url==='/health')return out(res,200,{ok:true,service:'anarosa-whatsapp-bot',enabled:env.BOT_ENABLED==='true'});if(req.method!=='POST'||!authorized(req.url||''))return out(res,404,{ok:false});let n=0;const chunks=[];for await(const chunk of req){n+=chunk.length;if(n>1048576){out(res,413,{ok:false});return;}chunks.push(chunk);}let payload;try{payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return out(res,400,{ok:false});}const messages=core.extract(payload,instance);if(pending+messages.length>100)return out(res,503,{ok:false});pending+=messages.length;for(const m of messages){queue=queue.then(()=>processMessage(m)).catch(()=>console.error('Falha isolada no processamento de mensagem')).finally(()=>pending--);}out(res,200,{ok:true});}catch{if(!res.headersSent)out(res,500,{ok:false});}});
+server.requestTimeout=15000;server.headersTimeout=10000;server.listen(Number(env.PORT||3013),env.HOST||'127.0.0.1',()=>console.log('ANAROSA bot iniciado'));
