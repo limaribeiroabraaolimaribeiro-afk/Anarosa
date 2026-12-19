@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { listShopeeAds, listShopeeCategories, listShopeeCategoryLinks, listShopeeProductLinks, listShopeeOrders, selectShopeeChannel } from '../_shared/shopee-bling-read.ts';
+import { listShopeeAds, listShopeeCategories, listShopeeCategoryOptions, listShopeeCategoryLinks, listShopeeProductLinks, listShopeeOrders, selectShopeeChannel } from '../_shared/shopee-bling-read.ts';
 
 const channel = { marketplace: 'shopee', blingChannelId: '206371174', name: 'Shopee 02' };
 test('uses only the confirmed channel, never legacy Shopee 01', () => {
@@ -63,4 +63,56 @@ test('category mapping is a separate route and cannot expose other channels',asy
 test('error classification does not expose raw vendor messages',async()=>{
   const result=await listShopeeCategories(async()=>{throw {status:400,blingMessage:'Integração não suportada',blingDescription:'private secret'};},channel);
   assert.equal(result.diagnosis,'integration_not_supported');assert.equal(JSON.stringify(result).includes('private secret'),false);
+});
+
+test('400 from remote categories falls back to confirmed Shopee 02 mappings only',async()=>{
+  const calls:string[]=[];
+  const result=await listShopeeCategoryOptions(async(path,query)=>{
+    calls.push(path);
+    if(path==='anuncios/categorias')throw {status:400,blingFields:[{element:'tipoProduto',msg:'Inválido'}]};
+    assert.equal(path,'categorias/lojas');
+    assert.deepEqual(query,{idLoja:206371174,pagina:2,limite:1});
+    return {data:[{id:11688790,loja:{id:206371174},categoriaProduto:{id:14826935},codigo:'101062',descricao:'Chinelos'}]};
+  },channel,undefined,{page:2,limit:1});
+  assert.deepEqual(calls,['anuncios/categorias','categorias/lojas']);
+  assert.equal(result.available,true);
+  assert.equal(result.scope,'mapped_only');
+  assert.equal(result.remoteAvailable,false);
+  assert.equal(result.remoteHttpStatus,400);
+  assert.equal(result.remoteDiagnosis,'product_type_required_or_invalid');
+  assert.equal(result.publicationAvailable,false);
+  assert.equal(result.hasMore,true);
+  assert.deepEqual(result.items,[{id:'101062',name:'Chinelos',blingCategoryId:'14826935',blingCategoryLinkId:'11688790'}]);
+});
+test('successful remote categories do not use fallback',async()=>{
+  const result=await listShopeeCategoryOptions(async(path)=>{
+    assert.equal(path,'anuncios/categorias');
+    return {data:[{id:123,nome:'Roupas'}]};
+  },channel);
+  assert.equal(result.scope,'remote_tree');
+  assert.deepEqual(result.items,[{id:'123',name:'Roupas'}]);
+});
+test('does not use mappings as child categories or mask authorization errors',async()=>{
+  for(const [status,parent] of [[400,'123'],[401,undefined],[403,undefined],[429,undefined]] as const){
+    let count=0;
+    const result=await listShopeeCategoryOptions(async()=>{count++;throw {status};},channel,parent);
+    assert.equal(result.available,false);assert.equal(result.httpStatus,status);assert.equal(count,1);
+  }
+});
+test('failed or wrong-store mappings do not turn category failure into success',async()=>{
+  const result=await listShopeeCategoryOptions(async(path)=>{
+    if(path==='anuncios/categorias')throw {status:400};
+    return {data:[{id:1,loja:{id:206308067},categoriaProduto:{id:2},codigo:'3',descricao:'Outra loja'}]};
+  },channel);
+  assert.equal(result.available,false);assert.equal(result.httpStatus,400);
+  assert.equal(result.mappingAvailable,false);
+});
+test('status probe reuses already confirmed mappings and marks empty results as partial',async()=>{
+  const links=await listShopeeCategoryLinks(async()=>({data:[]}),channel,{limit:5});
+  let calls=0;
+  const result=await listShopeeCategoryOptions(async(path)=>{
+    calls++;assert.equal(path,'anuncios/categorias');throw {status:400};
+  },channel,undefined,{limit:5},links);
+  assert.equal(calls,1);assert.equal(result.scope,'mapped_only');assert.deepEqual(result.items,[]);
+  assert.equal(result.publicationAvailable,false);
 });

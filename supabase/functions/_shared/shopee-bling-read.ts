@@ -10,7 +10,7 @@ const id = (v: unknown): string | null => /^[1-9]\d{0,18}$/.test(String(v ?? '')
 function unavailable(error: unknown) {
   const status = Number(record(error).status);
   const e=record(error);
-  const reason=[e.blingMessage,e.blingDescription,...(Array.isArray(e.blingFields)?e.blingFields.map(v=>record(v).msg):[])].filter(v=>typeof v==='string').join(' ').slice(0,1500).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const reason=[e.blingMessage,e.blingDescription,...(Array.isArray(e.blingFields)?e.blingFields.flatMap(v=>[record(v).msg,record(v).element]):[])].filter(v=>typeof v==='string').join(' ').slice(0,1500).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const diagnosis=/nao (suportad|suporta|implementad)|not supported|unsupported|integracao invalida|tipo de integracao.*invalid|integracao.*nao (permit|possui|dispon)/.test(reason)?'integration_not_supported':/tipoProduto|tipo.?produto/.test(reason)?'product_type_required_or_invalid':/idCategoria|id.?categoria/.test(reason)?'category_required_or_invalid':/idLoja|id.?loja/.test(reason)?'store_required_or_invalid':null;
   return { available: false, httpStatus: [400,401,403,404,422,429,500,502,503].includes(status) ? status : null,
     diagnosis, message: 'Consulta Shopee via Bling não confirmada. Nenhuma escrita foi executada.' };
@@ -61,7 +61,7 @@ export async function listShopeeCategories(read: ReadBling, channel: Channel, pa
   try {
     const result=record(await read('anuncios/categorias',{tipoIntegracao:'Shopee',idLoja:Number(channel.blingChannelId),...(parentId?{idCategoria:Number(parentId)}:{})}));
     if(!Array.isArray(result.data)) throw new Error('unexpected_categories_response');
-    return {available:true,channelId:channel.blingChannelId,parentId,items:result.data.slice(0,500).map(raw=>{
+    return {available:true,source:'bling_ad_categories',scope:'remote_tree',channelId:channel.blingChannelId,parentId,items:result.data.slice(0,500).map(raw=>{
       const item=record(raw);return {id:id(item.id),name:label(item.nome)};
     }).filter(item=>item.id&&item.name),truncated:result.data.length>500};
   } catch(error) { return unavailable(error); }
@@ -86,6 +86,32 @@ export async function listShopeeCategoryLinks(read: ReadBling, channel: Channel,
     });
     return {available:true,source:'bling_category_links',channelId:channel.blingChannelId,page,limit,count:data.length,hasMore:data.length===limit,items:data};
   }catch(error){return unavailable(error);}
+}
+/**
+ * The public ads-category endpoint can reject Shopee with HTTP 400.
+ * Use only confirmed store mappings as an explicitly partial alternative.
+ * A mapping is not proof that the category is current or publishable.
+ */
+export async function listShopeeCategoryOptions(
+  read: ReadBling, channel: Channel, parent?: string,
+  opts: {page?: number; limit?: number} = {},
+  knownLinks?: Awaited<ReturnType<typeof listShopeeCategoryLinks>>,
+) {
+  const page=positiveInt(opts.page,1,500),limit=positiveInt(opts.limit,25,100);
+  const remote=await listShopeeCategories(read,channel,parent);
+  if(remote.available || remote.httpStatus!==400 || (parent!=null&&parent!=='')) return remote;
+  const links=knownLinks ?? await listShopeeCategoryLinks(read,channel,{page,limit});
+  if(!links.available || !Array.isArray(links.items)) return {...remote,scope:'unavailable',mappingAvailable:false};
+  const items=links.items.filter(item=>id(item.externalCategoryCode)&&item.description).map(item=>({
+    id:item.externalCategoryCode,name:item.description,blingCategoryId:item.blingCategoryId,blingCategoryLinkId:item.blingCategoryLinkId,
+  }));
+  return {
+    available:true,source:'bling_category_links',scope:'mapped_only',remoteAvailable:false,
+    remoteHttpStatus:remote.httpStatus,remoteDiagnosis:remote.diagnosis,
+    channelId:channel.blingChannelId,parentId:null,page:links.page,limit:links.limit,hasMore:links.hasMore,
+    count:items.length,items,publicationAvailable:false,
+    message:'Somente categorias vinculadas no Bling; árvore Shopee indisponível. Não confirma categoria vigente, atributos obrigatórios nem autorização para publicar.',
+  };
 }
 export async function listShopeeProductLinks(read: ReadBling, channel: Channel, opts: {page?:number;limit?:number;productId?:string} = {}) {
   checkChannel(channel);
