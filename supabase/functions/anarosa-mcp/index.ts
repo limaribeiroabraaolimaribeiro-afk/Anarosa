@@ -603,13 +603,44 @@ const actions: Record<string,Tool> = {
         leituraExternaConfirmada:outside.adsAvailable===true,
         diagnosticoExterno:typeof outside.adsMessage==='string'?outside.adsMessage:'Não foi possível consultar os anúncios externos.',
         canaisBling: Array.isArray(outside.channels)?outside.channels:[],
+        shopeeBling: outside.shopeeBling ?? null,
       };
     },
   },
+  shopee_status_bling: {
+    description:'Verificar acesso à Shopee 02 pela integração oficial do Bling. Consulta real de anúncios, categorias, vínculos e pedidos, somente leitura. Não confundir canal autorizado com permissão de publicação.',
+    schema:properties({}),readOnly:true,openWorld:true,
+    action:(_,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_status'}),
+  },
+  shopee_listar_anuncios_bling: {
+    description:'Listar anúncios da Shopee 02 no Bling com paginação, situação 1 publicado, 2 rascunho, 3 problema ou 4 pausado. Sem publicação, edição ou exclusão; available=false indica leitura não confirmada.',
+    schema:properties({page:{type:'integer',minimum:1,maximum:500},limit:{type:'integer',minimum:1,maximum:100},situation:{type:'integer',enum:[1,2,3,4]},productId:S.str('ID numérico do produto Bling (opcional)',19)}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_ads',...jsonParams(a,['page','limit','situation','productId'])}),
+  },
+  shopee_listar_categorias_bling: {
+    description:'Consultar categorias Shopee pelo Bling, sem inventar IDs. Informe parentId para navegar em uma categoria. Se a API não confirmar acesso, informe a limitação.',
+    schema:properties({parentId:S.str('ID da categoria pai previamente consultada (opcional)',19)}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_categories',...jsonParams(a,['parentId'])}),
+  },
+  shopee_listar_vinculos_categorias_bling: {
+    description:'Consultar apenas vínculos existentes de categorias do Bling com Shopee 02; não confundir com árvore completa do marketplace. Útil quando a rota de categorias de anúncios não está disponível.',
+    schema:properties({page:{type:'integer',minimum:1,maximum:500},limit:{type:'integer',minimum:1,maximum:100},categoryId:S.str('ID de categoria do produto no Bling (opcional)',19)}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_category_links',...jsonParams(a,['page','limit','categoryId'])}),
+  },
+  shopee_listar_vinculos_bling: {
+    description:'Consultar vínculos de produtos com Shopee 02 no Bling, para identificar códigos externos, preços por loja e evitar duplicidades. Não cria ou altera vínculo, preço ou estoque.',
+    schema:properties({page:{type:'integer',minimum:1,maximum:500},limit:{type:'integer',minimum:1,maximum:100},productId:S.str('ID numérico do produto Bling (opcional)',19)}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_links',...jsonParams(a,['page','limit','productId'])}),
+  },
+  shopee_listar_pedidos_bling: {
+    description:'Consultar pedidos importados da Shopee 02 no Bling, por data e página. Retorna situação, referências e total, sem dados pessoais do comprador. Não cria ou modifica pedidos.',
+    schema:properties({page:{type:'integer',minimum:1,maximum:500},limit:{type:'integer',minimum:1,maximum:100},startDate:S.str('Data inicial YYYY-MM-DD (opcional)',10),endDate:S.str('Data final YYYY-MM-DD (opcional)',10)}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_orders',...jsonParams(a,['page','limit','startDate','endDate'])}),
+  },
   verificar_canais_bling: {
-    description:'Verificar canais Mercado Livre/Shopee no Bling, sem confundir presença do canal com autorização de publicação.',
+    description:'Verificar canais Mercado Livre/Shopee no Bling, incluindo as consultas Shopee 02 de anúncios, categorias, vínculos e pedidos; presença do canal não comprova publicação.',
     schema:properties({}),readOnly:true,
-    action:(_,t)=>requestAdmin('admin-marketplace-channels',t),
+    action:(_,t)=>requestAdmin('admin-marketplace-channels',t,{probeShopee:true}),
   },
 
   listar_anuncios_bling: {
@@ -907,7 +938,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     protocolVersion:'2025-06-18',
     capabilities:{tools:{listChanged:false}},
     serverInfo:{name:'Anarosa Gestao MCP',version:'1.11.0'},
-    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos e categorias, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. ' + GALLERY_INSTRUCTIONS,
+    instructions:'Ferramentas comerciais da Gestão ANAROSA para leitura, cadastro de produtos e categorias, estoque, rascunhos e anúncios. Nunca acesso a código, GitHub, SQL, secrets ou rede arbitrária. Confirmar explicitamente cada edição no Mercado Livre após exibir prévia e conferir versão; publicações em lote exigem uma aprovação expressa de todos os SKUs e condições da prévia validada, e permitem continuar apenas os IDs restantes com a mesma aprovação; nunca executar modificações sem autorização expressa. Publicações reais somente se o canal autorizado confirmar. Para Shopee use as ferramentas shopee_*_bling restritas ao canal Shopee 02; consulte categorias e vínculos antes de preparar rascunhos. Nunca trate uma leitura vazia como prova de publicação ou liberação de escrita. ' + GALLERY_INSTRUCTIONS,
   });
   if(data.method==='ping')return ok(data.id,{});
   if(data.method==='tools/list')return ok(data.id,{tools:toolIndex});
