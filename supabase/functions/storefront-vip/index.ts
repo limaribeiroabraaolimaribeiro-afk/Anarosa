@@ -14,6 +14,13 @@ Deno.serve(async(req:Request)=>{
  if(!req.headers.get('content-type')?.startsWith('application/json'))return json(req,{ok:false,message:'Formato inválido.'},415);
  if(Number(req.headers.get('content-length')||0)>4096)return json(req,{ok:false},413);
  const reader=req.body?.getReader();if(!reader)return json(req,{ok:false},400);let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return json(req,{ok:false},413);}chunks.push(value);}const raw=new Uint8Array(size);let offset=0;for(const v of chunks){raw.set(v,offset);offset+=v.length;}let b;try{b=JSON.parse(new TextDecoder().decode(raw));}catch{return json(req,{ok:false,message:'Dados inválidos.'},400);}
+ if(b?.action==='confirm_whatsapp'){
+  if(typeof b.token!=='string'||!(/^[0-9a-f]{64}$/).test(b.token))return json(req,{ok:false,message:'Link inválido.'},422);
+  const {data:confirmed,error:confirmError}=await db.rpc('vip_whatsapp_confirm',{p_token:b.token});
+  if(confirmError)throw confirmError;
+  if(confirmed!==true)return json(req,{ok:false,message:'Link inválido, já usado ou expirado. Fale com a ANAROSA.'},409,{'Cache-Control':'no-store'});
+  return json(req,{ok:true,message:'Participação confirmada! Você receberá o convite pelo WhatsApp.'},200,{'Cache-Control':'no-store'});
+ }
  const name=typeof b?.name==='string'?b.name.trim():'',city=typeof b?.city==='string'?b.city.trim():'';
  let phone=typeof b?.phone==='string'?b.phone.replace(/\D/g,''):'';
  if(phone.length===10||phone.length===11)phone='55'+phone;

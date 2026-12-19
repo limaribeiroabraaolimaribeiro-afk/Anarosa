@@ -10,7 +10,7 @@ Deno.serve(async(req:Request)=>{
  try{
  if(req.method==='GET'){
  const url=new URL(req.url),offset=Math.max(0,Math.min(100000,Number(url.searchParams.get('offset'))||0)),q=(url.searchParams.get('q')||'').trim().slice(0,100),status=url.searchParams.get('status')||'';
- let query=db.from('vip_members').select('id,name,phone,city,source,status,created_at,confirmed_at,withdrawn_at',{count:'exact'}).order('created_at',{ascending:false}).range(offset,offset+49);
+ let query=db.from('vip_members').select('id,name,phone,city,source,status,created_at,confirmed_at,withdrawn_at,vip_whatsapp_outbox(kind,state,sent_at,error_code)',{count:'exact'}).order('created_at',{ascending:false}).range(offset,offset+49);
  if(['pending','active','withdrawn'].includes(status))query=query.eq('status',status);
  if(q){const safe=q.replace(/[%_,.()\\]/g,' ').trim();if(safe)query=query.ilike(/^\d+$/.test(safe)?'phone':'name','%'+safe+'%');}
  const [rows,settings,...counts]=await Promise.all([query,db.from('vip_settings').select('group_url,enrollment_enabled').eq('id',1).single(),...['pending','active','withdrawn'].map(status=>db.from('vip_members').select('id',{count:'exact',head:true}).eq('status',status))]);if([rows,settings,...counts].some(x=>x.error))throw Error('Query failed');
