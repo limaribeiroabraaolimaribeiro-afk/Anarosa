@@ -99,9 +99,9 @@ export async function listShopeeCategoryOptions(
 ) {
   const page=positiveInt(opts.page,1,500),limit=positiveInt(opts.limit,25,100);
   const remote=await listShopeeCategories(read,channel,parent);
-  if(remote.available || remote.httpStatus!==400 || (parent!=null&&parent!=='')) return remote;
+  if(remote.available || !('httpStatus' in remote) || remote.httpStatus!==400 || (parent!=null&&parent!=='')) return remote;
   const links=knownLinks ?? await listShopeeCategoryLinks(read,channel,{page,limit});
-  if(!links.available || !Array.isArray(links.items)) return {...remote,scope:'unavailable',mappingAvailable:false};
+  if(!links.available || !('items' in links) || !Array.isArray(links.items)) return {...remote,scope:'unavailable',mappingAvailable:false};
   const items=links.items.filter(item=>id(item.externalCategoryCode)&&item.description).map(item=>({
     id:item.externalCategoryCode,name:item.description,blingCategoryId:item.blingCategoryId,blingCategoryLinkId:item.blingCategoryLinkId,
   }));
