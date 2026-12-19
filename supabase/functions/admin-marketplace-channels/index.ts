@@ -7,6 +7,7 @@
 import { serve } from '../_shared/context.ts';
 import { requireAdminUser } from '../_shared/admin-user-auth.ts';
 import { json, methodNotAllowed } from '../_shared/responses.ts';
+import { listShopeeAds, listShopeeCategories, listShopeeCategoryLinks, listShopeeProductLinks, listShopeeOrders, positiveInt, selectShopeeChannel } from '../_shared/shopee-bling-read.ts';
 
 type BlingChannel = Record<string, unknown>;
 function str(input: unknown): string {
@@ -44,6 +45,29 @@ serve(async (req, ctx) => {
       ? { marketplace,blingChannelId:String(id),name:str(item.nome)||str(item.descricao)||str(item.nomeLoja)||marketplace }
       : null;
   }).filter(Boolean).slice(0,50);
+  const mode=new URL(req.url).searchParams.get('mode') || '';
+  const query=new URL(req.url).searchParams;
+  const shopee=selectShopeeChannel(channels);
+  const readShopee=async(path:string, query:Record<string,string|number>)=>ctx.client().request(path,{method:'GET',query,operation:'shopee_bling.read'});
+  if(mode.startsWith('shopee_')) {
+    if(!shopee)return json(req,{ok:false,available:false,message:'Canal Shopee 02 verificado não encontrado no Bling.'},409);
+    try {
+      if(mode==='shopee_ads')return json(req,{ok:true,channel:shopee,...await listShopeeAds(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),situation:positiveInt(query.get('situation'),1,4),productId:query.get('productId')||undefined})});
+      if(mode==='shopee_categories')return json(req,{ok:true,channel:shopee,...await listShopeeCategories(readShopee,shopee,query.get('parentId')||undefined)});
+      if(mode==='shopee_category_links')return json(req,{ok:true,channel:shopee,...await listShopeeCategoryLinks(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),categoryId:query.get('categoryId')||undefined})});
+      if(mode==='shopee_links')return json(req,{ok:true,channel:shopee,...await listShopeeProductLinks(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),productId:query.get('productId')||undefined})});
+      if(mode==='shopee_orders')return json(req,{ok:true,channel:shopee,...await listShopeeOrders(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),startDate:query.get('startDate')||undefined,endDate:query.get('endDate')||undefined})});
+      if(mode==='shopee_status') {
+        const ads=await listShopeeAds(readShopee,shopee,{limit:5});
+        const categories=await listShopeeCategories(readShopee,shopee);
+        const categoryLinks=await listShopeeCategoryLinks(readShopee,shopee,{limit:5});
+        const links=await listShopeeProductLinks(readShopee,shopee,{limit:5});
+        const orders=await listShopeeOrders(readShopee,shopee,{limit:5});
+        return json(req,{ok:true,channel:shopee,ads,categories,categoryLinks,links,orders,publicationAvailable:false});
+      }
+      return json(req,{ok:false,message:'Operação Shopee inválida.'},400);
+    } catch {return json(req,{ok:false,message:'Parâmetros da consulta Shopee inválidos.'},400);}
+  }
   // GET /anuncios exige ambos: tipoIntegracao e idLoja.
   // Consulta exclusiva da loja Mercado Livre; nenhuma escrita externa.
   let ads: Record<string, unknown>[] = [];
@@ -80,7 +104,14 @@ serve(async (req, ctx) => {
   } else {
     adsMessage = 'Canal Mercado Livre não encontrado na conta Bling.';
   }
-  return json(req,{ok:true,available:true,channels,adsAvailable,ads,adsMessage,
+  const shopeeProbe=shopee?await listShopeeAds(readShopee,shopee,{limit:5}):{available:false,message:'Canal Shopee 02 não encontrado.'};
+  const statusProbe=shopee&&query.get('probeShopee')==='true'?{
+    categories:await listShopeeCategories(readShopee,shopee),
+    categoryLinks:await listShopeeCategoryLinks(readShopee,shopee,{limit:5}),
+    links:await listShopeeProductLinks(readShopee,shopee,{limit:5}),
+    orders:await listShopeeOrders(readShopee,shopee,{limit:5}),
+  }:{};
+  return json(req,{ok:true,available:true,channels,adsAvailable,ads,adsMessage,shopeeBling:{channel:shopee,ads:shopeeProbe,...statusProbe,publicationAvailable:false},
     message:channels.length
       ? 'Canais encontrados no Bling. A presença do canal não comprova autorização para publicar anúncios pela Gestão.'
       : 'O Bling não retornou instalações de Mercado Livre ou Shopee nesta consulta.'});
