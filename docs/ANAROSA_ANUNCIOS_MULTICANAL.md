@@ -95,3 +95,15 @@ A presença do canal não garante os escopos de publicação nem substitui
 a autorização específica de cada marketplace. Em caso de 403/401 ou
 inexistência de canal, o usuário recebe orientação de autenticação,
 sem exposição de credenciais ou dados brutos.
+
+## Shopee 02 via Bling — 18/12/2026
+
+- Canal autorizado para leitura na Gestão: **Shopee 02 (206371174)**. A Shopee 01 não é usada como alternativa automática.
+- A consulta real de `GET /anuncios/categorias?tipoIntegracao=Shopee&idLoja=206371174` retornou 400, sem diagnóstico específico. Os parâmetros coincidem com o OpenAPI público atual; `tipoProduto` é opcional e não há valores Shopee documentados para inferir ou enviar.
+- Como alternativa somente para a consulta raiz com HTTP 400, a Gestão consulta `GET /categorias/lojas`, usando o canal 02 e paginação. O MCP informa `scope: mapped_only`, IDs Bling e código externo, além de `remoteAvailable: false`. Isso não representa a árvore oficial de categorias. A consulta por categoria pai não recebe fallback, pois vínculo não identifica filhos.
+- Na verificação anterior, o vínculo Chinelos (código externo 101062) foi retornado. Não assume que esteja vigente nem que atributos obrigatórios estejam completos.
+- O OpenAPI do Bling consultado em 18/12/2026 documenta `POST /anuncios` e `POST /anuncios/{idAnuncio}/publicar`, com tipo de integração genérico e exemplos específicos do Mercado Livre. Não documenta uma rota de exportação multiloja Shopee nem contrato específico de escrita Shopee. O manual oficial ensina a exportação pela interface do Bling. A leitura de um canal, uma lista vazia ou um vínculo não homologa a escrita.
+- **Publicação automatizada continua bloqueada** até confirmação do Bling de que esses endpoints suportam Shopee 02 para a conta, escopos, esquema de atributos/variações/logística e ambiente de teste. Não foi executada escrita externa. A atual integração direta Mercado Livre permanece inalterada.
+- Para exportação manual, após aprovação comercial: no Bling, Cadastros → Produtos → selecionar produto pai → Exportar produtos multiloja → Shopee 02 → selecionar depósito e revisar os requisitos. Não repetir se houver resultado incerto; antes, verificar vínculo/ID externo.
+
+Referências: https://developer.bling.com.br/referencia e https://ajuda.bling.com.br/hc/pt-br/articles/4414423105815-Exporta%C3%A7%C3%A3o-de-produtos-para-a-Shopee

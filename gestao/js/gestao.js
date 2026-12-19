@@ -1743,9 +1743,9 @@
     btn.disabled=true;status.textContent='Consultando…';feedback.textContent='';
     try{const result=await window.GestaoApi.inspectMarketplaceChannels();
       if(!result.available){status.textContent='Não verificado';feedback.textContent='Consulta ao Bling indisponível.';return;}
-      const channel=(result.channels||[]).find(c=>c.marketplace==='shopee');
+      const channel=result.shopeeBling?.channel;
       status.textContent=channel?'Canal encontrado':'Canal não encontrado';
-      feedback.textContent=channel?'Via Bling; autorização direta não verificada.':'Configure o canal no Bling.';
+      feedback.textContent=channel?channel.name+' via Bling · publicação automatizada não homologada.':'Canal Shopee 02 não confirmado; confira a integração no Bling.';
       checked=true;
     }catch{status.textContent='Não verificado';feedback.textContent='Não foi possível consultar o Bling.';}
     finally{btn.disabled=false;}

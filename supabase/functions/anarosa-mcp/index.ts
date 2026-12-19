@@ -618,9 +618,9 @@ const actions: Record<string,Tool> = {
     action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_ads',...jsonParams(a,['page','limit','situation','productId'])}),
   },
   shopee_listar_categorias_bling: {
-    description:'Consultar categorias Shopee pelo Bling, sem inventar IDs. Informe parentId para navegar em uma categoria. Se a API não confirmar acesso, informe a limitação.',
-    schema:properties({parentId:S.str('ID da categoria pai previamente consultada (opcional)',19)}),readOnly:true,openWorld:true,
-    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_categories',...jsonParams(a,['parentId'])}),
+    description:'Consultar categorias Shopee 02 pelo Bling. scope=remote_tree indica leitura da árvore; scope=mapped_only contém apenas vínculos já cadastrados, não categorias vigentes confirmadas. parentId navega somente na árvore; page/limit paginam apenas vínculos alternativos. Não invente IDs nem considere vínculos autorização de publicação.',
+    schema:properties({parentId:S.str('ID pai da árvore remota previamente consultada (opcional)',19),page:{type:'integer',minimum:1,maximum:500},limit:{type:'integer',minimum:1,maximum:100}}),readOnly:true,openWorld:true,
+    action:(a,t)=>requestAdmin('admin-marketplace-channels',t,{mode:'shopee_categories',...jsonParams(a,['parentId','page','limit'])}),
   },
   shopee_listar_vinculos_categorias_bling: {
     description:'Consultar apenas vínculos existentes de categorias do Bling com Shopee 02; não confundir com árvore completa do marketplace. Útil quando a rota de categorias de anúncios não está disponível.',
