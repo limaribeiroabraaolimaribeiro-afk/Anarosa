@@ -9,8 +9,9 @@ const safeId = (x: unknown) => /^[1-9]\d*$/.test(String(x)) && Number.isSafeInte
 export async function prepareShopeeBlingAd(read: Read, channel: Channel, productId: string) {
   if (channel.marketplace!=='shopee' || channel.blingChannelId!==SHOPEE_CHANNEL_ID || !safeId(productId)) throw Error('Canal ou produto inválido.');
   const blockers: string[] = [];
+  let availableStock: number|null = null;
   const result = (payload: Obj|null = null) => ({
-    channelId: SHOPEE_CHANNEL_ID, productId, blockers, payload,
+    channelId: SHOPEE_CHANNEL_ID, productId, blockers, payload, availableStock,
     previewReady: blockers.length===0 && payload!==null,
     publicationAvailable: false, externalWritePerformed: false,
     nextAction: 'Validar suporte de escrita Shopee junto ao Bling antes de habilitar criação/publicação.',
@@ -21,7 +22,13 @@ export async function prepareShopeeBlingAd(read: Read, channel: Channel, product
   catch { blockers.push('PRODUCT_READ_UNCONFIRMED'); return result(); }
   if (String(p.id)!==productId) { blockers.push('PRODUCT_ID_MISMATCH'); return result(); }
   if (p.situacao!=='A') blockers.push('PRODUCT_NOT_ACTIVE');
-  if (p.formato!=='S' || (Array.isArray(p.variacoes)&&p.variacoes.length)) blockers.push('ONLY_SIMPLE_PRODUCT_SUPPORTED_IN_PREVIEW');
+  if (p.formato!=='S' || (Array.isArray(p.variacoes)&&p.variacoes.length) || safeId(p.idProdutoPai) || safeId(obj(obj(p.variacao).produtoPai).id)) blockers.push('ONLY_SIMPLE_PRODUCT_SUPPORTED_IN_PREVIEW');
+  // GET /produtos/{id} is a live Bling read; missing stock must not be treated as positive.
+  const balance=obj(p.estoque).saldoVirtualTotal;
+  if(typeof balance==='number' && Number.isFinite(balance)) availableStock=balance;
+  if(availableStock===null) blockers.push('STOCK_READ_UNCONFIRMED');
+  else if(availableStock<=0) blockers.push('STOCK_NOT_POSITIVE');
+  if(blockers.length) return result();
   const name=str(p.nome), description=str(p.descricaoComplementar)||str(p.descricaoCurta);
   if (!name || !description || !str(p.codigo)) blockers.push('PRODUCT_CONTENT_INCOMPLETE');
   const price=p.preco;
