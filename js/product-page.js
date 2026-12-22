@@ -92,7 +92,7 @@
       const photo=$('[data-main-image]');
       photo.removeAttribute('data-failed');
       photo.src=validImage(current.src);
-      photo.alt=item.name+' — foto '+(current.index+1)+' de '+images.length;
+      photo.alt=item.name+(selected?' — '+variantName(selected):'')+' — foto '+(current.index+1)+' de '+images.length;
       $('[data-lightbox-img]').src=photo.src;
       $('[data-lightbox-img]').alt=photo.alt;
     }
@@ -102,9 +102,16 @@
     $$('[data-thumbnail]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.thumbnail)===photoIndex)));
   }
   function renderImages() {
-    images=(item.images||[]).filter(Boolean);
-    if(!images.length)images=[item.image||placeholder];
-    const videos=(Array.isArray(item.videos)?item.videos:[]).filter(src=>{
+    const gallery=(item.images||[]).filter(Boolean);
+    const colorOf=v=>String(v.color??'').trim();
+    const colors=new Set(variantList(item).map(colorOf).filter(Boolean));
+    const restrict=!!selected&&colors.size>1;
+    const own=Array.isArray(selected?.images)?selected.images.filter(Boolean):[];
+    // Never mix different prints after a selection. Same-color sizes can share photos.
+    const sameColor=restrict&&colorOf(selected)?variantList(item).filter(v=>colorOf(v)===colorOf(selected)).flatMap(v=>Array.isArray(v.images)?v.images.filter(Boolean):[]):[];
+    images=[...new Set(own.length?own:restrict?sameColor:gallery)];
+    if(!images.length)images=[restrict?placeholder:item.image||placeholder];
+    const videos=(!restrict&&!own.length&&Array.isArray(item.videos)?item.videos:[]).filter(src=>{
       try{const u=new URL(src);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}
     }).slice(0,3);
     media=[...videos.map((src,index)=>({kind:'video',src,index})),...images.map((src,index)=>({kind:'image',src,index}))];
@@ -156,7 +163,9 @@
   function selectVariant(id) {
     const v=variantList(item).find(x=>String(x.id)===String(id));
     if(!v||variantOut(v))return;
-    selected=v;updateBuy();feedback('');
+    if(selected===v)return;
+    selected=v;renderImages();updateBuy();feedback('');
+    $('[data-whatsapp]').href='https://wa.me/'+whatsapp+'?text='+encodeURIComponent('Olá! Tenho interesse na peça '+item.name+' — '+variantName(v)+'. '+shareURL());
   }
   function productDescription(value) {
     const template=document.createElement('template');
@@ -389,7 +398,7 @@
     if(variantList(item).length && !selected){$('[data-option-error]').hidden=false;$('[data-options]').focus();feedback('Escolha uma opção antes de adicionar ao carrinho.',true);return;}
     const qty=Math.max(1,Math.min(20,Math.trunc(Number($('[data-quantity]').value)||1)));
     const before=cart.getCount();
-    const result=cart.addItem(item,selected,qty);
+    const result=cart.addItem({...item,image:images[0]||item.image},selected,qty);
     if(cart.getCount()<=before){feedback('Não foi possível adicionar além do estoque disponível.',true);return;}
     feedback(result.clamped?'Quantidade ajustada ao estoque disponível.':'Peça adicionada ao carrinho com sucesso!');
     toggleCart(true);
