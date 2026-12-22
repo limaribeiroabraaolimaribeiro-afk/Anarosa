@@ -41,3 +41,15 @@ test('zero, negative and missing stock prevent draft preparation',async()=>{
   assert.equal(p.payload,null);assert.ok(p.blockers.includes(stock===undefined?'STOCK_READ_UNCONFIRMED':'STOCK_NOT_POSITIVE'));
  }
 });
+
+test('blank link created during category assignment exposes review only; no sendable payload',async()=>{
+ const p=await prepareShopeeBlingAd(async(path,q)=>path==='produtos/lojas'?{data:[{id:77,loja:{id:206371174},produto:{id:99},codigo:'',preco:0,precoPromocional:0}]}:mock(path,q),channel,'99');
+ assert.equal(p.previewReady,false);assert.equal(p.payload,null);assert.equal(p.publicationAvailable,false);assert.equal(p.externalWritePerformed,false);
+ assert.deepEqual(p.reviewPreview?.categoria,{id:'101062'});assert.deepEqual(p.blockers,['EXISTING_PRODUCT_LINK_REVIEW']); assert.equal(p.productLinkReview[0].blingLinkId,'77');
+});
+test('existing external link or another blocker never produces review preview',async()=>{
+ for(const [code,hasDraft] of [['12345',false],['',true],['12345',true]] as const) {
+  const p=await prepareShopeeBlingAd(async(path,q)=>path==='produtos/lojas'?{data:[{id:77,loja:{id:206371174},produto:{id:99},codigo:code,preco:0,precoPromocional:0}]}:path==='anuncios'&&q.situacao===2&&hasDraft?{data:[{id:123,loja:{id:206371174},integracao:{tipo:'Shopee'}}]}:mock(path,q),channel,'99');
+  assert.equal(p.payload,null);assert.equal(p.reviewPreview,null);assert.equal(p.previewReady,false);
+ }
+});
