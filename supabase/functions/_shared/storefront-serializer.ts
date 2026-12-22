@@ -18,6 +18,7 @@ export interface PublicVariant {
   price: number | null;
   promotionalPrice: number | null;
   attributes: Record<string, string>;
+  images?: string[];
   stock: number | null;
   available: boolean;
 }
@@ -67,6 +68,17 @@ export function resolveStock(blingId: string, totals: StockTotal[], totalsFallba
   return null;
 }
 
+// Match only confirmed variant photos to the public parent gallery. Bling's
+// signed URLs can have different signatures for the very same stored image.
+function photoIdentity(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return null;
+    return url.hostname === 'orgbling.s3.amazonaws.com' ? url.origin + url.pathname : url.href;
+  } catch { return null; }
+}
+
 /**
  * Regra de disponibilidade:
  *   - produto inativo → indisponível
@@ -81,6 +93,18 @@ export function serializePublicProduct(
   stockTotals: StockTotal[],
   category: Row | null,
 ): PublicProduct {
+  const parentImages = Array.isArray(product.images)
+    ? (product.images as Row[]).map((i, slot) => ({
+        identity: photoIdentity(i.url),
+        url: displayCatalogImage(i, String(product.bling_id), slot, product.metadata) ?? '',
+        alt: i.alt ?? null,
+      })).filter((i) => !!i.url)
+    : [];
+  const variantImages = (v: Row): string[] => {
+    const keys = new Set((Array.isArray(v.metadata?.images) ? v.metadata.images : [])
+      .map(photoIdentity).filter(Boolean));
+    return [...new Set(parentImages.filter(i => i.identity && keys.has(i.identity)).map(i => i.url))];
+  };
   const publicVariants: PublicVariant[] = variants
     .filter((v) => v.active !== false)
     .map((v) => {
@@ -95,6 +119,7 @@ export function serializePublicProduct(
         price: num(v.price),
         promotionalPrice: num(v.promotional_price),
         attributes: (v.attributes ?? {}) as Record<string, string>,
+        images: variantImages(v),
         stock,
         available: stock == null ? true : stock > 0,
       };
@@ -124,12 +149,7 @@ export function serializePublicProduct(
     brand: product.brand ?? null,
     price: num(product.price) ?? 0,
     promotionalPrice: num(product.promotional_price),
-    images: Array.isArray(product.images)
-      ? (product.images as Row[]).map((i, slot) => ({
-          url: displayCatalogImage(i, String(product.bling_id), slot, product.metadata) ?? '',
-          alt: i.alt ?? null,
-        })).filter((i) => !!i.url)
-      : [],
+    images: parentImages.map(({url, alt}) => ({url, alt})),
     videos: Array.isArray(product.metadata?.videos) ? product.metadata.videos.filter((u: unknown) => typeof u === 'string' && u.startsWith('https://')).slice(0, 3) : [],
     variants: publicVariants,
     stock,

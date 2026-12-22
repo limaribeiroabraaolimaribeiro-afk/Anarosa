@@ -308,3 +308,35 @@ test('catalog survives optional video observer errors',async({page})=>{
   await expect(page.locator('[data-product-id="video-b"] .product-image')).toBeVisible();
   await expect(page.locator('[data-product-id="video-a"] [data-cover-video]')).toBeHidden();
 });
+
+
+test('selected color and size restrict gallery, thumbnails and cart photo',async({page})=>{
+  const white='/assets/products/placeholder.svg?color=white';
+  const blue='/assets/products/placeholder.svg?color=blue';
+  const blueBack='/assets/products/placeholder.svg?color=blue-back';
+  const fixture={...product,images:[white,blue,blueBack],variants:[
+    {...product.variants[1],color:'Branca',images:[white]},
+    {...product.variants[1],id:'v3',blingId:'203',sku:'BLUE-G',size:'G',color:'Azul',images:[blue,blueBack]},
+    {...product.variants[1],id:'v4',blingId:'204',sku:'GRAY-M',color:'Cinza',images:[]}
+  ]};
+  await page.route('**/functions/v1/storefront-product?*',r=>r.fulfill({json:{ok:true,product:fixture}}));
+  await page.goto('/produto.html?slug=bermuda-teste');
+  await expect(page.locator('[data-image-count]')).toHaveText('1 / 3');
+  await page.locator('[data-variant="v3"]').click();
+  await expect(page.locator('[data-main-image]')).toHaveAttribute('src', /color=blue$/);
+  await expect(page.locator('[data-image-count]')).toHaveText('1 / 2');
+  await expect(page.locator('[data-thumbnail]')).toHaveCount(2);
+  await page.locator('[data-gallery-next]').click();
+  await expect(page.locator('[data-main-image]')).toHaveAttribute('src', /color=blue-back$/);
+  await page.locator('[data-variant="v2"]').click();
+  await expect(page.locator('[data-main-image]')).toHaveAttribute('src', /color=white$/);
+  await expect(page.locator('[data-image-count]')).toHaveText('1 / 1');
+  await expect(page.locator('[data-thumbnail]')).toHaveCount(0);
+  await page.locator('[data-variant="v4"]').click();
+  await expect(page.locator('[data-main-image]')).toHaveAttribute('src', /placeholder\.svg$/);
+  await page.locator('[data-variant="v3"]').click();
+  await page.locator('[data-add-cart]').click();
+  const line=await page.evaluate(()=>JSON.parse(localStorage.getItem('anarosa_cart_v2'))[0]);
+  expect(line.variantBlingId).toBe('203');
+  expect(line.image).toContain('color=blue');
+});
