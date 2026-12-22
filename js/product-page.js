@@ -151,6 +151,7 @@
     $('[data-availability]').classList.toggle('is-ready',ready);
     $('[data-availability]').classList.toggle('is-pending',!chosen&&!itemOut(item));
     $('[data-add-cart]').disabled=!ready;
+    $('[data-buy-now]').disabled=!ready;
     $('[data-add-cart-label]').textContent=itemOut(item)?'Peça indisponível':'Adicionar ao carrinho';
     const cap=chosen?.stock!=null?Math.min(20,Math.floor(Number(chosen.stock))):20;
     const qty=$('[data-quantity]');
@@ -393,16 +394,24 @@
   $('[data-options]').addEventListener('click',e=>{const b=e.target.closest('[data-variant]');if(b)selectVariant(b.dataset.variant);});
   $('[data-quantity-minus]').addEventListener('click',()=>{const el=$('[data-quantity]');el.value=Math.max(1,Number(el.value||1)-1);});
   $('[data-quantity-plus]').addEventListener('click',()=>{const el=$('[data-quantity]');el.value=Math.min(Number(el.max)||20,Number(el.value||1)+1);});
-  $('[data-add-cart]').addEventListener('click',()=>{
+  function addSelectedProduct(goToCheckout=false){
     if(!item)return;
     if(variantList(item).length && !selected){$('[data-option-error]').hidden=false;$('[data-options]').focus();feedback('Escolha uma opção antes de adicionar ao carrinho.',true);return;}
+    if(itemOut(item)||variantOut(selected||item)){feedback('Peça indisponível no momento.',true);return;}
     const qty=Math.max(1,Math.min(20,Math.trunc(Number($('[data-quantity]').value)||1)));
     const before=cart.getCount();
     const result=cart.addItem({...item,image:images[0]||item.image},selected,qty);
     if(cart.getCount()<=before){feedback('Não foi possível adicionar além do estoque disponível.',true);return;}
-    feedback(result.clamped?'Quantidade ajustada ao estoque disponível.':'Peça adicionada ao carrinho com sucesso!');
+    if(goToCheckout){
+      $('[data-buy-now]').disabled=true;
+      location.assign('checkout.html');
+      return;
+    }
+    feedback(result.clamped||cart.getCount()-before<qty?'Quantidade ajustada ao estoque disponível.':'Peça adicionada ao carrinho com sucesso!');
     toggleCart(true);
-  });
+  }
+  $('[data-add-cart]').addEventListener('click',()=>addSelectedProduct());
+  $('[data-buy-now]').addEventListener('click',()=>addSelectedProduct(true));
   $('[data-share]').addEventListener('click',share);
   $('[data-cart-toggle]').addEventListener('click',()=>toggleCart(true));
   $('[data-cart-close]').addEventListener('click',()=>toggleCart(false));
@@ -424,5 +433,7 @@
   $('[data-zoom]').addEventListener('touchend',e=>{if(startX===null||media.length<2)return;const delta=(e.changedTouches?.[0]?.clientX??startX)-startX;startX=null;if(Math.abs(delta)>45){e.preventDefault();setMain(photoIndex+(delta<0?1:-1));}},{passive:false});
   document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.dataset.failed){e.target.dataset.failed='1';e.target.src=placeholder;}},true);
   cart.onChange(updateCart);
+  // Checkout can change the cart; refresh a restored product page rather than reuse stale cart state.
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   boot();
 })();

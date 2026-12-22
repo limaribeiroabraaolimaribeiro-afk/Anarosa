@@ -311,3 +311,9 @@ body.product-page {font-family:var(--font-body);background:#fcf9f4;color:#392f26
 @media(prefers-reduced-motion:reduce){.pdp-look-photo img{transition:none}}
 
 .pdp-restock{margin:15px 0;padding:15px;border:1px solid #dfcdb6;border-radius:10px;background:#f5ede1;color:#5a3e2b}.pdp-restock[hidden],.pdp-restock [hidden]{display:none!important}.pdp-restock h2{font:500 25px/1.1 Georgia,serif;margin:6px 0}.pdp-restock p{font-size:12px;line-height:1.5;color:#72543a;margin:8px 0}.pdp-restock-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;width:100%;padding:10px 13px;border:1px solid #705035;border-radius:7px;background:#705035;color:#fffaf2;font:600 13px/1.3 inherit;text-decoration:none;cursor:pointer}.pdp-restock-toggle:disabled{opacity:.55}.pdp-restock form{margin-top:12px;display:grid;gap:10px}.pdp-restock label{display:grid;gap:5px;font-size:12px}.pdp-restock input:not([type=checkbox]),.pdp-restock select{min-width:0;width:100%;padding:11px;border:1px solid #d9c8b2;border-radius:6px;background:white;color:#5a3e2b;font:inherit;font-size:16px}.pdp-restock .pdp-restock-check{display:flex;align-items:flex-start;gap:8px;line-height:1.5}.pdp-restock-check input{accent-color:#705035;width:18px;height:18px;flex:none}.pdp-restock-trap{position:absolute;left:-9999px;height:1px;width:1px;overflow:hidden}.pdp-restock [role=status]:empty{display:none}.pdp-restock :focus-visible{outline:2px solid #a38350;outline-offset:2px}
+
+/* Purchase CTA: keep quantity + add-to-cart on the first row, direct purchase below. */
+.pdp-buy-row [data-add-cart]{background:#fffdf9;color:#705035;border:1px solid #d8c6b2}
+.pdp-buy-row [data-add-cart]:hover:not(:disabled){background:#f3e8d9;color:#533821}
+.pdp-buy-row .pdp-buy-now{grid-column:1/-1;width:100%;font-size:14px;gap:9px;min-height:48px}
+.pdp-buy-row .pdp-buy-now:focus-visible,.pdp-buy-row [data-add-cart]:focus-visible{outline:2px solid #705035;outline-offset:3px}
