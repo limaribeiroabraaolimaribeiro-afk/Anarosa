@@ -9,6 +9,8 @@ import { requireAdminUser } from '../_shared/admin-user-auth.ts';
 import { json, methodNotAllowed } from '../_shared/responses.ts';
 import { listShopeeAds, listShopeeCategories, listShopeeCategoryLinks, listShopeeProductLinks, listShopeeOrders, positiveInt, selectShopeeChannel } from '../_shared/shopee-bling-read.ts';
 
+import { prepareShopeeBlingAd } from '../_shared/shopee-bling-preview.ts';
+
 type BlingChannel = Record<string, unknown>;
 function str(input: unknown): string {
   return typeof input === 'string' ? input.trim().slice(0, 120) : '';
@@ -52,6 +54,7 @@ serve(async (req, ctx) => {
   if(mode.startsWith('shopee_')) {
     if(!shopee)return json(req,{ok:false,available:false,message:'Canal Shopee 02 verificado não encontrado no Bling.'},409);
     try {
+      if(mode==='shopee_prepare_ad')return json(req,{ok:true,channel:shopee,...await prepareShopeeBlingAd(readShopee,shopee,query.get('productId')||'')});
       if(mode==='shopee_ads')return json(req,{ok:true,channel:shopee,...await listShopeeAds(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),situation:positiveInt(query.get('situation'),1,4),productId:query.get('productId')||undefined})});
       if(mode==='shopee_categories')return json(req,{ok:true,channel:shopee,...await listShopeeCategories(readShopee,shopee,query.get('parentId')||undefined)});
       if(mode==='shopee_category_links')return json(req,{ok:true,channel:shopee,...await listShopeeCategoryLinks(readShopee,shopee,{page:positiveInt(query.get('page'),1,500),limit:positiveInt(query.get('limit'),25,100),categoryId:query.get('categoryId')||undefined})});
