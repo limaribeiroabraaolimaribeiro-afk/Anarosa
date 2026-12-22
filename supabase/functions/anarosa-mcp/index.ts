@@ -607,6 +607,11 @@ const actions: Record<string,Tool> = {
       };
     },
   },
+  shopee_preparar_anuncio_bling: {
+    description:'Preparar prévia de anúncio simples Shopee 02 pela API pública Bling. Confere produto, categoria vinculada, duplicidades, preço e imagens. Nunca cria rascunho externo nem publica; previewReady não é confirmação de permissão de escrita.',
+    schema:properties({productId:S.str('ID numérico do produto Bling',19)},['productId']),readOnly:true,openWorld:true,
+    action:(a,t)=>{validBlingId(a.productId);return requestAdmin('admin-marketplace-channels',t,{mode:'shopee_prepare_ad',...jsonParams(a,['productId'])});},
+  },
   shopee_status_bling: {
     description:'Verificar acesso à Shopee 02 pela integração oficial do Bling. Consulta real de anúncios, categorias, vínculos e pedidos, somente leitura. Não confundir canal autorizado com permissão de publicação.',
     schema:properties({}),readOnly:true,openWorld:true,
