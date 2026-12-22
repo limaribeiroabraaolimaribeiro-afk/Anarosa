@@ -340,3 +340,24 @@ test('selected color and size restrict gallery, thumbnails and cart photo',async
   expect(line.variantBlingId).toBe('203');
   expect(line.image).toContain('color=blue');
 });
+
+
+test('buy now requires an available variation and opens checkout with the selected quantity',async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/produto.html?slug=bermuda-teste');
+  await expect(page.locator('[data-buy-now]')).toBeDisabled();
+  await expect(page.locator('[data-variant="v1"]')).toBeDisabled();
+  await page.evaluate(()=>AnarosaCart.createCartService().addItem({id:'previous-pdp-item',blingId:'9909',slug:'peca-anterior',name:'Peça anterior',price:25,available:true,stock:3,image:'/assets/products/placeholder.svg'},null,1));
+  await page.reload();
+  await page.locator('[data-variant="v2"]').click();
+  await expect(page.locator('[data-buy-now]')).toBeEnabled();
+  await expect(page.locator('[data-add-cart]')).toBeEnabled();
+  await page.locator('[data-quantity-plus]').click();
+  await page.locator('[data-buy-now]').click();
+  await expect(page).toHaveURL(/checkout\.html$/);
+  const lines=await page.evaluate(()=>JSON.parse(localStorage.getItem('anarosa_cart_v2')));
+  expect(lines).toHaveLength(2);
+  expect(lines.find(i=>i.variantBlingId==='202')).toMatchObject({quantity:2,unitPrice:110});
+  expect(lines.find(i=>i.productId==='previous-pdp-item')).toMatchObject({quantity:1});
+  await expect(page.locator('[data-checkout-subtotal]')).toContainText('245,00');
+});

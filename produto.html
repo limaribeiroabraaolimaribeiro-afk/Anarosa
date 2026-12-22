@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/product-page.css?v=20261210-compact-sizes">
+  <link rel="stylesheet" href="css/product-page.css?v=20261222-buy-now">
 </head>
 <body class="product-page">
   <a class="pdp-skip" href="#pdp-content">Pular para detalhes do produto</a>
@@ -87,6 +87,7 @@
             <span class="pdp-quantity-controls"><button type="button" data-quantity-minus aria-label="Diminuir quantidade">−</button><input data-quantity type="number" inputmode="numeric" min="1" max="20" value="1" aria-label="Quantidade"><button type="button" data-quantity-plus aria-label="Aumentar quantidade">+</button></span>
           </label>
           <button class="pdp-add" type="button" data-add-cart disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span data-add-cart-label>Adicionar ao carrinho</span></button>
+          <button class="pdp-add pdp-buy-now" type="button" data-buy-now disabled>Comprar agora <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
         </div>
         <p class="pdp-feedback" data-feedback role="status" aria-live="polite"></p>
         <div class="pdp-actions">
@@ -99,7 +100,7 @@
           <a href="informacoes.html#trocas"><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5M21 13a9 9 0 0 1-15 6l-3-3M3 21v-5h5"/></svg><span>Trocas e atendimento</span></a>
         </nav>
         <details class="pdp-accordion" open><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/></svg><span class="pdp-accordion-label">Descrição e detalhes</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><div class="pdp-description" data-description></div></details>
-        <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg><span class="pdp-accordion-label">Como comprar</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Escolha sua opção e quantidade. Adicione ao carrinho para seguir ao checkout. Os valores e a disponibilidade são confirmados na revisão do pedido.</p></details>
+        <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg><span class="pdp-accordion-label">Como comprar</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Escolha sua opção e quantidade. Adicione ao carrinho para continuar escolhendo ou compre agora para ir direto ao checkout. Os valores e a disponibilidade são confirmados na revisão do pedido.</p></details>
         <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v12H2V5Zm12 5h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="pdp-accordion-label">Política de entrega</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Confira as opções de entrega e retirada, o valor e o prazo antes de confirmar a compra. <a href="informacoes.html#entrega">Consultar condições de entrega →</a></p></details>
         <details class="pdp-accordion"><summary><svg class="pdp-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5M21 13a9 9 0 0 1-15 6l-3-3M3 21v-5h5"/></svg><span class="pdp-accordion-label">Trocas e devoluções</span><span class="pdp-accordion-chevron" aria-hidden="true">⌄</span></summary><p>Consulte nossa equipe para orientações sobre trocas e atendimento, informando a referência da compra. <a href="informacoes.html#trocas">Ver informações de atendimento →</a></p></details>
       </div>
@@ -129,5 +130,5 @@
   <script src="js/services/catalog-service.js"></script>
   <script src="js/services/cart-service.js"></script>
   <script src="js/services/look-service.js"></script>
-  <script src="js/product-page.js?v=20261222-variant-gallery"></script>
+  <script src="js/product-page.js?v=20261222-buy-now"></script>
 </body></html>
