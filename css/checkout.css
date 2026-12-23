@@ -414,3 +414,8 @@ body {
 .purchase-page .checkout-recovery .btn:focus-visible{outline:2px solid var(--brown);outline-offset:2px}
 .purchase-page .checkout-recovery .btn[disabled]{opacity:.55;cursor:wait}
 @media(max-width:340px){.checkout-recovery-heading{flex-wrap:wrap}.checkout-recovery-heading>div{flex-basis:calc(100% - 43px)}.checkout-recovery-badge{margin-left:43px}}
+
+/* Result stays short and never competes with the main checkout CTA. */
+.purchase-page .checkout-recovery[data-recovery-result]{margin:0 0 12px;padding:12px;gap:6px;border-radius:12px;border-color:#e1d4c2;background:#f6efe5}
+.purchase-page .checkout-recovery[data-recovery-result] p{font-size:12px;color:#5a3e2b;line-height:1.5}
+.purchase-page .checkout-recovery[data-recovery-result] button{width:auto;justify-self:start;min-height:44px;border:0;background:transparent;text-decoration:underline;padding:6px 2px;color:var(--brown-dark)}
