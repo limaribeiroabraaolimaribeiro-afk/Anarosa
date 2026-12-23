@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
+const bytes=new Uint8Array(32);bytes.set([0,0,0,20,102,116,121,112]);const key='a'.repeat(64);
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+const invite='https://chat.whatsapp.com/ABCDEFGHIJKLMNOPQRSTUV';
+const group='123456789@g.us';
+const records=[];let seq=0,sends=0,mode='ok',latest=null;
+const config={worker_hash:await hash(key),enabled:true};
+function db(){return {from(table){let op='select',filter={},values={};const q={select(){return q},eq(k,v){filter[k]=v;return q},update(v){op='update';values=v;return q},insert(v){op='insert';values=v;return q},order(){return q},limit(){return q},async single(){return {data:table==='vip_whatsapp_config'?config:{group_url:invite,enrollment_enabled:true},error:null}},async maybeSingle(){if(op==='insert'){if(records.some(r=>r.campaign_key===values.campaign_key))return {error:{code:'23505'},data:null};const r={id:`00000000-0000-4000-8000-${String(++seq).padStart(12,'0')}`,...values};records.push(r);return {data:r,error:null};}let r=records.find(r=>Object.entries(filter).every(([k,v])=>r[k]===v));if(r&&op==='update')Object.assign(r,values);return {data:r||null,error:null}},then(resolve){if(op==='update'){let r=records.find(r=>Object.entries(filter).every(([k,v])=>r[k]===v));if(r)Object.assign(r,values);}resolve({data:records,error:null});}};return q;}}}
+globalThis.mockDb=db;
+globalThis.mockAdmin=async req=>{const b=req.headers.get('authorization');if(b==='Bearer owner')return {role:'owner'};if(b==='Bearer clerk')return {role:'clerk'};throw Error('unauthorized');};
+globalThis.Deno={serve:f=>globalThis.handler=f,env:{get:k=>'test'}};
+globalThis.fetch=async (u,o={})=>{let url=String(u);if(url.includes('connectionState'))return Response.json({instance:{state:'open'}});if(url.includes('inviteInfo'))return Response.json({id:group,subject:'Club VIP ANAROSA'});if(url.includes('fetchAllGroups'))return Response.json([{id:group,subject:'Club VIP ANAROSA'}]);if(url.includes('/message/send')){sends++;latest={url,payload:JSON.parse(o.body)};return Response.json({key:{id:'receipt',remoteJid:mode==='wrong'?'999@g.us':group,fromMe:true},messageType:url.includes('sendMedia')?'videoMessage':'conversation'});}throw Error('unexpected URL');};
+let raw=readFileSync('index.ts','utf8').replace(/^import .*supabase-js.*;$/m,'const createClient=globalThis.mockDb;').replace(/^import .*vip-admin-auth.*;$/m,'const requireAdminUser=globalThis.mockAdmin;').replace(/^import .*cors.ts.*;$/m,'const corsHeaders=()=>({});const handlePreflight=()=>null;');
+writeFileSync('integration_worker.ts',raw);try{await import('./integration_worker.ts');}finally{unlinkSync('integration_worker.ts');}
+const request=(body,auth='Bearer owner',extra={})=>new Request('https://example.test',{method:'POST',headers:{authorization:auth,...(body instanceof FormData?{}:{'content-type':'application/json'}),...extra},body:body instanceof FormData?body:JSON.stringify(body)});
+const run=async r=>{let result=await globalThis.handler(r);return {code:result.status,...await result.json()};};
+assert.equal((await run(request({action:'probe'},'Bearer guest'))).code,401);
+assert.equal((await run(request({action:'probe'},'Bearer clerk'))).code,403);
+const probe=await run(request({action:'probe'}));assert.equal(probe.group,'Club VIP ANAROSA');assert.ok(probe.groupRevision);
+const form=(caption,rev=probe.groupRevision)=>{const f=new FormData();f.set('action','post');f.set('confirm','true');f.set('message',caption);f.set('groupRevision',rev);f.set('video',new File([bytes],'test.mp4',{type:'video/mp4'}));return f;};
+let bad=await run(request(form('bad','a'.repeat(64))));assert.equal(bad.code,409);assert.equal(sends,0);
+const ok=await run(request(form('caption')));assert.equal(ok.status,'sent');assert.equal(sends,1);assert.ok(latest.url.endsWith('/sendMedia/anarosa'));assert.equal(latest.payload.caption,'caption');assert.equal(latest.payload.number,group);assert.equal(latest.payload.mimetype,'video/mp4');
+let duplicate=await run(request(form('caption')));assert.equal(duplicate.duplicate,true);assert.equal(sends,1);
+mode='wrong';const uncertain=await run(request(form('different caption')));assert.equal(uncertain.status,'uncertain');assert.equal(sends,2);assert.equal((await run(request(form('different caption')))).code,409);assert.equal(sends,2);
+mode='ok';const txt={action:'post',confirm:true,groupRevision:probe.groupRevision,message:'texto'};assert.equal((await run(request(txt))).status,'sent');assert.ok(latest.url.endsWith('/sendText/anarosa'));assert.equal(sends,3);
+records.push({id:'00000000-0000-4000-8000-999999999999',campaign_key:'old-text-key',group_url:invite,message:'legacy text',state:'queued'});
+assert.equal((await run(request({action:'publish',id:'00000000-0000-4000-8000-999999999999'},'',{'x-vip-worker-key':key}))).status,'sent');assert.equal(sends,4);
+assert.equal((await run(request({action:'post',confirm:true,groupRevision:probe.groupRevision,message:'worker prohibited'},'',{'x-vip-worker-key':key}))).code,403);
+console.log('Integração simulada: login, RBAC, grupo, texto legado, video+legenda, recibo, duplicidade e envio incerto passaram. Nenhum envio externo.');

@@ -1,9 +1,15 @@
 # Publicação de ofertas no Clube VIP
 
-O `vip-group-publisher` reutiliza a instância Evolution `anarosa` e a autenticação do worker VIP. A tabela `vip_group_posts` é de uso exclusivamente server-side; não é acessível diretamente ao cliente.
+O `vip-group-publisher` reutiliza a instância Evolution `anarosa`, o grupo oficial configurado e a autenticação do worker VIP. O histórico `vip_group_posts` permanece de uso exclusivamente server-side.
 
-Fluxo: criar campanha com chave única e mensagem revisada, registrar o link VIP atual, colocar em `queued` após aprovação e invocar a função com `action: publish` e o UUID da publicação. Antes de publicar, a função resolve o link de convite pela Evolution API, valida o nome VIP ANAROSA e confirma que a instância participa do mesmo grupo. Um `probe` é somente leitura e valida o vínculo sem enviar mensagens.
+## Painel
+Gestão → Clube VIP → Marketing → Publicar no grupo VIP. Conferir o destino, escrever uma mensagem, opcionalmente selecionar MP4 (até 5 MiB), revisar a prévia e confirmar. O backend valida sessão Supabase e autorização vigente (`owner` / `legacy_admin`), com a mesma verificação de sessão do `admin-vip-club`.
 
-A publicação muda atomicamente de `queued` para `sending`; só fica `sent` se a Evolution devolver o ID da mensagem, JID esperado e `fromMe: true`. Estados `uncertain` e `sending` interrompido exigem conferência manual, nunca reenvio automático. O envio de convites individuais não é alterado.
+- Vídeo e mensagem vão juntos como legenda (`sendMedia`), não como URL pública. Texto permanece `sendText`.
+- Arquivos aceitos: MP4, tamanho máximo 5 MiB, tipo e cabeçalho ftyp verificados; corpo da requisição limitado. Legenda até 1024 caracteres.
+- O vídeo é transitório; não é salvo em bucket público nem inserido em Git. Chave única deriva do hash dos bytes, legenda e destino confirmado. A ação exige confirmação e revisão do grupo; vínculo/participação são repetidamente verificados. Registro passa de queued a sending atomicamente; duplicatas não disparam novo envio.
+- O estado sent exige ID, JID, fromMe e, para vídeo, confirmação do tipo videoMessage. Estados incertos ou sending interrompidos exigem revisão manual; não reenviar automaticamente. Histórico lista os 25 últimos registros. Convites individuais não são alterados.
+- Worker legado continua autorizado somente por sua credencial interna; apenas administradores podem iniciar novos posts pelo painel.
 
-A primeira campanha de texto foi validada em produção em 22/12/2026; o painel administrativo ainda não inclui a interface de postagem. Para uma integração futura do painel, implemente um endpoint autenticado com RBAC de proprietário, revisão explícita e fila dedicada; não exponha a credencial do worker no navegador.
+## Testes
+A partir de `supabase/functions/vip-group-publisher`, rode `node --experimental-strip-types media.test.mjs` e `node --experimental-strip-types integration.test.mjs` em Node 24. São testes totalmente locais, com bytes sintéticos e Evolution/DB simulados. Não enviam mensagens externas.
