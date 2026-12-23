@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/checkout.css?v=20261223-integration-card">
+  <link rel="stylesheet" href="css/checkout.css?v=20261223-recovery-compact">
 </head>
 <body class="purchase-page">
   <header class="checkout-header">
@@ -76,6 +76,11 @@
           <p class="checkout-recovery-conditions" id="recovery-conditions">Envio após a loja verificar o número. Válido por até 7 dias. Desmarque a autorização para cancelar.</p>
           <button type="button" class="btn btn-outline" data-recovery-save>Confirmar lembrete</button>
           <div class="checkout-recovery-inline" data-recovery-result hidden><p data-recovery-status role="status" aria-live="polite"></p></div>
+          <div class="checkout-recovery-compact" data-recovery-compact hidden>
+            <span class="checkout-recovery-compact-check" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>
+            <div class="checkout-recovery-compact-copy" role="status" aria-live="polite"><strong>Lembrete registrado</strong><small>WhatsApp</small></div>
+            <button type="button" class="checkout-recovery-edit" data-recovery-edit>Alterar</button>
+          </div>
         </div>
         <p class="checkout-form-error" data-form-error="customer" hidden></p>
       </form>
@@ -209,6 +214,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/checkout.js?v=20261223-integration-card"></script>
+  <script src="js/checkout.js?v=20261223-recovery-compact"></script>
 </body>
 </html>
