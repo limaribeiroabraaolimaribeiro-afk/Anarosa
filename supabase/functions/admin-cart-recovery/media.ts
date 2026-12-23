@@ -42,11 +42,21 @@ export async function makePreview(row:Row,kind:'test'|'reminder',serviceUrl:stri
   if(lines.length>=3&&imageUrl)break;
  }
  if(!imageUrl||!lines.length)return null;
- const greeting=(kind==='test'?'PRÉVIA DE TESTE — ANAROSA\n\n':'')+'Olá, '+(clean(row.customer_name,60).split(/\s+/)[0]||'tudo bem')+'! 🤎\nVocê deixou uma escolha no seu carrinho da ANAROSA.';
- const photo=photoIsModel?'\nFoto do modelo '+photoName+'; confira a variação no site.':'\nFoto: '+photoName+'.';
- const closing='\n\nContinue sua compra no mesmo navegador: '+origin+'/checkout.html\nPreços e estoque sujeitos à confirmação. Se não quiser continuar, desconsidere.';
- let caption=greeting+photo;
- for(const line of [photoLine,...lines.filter(l=>l!==photoLine)].slice(0,3)){if((caption+'\n\n'+line+closing).length>1000)break;caption+='\n\n'+line}
+ const first=clean(row.customer_name,60).split(/\s+/)[0].replace(/[^\p{L}\p{M}'’-]/gu,'');
+ const displayName=first===first.toLocaleUpperCase('pt-BR')||first===first.toLocaleLowerCase('pt-BR')?first.slice(0,1).toLocaleUpperCase('pt-BR')+first.slice(1).toLocaleLowerCase('pt-BR'):first;
+ const greeting=(kind==='test'?'PRÉVIA DE TESTE — ANAROSA\n\n':'')+
+  'Oi'+(displayName?', '+displayName:'')+'! 🤎\n\n*Seu próximo look está a um clique!*\n'+
+  'Você fez uma ótima escolha na Ana Rosa. Que tal finalizar sua compra?';
+ const photo=photoIsModel?'\nImagem do modelo; confira a variação escolhida no site.':'';
+ const closing='\n\n🛍️ *Voltar ao meu carrinho*\n'+origin+'/checkout.html'+
+  '\nAbra no mesmo navegador em que montou seu carrinho.\n\nTem alguma dúvida? Fale com a gente!'+
+  '\nDisponibilidade e preços no site.';
+ let caption=greeting;
+ for(const line of [photoLine,...lines.filter(l=>l!==photoLine)].slice(0,3)){
+  if((caption+'\n\n'+line+photo+closing).length>1000)break;
+  caption+='\n\n'+line;
+  if(line===photoLine)caption+=photo;
+ }
  caption+=closing;
  const previewHash=await hash(JSON.stringify([row.id,row.phone,row.last_activity,kind,imageUrl,caption]));
  return {imageUrl,caption,previewHash,photoName};
