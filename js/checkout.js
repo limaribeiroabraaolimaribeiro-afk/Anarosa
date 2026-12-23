@@ -156,12 +156,14 @@
   // Optional reminders do not participate in order creation or payment.
   const recoveryForm=customerForm, recoveryConsent=recoveryForm.elements.recoveryConsent;
   const recoveryResult=document.querySelector('[data-recovery-result]'),recoveryStatus=document.querySelector('[data-recovery-status]'),recoverySave=document.querySelector('[data-recovery-save]');
-  const RECOVERY_KEY='anarosa_cart_recovery_key_v1';
+  const recoveryCard=document.querySelector('.checkout-recovery--offer'),recoveryCompact=document.querySelector('[data-recovery-compact]'),recoveryEdit=document.querySelector('[data-recovery-edit]');
+  const RECOVERY_KEY='anarosa_cart_recovery_key_v1',RECOVERY_RECEIPT='anarosa_cart_recovery_receipt_v1';
   let recoveryKey=null,recoveryPhone='',recoveryActive=false,recoveryDone=false,recoveryTail=Promise.resolve(),recoveryLast=0;
   try{recoveryKey=sessionStorage.getItem(RECOVERY_KEY);}catch{}
   const normalizeRecoveryPhone=v=>{let s=String(v||'').replace(/\D/g,'');if(s.length===10||s.length===11)s='55'+s;return s;};
-  function recoveryUi(text){recoveryResult.hidden=false;recoveryStatus.textContent=text;}
-  function forgetRecovery(){recoverySave.textContent='Confirmar lembrete';recoveryKey=null;recoveryPhone='';recoveryActive=false;try{sessionStorage.removeItem(RECOVERY_KEY);}catch{}}
+  function setRecoveryCompact(compact){recoveryCompact.hidden=!compact;recoveryCard.classList.toggle('is-compact',compact);}
+  function recoveryUi(text){setRecoveryCompact(false);recoveryResult.hidden=false;recoveryStatus.textContent=text;}
+  function forgetRecovery(){setRecoveryCompact(false);recoverySave.textContent='Confirmar lembrete';recoveryKey=null;recoveryPhone='';recoveryActive=false;try{sessionStorage.removeItem(RECOVERY_KEY);sessionStorage.removeItem(RECOVERY_RECEIPT);}catch{}}
   function recoveryRequest(body,keepalive=false){
     const task=async()=>{if(!baseUrl)throw Error('Serviço indisponível.');const headers={'Content-Type':'application/json',Accept:'application/json'};if(cfg.supabaseAnonKey){headers.apikey=cfg.supabaseAnonKey;headers.Authorization='Bearer '+cfg.supabaseAnonKey;}
       const res=await fetch(baseUrl+'/storefront-cart-recovery',{method:'POST',headers,body:JSON.stringify(body),keepalive,signal:AbortSignal.timeout(12000)});const d=await res.json();if(!res.ok||!d.ok)throw Error(d.message||'Não foi possível registrar o lembrete.');return d;};
@@ -185,11 +187,13 @@
       if(recoveryKey!==key||recoveryDone||!recoveryConsent.checked)return;
       recoveryActive=true;
       recoverySave.textContent='Lembrete registrado';
-      recoveryUi('Autorização registrada. Você pode continuar sua compra.');
+      try{sessionStorage.setItem(RECOVERY_RECEIPT,key);}catch{}
+      if(explicit){const hadFocus=document.activeElement===recoverySave;recoveryResult.hidden=true;setRecoveryCompact(true);if(hadFocus)recoveryEdit.focus({preventScroll:true});}
     }catch(e){if(recoveryKey===key&&!recoveryDone)recoveryUi(e.message+' Você pode continuar comprando normalmente.');}
     finally{recoverySave.disabled=false;}
   }
-  if(recoveryKey){recoveryConsent.checked=true;recoveryUi('Existe uma solicitação nesta sessão. Desmarque a autorização para cancelar ou confirme novamente.');}
+  if(recoveryKey){recoveryConsent.checked=true;let knownReceipt=false;try{knownReceipt=sessionStorage.getItem(RECOVERY_RECEIPT)===recoveryKey;}catch{}if(knownReceipt){recoverySave.textContent='Lembrete registrado';setRecoveryCompact(true);}else recoveryUi('Existe uma solicitação nesta sessão. Desmarque a autorização para cancelar ou confirme novamente.');}
+  recoveryEdit.addEventListener('click',()=>{setRecoveryCompact(false);recoveryConsent.focus({preventScroll:true});});
   recoverySave.addEventListener('click',()=>{if(!recoveryConsent.checked){recoveryUi('Marque a autorização opcional para solicitar o lembrete.');return;}void saveRecovery(true);});
   recoveryConsent.addEventListener('change',()=>{if(!recoveryConsent.checked)void stopRecovery('cancel');});
   cart.onChange(()=>{if(recoveryKey&&!cart.getItems().length)void stopRecovery('cancel');else if(recoveryActive&&!recoveryDone)void saveRecovery();});
