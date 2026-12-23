@@ -40,7 +40,6 @@
     <div class="checkout-banner" data-checkout-banner hidden></div>
     <aside class="checkout-recovery" data-recovery-result hidden aria-label="Lembrete de compra">
       <p data-recovery-status role="status"></p>
-      <a class="btn btn-outline" data-recovery-whatsapp href="#" target="_blank" rel="noopener noreferrer" hidden>Confirmar lembrete pelo WhatsApp ↗</a>
       <button type="button" class="btn btn-outline" data-recovery-cancel>Cancelar lembrete</button>
     </aside>
 
@@ -78,8 +77,8 @@
             <div><strong id="recovery-title">Continue sua compra depois</strong><p>Um lembrete pelo WhatsApp.</p></div>
             <span class="checkout-recovery-badge">Opcional</span>
           </div>
-          <label class="checkout-recovery-check"><input name="recoveryConsent" type="checkbox"><span class="checkout-recovery-consent">Autorizo um lembrete individual pelo WhatsApp sobre este carrinho, após confirmação pelo meu número. É opcional e posso cancelar a qualquer momento. O lembrete fica disponível por até 7 dias.</span></label>
-          <button type="button" class="btn btn-outline" data-recovery-save>Solicitar lembrete</button>
+          <label class="checkout-recovery-check"><input name="recoveryConsent" type="checkbox"><span class="checkout-recovery-consent">Autorizo um lembrete individual pelo WhatsApp sobre este carrinho, com envio condicionado à verificação do meu número pela loja. É opcional e posso cancelar a qualquer momento. O lembrete fica disponível por até 7 dias.</span></label>
+          <button type="button" class="btn btn-outline" data-recovery-save>Confirmar lembrete</button>
         </div>
         <p class="checkout-form-error" data-form-error="customer" hidden></p>
       </form>
@@ -213,6 +212,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/checkout.js?v=20261210-compact-checkout"></script>
+  <script src="js/checkout.js?v=20261223-recovery-ui"></script>
 </body>
 </html>
