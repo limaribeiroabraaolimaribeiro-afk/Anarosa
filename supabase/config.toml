@@ -124,3 +124,7 @@ verify_jwt = true
 
 [functions.vip-whatsapp-worker]
 verify_jwt = false # dedicated hashed scheduler credential
+
+# Authenticated internally with the existing VIP worker credential.
+[functions.vip-group-publisher]
+verify_jwt = false
