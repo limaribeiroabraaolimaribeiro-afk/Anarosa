@@ -440,3 +440,16 @@ body {
 /* Feedback appears next to its control instead of displacing checkout steps. */
 .purchase-page .checkout-recovery--offer .checkout-recovery-inline{margin:0;padding:8px 10px;border-radius:7px;background:#f0ece6;color:#5a3e2b}
 .purchase-page .checkout-recovery--offer .checkout-recovery-inline p{margin:0;font-size:11px;line-height:1.45;color:#5a3e2b;overflow-wrap:anywhere}
+
+/* After successful consent, reduce the card to a compact, editable receipt. */
+.purchase-page .checkout-form .checkout-recovery--offer.is-compact{padding:9px 11px;gap:0;background:#fffdf9;border-color:#d8e4d8}
+.checkout-recovery--offer.is-compact > :not([data-recovery-compact]){display:none!important}
+.checkout-recovery-compact[hidden]{display:none!important}
+.checkout-recovery-compact{display:flex;align-items:center;gap:10px;min-width:0}
+.checkout-recovery-compact-check{display:grid;place-items:center;height:30px;width:30px;flex:0 0 30px;border-radius:50%;color:#2d623e;background:#e3f1e7}
+.checkout-recovery-compact-copy{flex:1;min-width:0;display:grid;gap:2px}
+.checkout-recovery-compact-copy strong{font-size:13px;line-height:1.25;color:#315f3c;font-weight:650;overflow-wrap:anywhere}
+.checkout-recovery-compact-copy small{font-size:11px;color:var(--muted);line-height:1.2}
+.checkout-recovery-edit{min-height:44px;min-width:50px;border:0;background:transparent;color:var(--brown-dark);font:600 12px/1.3 var(--font-body);padding:7px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;flex:none}
+.checkout-recovery-edit:focus-visible{outline:2px solid var(--brown);outline-offset:2px;border-radius:5px}
+@media(max-width:340px){.checkout-recovery-compact{gap:7px}.checkout-recovery-compact-copy strong{font-size:12px}}
