@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/checkout.css?v=20261210-compact-checkout">
+  <link rel="stylesheet" href="css/checkout.css?v=20261223-recovery-ui">
 </head>
 <body class="purchase-page">
   <header class="checkout-header">
@@ -40,7 +40,6 @@
     <div class="checkout-banner" data-checkout-banner hidden></div>
     <aside class="checkout-recovery" data-recovery-result hidden aria-label="Lembrete de compra">
       <p data-recovery-status role="status"></p>
-      <a class="btn btn-outline" data-recovery-whatsapp href="#" target="_blank" rel="noopener noreferrer" hidden>Confirmar lembrete pelo WhatsApp ↗</a>
       <button type="button" class="btn btn-outline" data-recovery-cancel>Cancelar lembrete</button>
     </aside>
 
@@ -72,11 +71,14 @@
         <label>CPF (opcional)
           <span class="checkout-input-wrap"><svg class="checkout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16c0-4 6-4 6 0m3-6h4m-4 4h4"/></svg><input type="text" name="document" inputmode="numeric" placeholder="000.000.000-00"></span>
         </label>
-        <div class="checkout-recovery">
-          <strong>Quer continuar sua compra depois?</strong>
-          <p>Se não concluir o pedido, podemos lembrar você das suas escolhas.</p>
-          <label class="checkout-recovery-check"><input name="recoveryConsent" type="checkbox"><span>Autorizo um lembrete individual pelo WhatsApp sobre este carrinho, após confirmação pelo meu número. É opcional e posso cancelar a qualquer momento. O lembrete fica disponível por até 7 dias.</span></label>
-          <button type="button" class="btn btn-outline" data-recovery-save>Solicitar lembrete</button>
+        <div class="checkout-recovery checkout-recovery--offer" aria-labelledby="recovery-title">
+          <div class="checkout-recovery-heading">
+            <span class="checkout-recovery-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>
+            <div><strong id="recovery-title">Continue sua compra depois</strong><p>Um lembrete pelo WhatsApp.</p></div>
+            <span class="checkout-recovery-badge">Opcional</span>
+          </div>
+          <label class="checkout-recovery-check"><input name="recoveryConsent" type="checkbox"><span class="checkout-recovery-consent">Autorizo um lembrete individual pelo WhatsApp sobre este carrinho, com envio condicionado à verificação do meu número pela loja. É opcional e posso cancelar a qualquer momento. O lembrete fica disponível por até 7 dias.</span></label>
+          <button type="button" class="btn btn-outline" data-recovery-save>Confirmar lembrete</button>
         </div>
         <p class="checkout-form-error" data-form-error="customer" hidden></p>
       </form>
@@ -104,19 +106,19 @@
           <input type="text" name="zip" inputmode="numeric" placeholder="00000-000">
         </label>
         <label>Endereço *
-          <input type="text" name="street">
+          <input type="text" name="street" placeholder="Ex.: Rua das Flores">
         </label>
         <label>Número *
-          <input type="text" name="number">
+          <input type="text" name="number" placeholder="Ex.: 123 ou s/n">
         </label>
         <label>Complemento
-          <input type="text" name="complement">
+          <input type="text" name="complement" placeholder="Ex.: Apto 12, bloco B">
         </label>
         <label>Bairro *
-          <input type="text" name="district">
+          <input type="text" name="district" placeholder="Ex.: Centro">
         </label>
         <label>Cidade *
-          <input type="text" name="city">
+          <input type="text" name="city" placeholder="Ex.: Luiz Alves">
         </label>
         <label>Estado (UF) *
           <input type="text" name="state" maxlength="2" placeholder="SC">
@@ -210,6 +212,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/checkout.js?v=20261210-compact-checkout"></script>
+  <script src="js/checkout.js?v=20261223-recovery-ui"></script>
 </body>
 </html>
