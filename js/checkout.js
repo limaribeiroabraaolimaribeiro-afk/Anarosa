@@ -170,7 +170,7 @@
   async function stopRecovery(action){
     const key=recoveryKey;recoveryActive=false;
     if(!key){recoveryResult.hidden=true;return;}
-    try{await recoveryRequest({action,key},true);if(recoveryKey===key)forgetRecovery();recoveryResult.hidden=true;}catch{if(action==='cancel')recoveryUi('Não foi possível cancelar agora. Tente novamente ou fale com a loja.');}
+    try{await recoveryRequest({action,key},true);if(recoveryKey===key)forgetRecovery();recoveryResult.hidden=true;}catch{if(action==='cancel'&&recoveryKey===key){recoveryConsent.checked=true;recoveryUi('Não foi possível cancelar. Desmarque novamente para tentar ou fale com a loja.');}}
   }
   async function saveRecovery(explicit=false){
     if(recoveryDone||!recoveryConsent.checked)return;
@@ -185,14 +185,13 @@
       if(recoveryKey!==key||recoveryDone||!recoveryConsent.checked)return;
       recoveryActive=true;
       recoverySave.textContent='Lembrete registrado';
-      recoveryUi('Autorização registrada. A loja verifica o número antes de enviar. Você pode continuar sua compra normalmente.');
+      recoveryUi('Autorização registrada. Você pode continuar sua compra.');
     }catch(e){if(recoveryKey===key&&!recoveryDone)recoveryUi(e.message+' Você pode continuar comprando normalmente.');}
     finally{recoverySave.disabled=false;}
   }
-  if(recoveryKey)recoveryUi('Existe uma solicitação de lembrete nesta sessão. Você pode cancelá-la ou solicitar novamente.');
+  if(recoveryKey){recoveryConsent.checked=true;recoveryUi('Existe uma solicitação nesta sessão. Desmarque a autorização para cancelar ou confirme novamente.');}
   recoverySave.addEventListener('click',()=>{if(!recoveryConsent.checked){recoveryUi('Marque a autorização opcional para solicitar o lembrete.');return;}void saveRecovery(true);});
   recoveryConsent.addEventListener('change',()=>{if(!recoveryConsent.checked)void stopRecovery('cancel');});
-  document.querySelector('[data-recovery-cancel]').addEventListener('click',()=>{recoveryConsent.checked=false;void stopRecovery('cancel');});
   cart.onChange(()=>{if(recoveryKey&&!cart.getItems().length)void stopRecovery('cancel');else if(recoveryActive&&!recoveryDone)void saveRecovery();});
   setInterval(()=>{if(recoveryActive&&!recoveryDone&&!document.hidden)void saveRecovery();},5*60000);
   function validateCustomer() {
