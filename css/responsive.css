@@ -295,9 +295,22 @@
 @media(max-width:340px){.storefront .collection-tabs button{padding-inline:8px}.storefront .product-card .product-info{padding:7px}.storefront .product-card .product-card-cta{font-size:9px}.storefront .hero-actions .btn{font-size:8px}}
 
 @media(max-width:767px){
- .storefront .hero-media-festas img { object-position:center 32%; }
- .storefront .hero-actions .btn { min-height:44px; }
- .storefront .hero-carousel-controls { right:12px; bottom:8px; gap:4px; padding:2px 3px 2px 8px; }
- .storefront .hero-carousel-controls button { width:44px; height:44px; }
- .storefront .hero-caption { max-width:calc(100% - 115px); white-space:normal; }
+ .storefront .marketplace-hero { padding:10px 0 0; }
+ .storefront .marketplace-wrap { padding-inline:12px; }
+ .marketplace-slides,.marketplace-slide { border-radius:8px; }
+ .marketplace-slide { min-height:clamp(174px,49vw,300px); }
+ .marketplace-copy { gap:6px; width:59%; padding:15px 13px; }
+ .marketplace-kicker { font-size:9px; letter-spacing:.35px; padding:5px 6px; }
+ .marketplace-copy h1 { font-size:clamp(28px,8vw,42px); letter-spacing:-.7px; }
+ .marketplace-copy p { font-size:clamp(11px,3.25vw,14px); line-height:1.25; max-width:24ch; }
+ .marketplace-cta { font-size:10px; min-height:24px; padding:6px 8px; white-space:nowrap; }
+ .marketplace-coupon-art { right:0; width:45%; }
+ .marketplace-ticket { height:88%; max-width:64%; }
+ .marketplace-ticket-back { right:33%; top:12%; transform:rotate(-11deg); }
+ .marketplace-ticket-front { right:6%; top:5%; transform:rotate(9deg); }
+ .marketplace-holiday-art { inset:0 0 0 39%; }
+ .marketplace-holiday-art img { object-position:63% 30%; }
+ .marketplace-holiday .marketplace-slide-link::before { background:linear-gradient(90deg,#314732 0%,#314732 32%,rgba(49,71,50,.87) 44%,rgba(49,71,50,.18) 64%,transparent 80%); }
+ .marketplace-carousel-controls { height:16px; }
+ .marketplace-carousel-controls button { width:44px; height:44px; }
 }

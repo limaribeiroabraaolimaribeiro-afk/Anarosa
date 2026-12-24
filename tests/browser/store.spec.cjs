@@ -362,22 +362,19 @@ test('buy now requires an available variation and opens checkout with the select
   await expect(page.locator('[data-checkout-subtotal]')).toContainText('245,00');
 });
 
-test('homepage carousel switches automatically, can pause, and keeps benefits forthcoming', async ({ page }) => {
+test('homepage retail banners rotate and link directly to campaigns', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
   const hero = page.locator('[data-hero-campaign]');
-  await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
-  await expect(hero.getByText('Em breve:', { exact: true })).toBeVisible();
-  await expect(hero.getByRole('link', { name: 'Conhecer o Clube VIP' })).toHaveAttribute('href', 'vip/');
+  await expect(hero.getByRole('heading', { name: 'Cupons e ofertas' })).toBeVisible();
+  await expect(hero.getByText('EM BREVE · CLUBE VIP')).toBeVisible();
+  await expect(hero.locator('[data-offers-cta]')).toHaveAttribute('href', 'vip/');
   await page.clock.runFor(7100);
-  await expect(hero.getByRole('heading', { name: 'Celebre em grande estilo.' })).toBeVisible();
-  await expect(hero.locator('.hero-media-festas img')).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'Natal & Réveillon' })).toBeVisible();
+  await expect(hero.locator('.marketplace-holiday-art img')).toBeVisible();
   await page.clock.runFor(7100);
-  await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'Cupons e ofertas' })).toBeVisible();
   await hero.getByRole('button', { name: 'Pausar rotação do banner' }).click();
   await page.clock.runFor(14000);
-  await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
-  await hero.getByRole('link', { name: 'Ver novidades' }).click();
-  await expect(page.locator('.product-card').first()).toBeVisible();
-  await expect(page.locator('[data-active-filters]')).toBeHidden();
+  await expect(hero.getByRole('heading', { name: 'Cupons e ofertas' })).toBeVisible();
 });
