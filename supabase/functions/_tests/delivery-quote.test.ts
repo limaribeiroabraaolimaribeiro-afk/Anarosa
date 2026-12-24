@@ -31,3 +31,10 @@ Deno.test('Correios includes only verified parcel, exact CEPs, service and price
  for(const result of [{coProduto:'03298',pcFinal:'0,00'},{coProduto:'03298',txErro:'unavailable'},{coProduto:'03220',pcFinal:'24,90'}])await assert.rejects(correiosPriceCents(options,(()=>Promise.resolve(Response.json(result))) as typeof fetch),QuoteUnavailable);
  await assert.rejects(correiosPriceCents({...options,token:''},mock as typeof fetch),QuoteUnavailable);
 });
+Deno.test('Melhor Envio postal service IDs are isolated from direct Correios codes',async()=>{
+ const shipping={method:'delivery' as const,destination:addr,parcel};
+ const quote=await computeShippingQuote(shipping,{distance:async()=>10001,postage:async()=>({cents:2490,serviceCode:'1',provider:'melhor-envio'})});
+ assert.equal(quote.postageProvider,'melhor-envio');assert.equal(quote.serviceCode,'1');assert.equal(quote.payableFreightCents,2490);
+ await assert.rejects(computeShippingQuote(shipping,{distance:async()=>10001,postage:async()=>({cents:2490,serviceCode:'3',provider:'melhor-envio'})}),QuoteUnavailable);
+ await assert.rejects(computeShippingQuote(shipping,{distance:async()=>10001,postage:async()=>({cents:2490,serviceCode:'1'})}),QuoteUnavailable);
+});

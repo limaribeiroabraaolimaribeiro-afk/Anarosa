@@ -7,7 +7,7 @@ export type Parcel = { weightGrams:number;lengthCm:number;widthCm:number;heightC
 export type ShippingQuote = {
   carrier:'pickup'|'local'|'correios'; distanceMeters:number|null;
   originalFreightCents:number; freightDiscountCents:0; payableFreightCents:number;
-  serviceCode?:string;
+  serviceCode?:string; postageProvider?:'correios-direct'|'melhor-envio';
 };
 export class QuoteUnavailable extends Error {}
 function digitsZip(zip:string):string {const value=zip.replace(/-/g,'');if(!/^\d{8}$/.test(value))throw new QuoteUnavailable('CEP inválido.');return value;}
@@ -67,7 +67,7 @@ export async function correiosPriceCents(input:{token:string;serviceCode:string;
  * Pending quotes throw and cannot be converted into zero-price online payments.
  * Shipping discount is a separate future benefit; no discount enabled here.
  */
-export async function computeShippingQuote(input:{method:'pickup'|'delivery';destination?:Address;parcel?:Parcel},providers:{distance:(address:Address)=>Promise<number>;postage:(zip:string,parcel:Parcel)=>Promise<{cents:number;serviceCode:string}>}):Promise<ShippingQuote>{
+export async function computeShippingQuote(input:{method:'pickup'|'delivery';destination?:Address;parcel?:Parcel},providers:{distance:(address:Address)=>Promise<number>;postage:(zip:string,parcel:Parcel)=>Promise<{cents:number;serviceCode:string;provider?:'correios-direct'|'melhor-envio'}>}):Promise<ShippingQuote>{
   if(input.method==='pickup')return {carrier:'pickup',distanceMeters:null,originalFreightCents:0,freightDiscountCents:0,payableFreightCents:0};
   if(input.method!=='delivery'||!input.destination)throw new QuoteUnavailable('Informe endereço.');
   formatDeliveryAddress(input.destination);
@@ -76,6 +76,8 @@ export async function computeShippingQuote(input:{method:'pickup'|'delivery';des
   if(local!==null)return {carrier:'local',distanceMeters,originalFreightCents:local,freightDiscountCents:0,payableFreightCents:local};
   const p=validateParcel(input.parcel as Parcel);
   const postage=await providers.postage(digitsZip(input.destination.zip),p);
-  if(!positiveInteger(postage.cents)||!/^\d{5}$/.test(postage.serviceCode))throw new QuoteUnavailable('Cotação inválida.');
-  return {carrier:'correios',distanceMeters,serviceCode:postage.serviceCode,originalFreightCents:postage.cents,freightDiscountCents:0,payableFreightCents:postage.cents};
+  const postageProvider=postage.provider??'correios-direct';
+  const validService=postageProvider==='melhor-envio'?/^[12]$/.test(postage.serviceCode):postageProvider==='correios-direct'&&/^\d{5}$/.test(postage.serviceCode);
+  if(!positiveInteger(postage.cents)||!validService)throw new QuoteUnavailable('Cotação inválida.');
+  return {carrier:'correios',distanceMeters,serviceCode:postage.serviceCode,postageProvider,originalFreightCents:postage.cents,freightDiscountCents:0,payableFreightCents:postage.cents};
 }

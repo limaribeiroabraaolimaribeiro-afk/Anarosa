@@ -28,3 +28,36 @@ Documentação oficial consultada: [Google Routes computeRoutes](https://develop
 A partir da terceira compra (pelo menos dois pedidos anteriores pagos, válidos, não cancelados nem estornados, do mesmo cliente **verificado**), frete próprio grátis se rota ≤5 km e mercadorias após desconto ≥R$149,90; um uso por mês no fuso America/Sao_Paulo. Retirada nunca usa benefício e Correios não recebe gratuidade automática. O módulo `delivery-loyalty.ts` testa esses limites com fatos confiáveis e retorna abatimento separado; nunca é invocado pelo checkout nesta etapa. O código promocional de produto não confere identidade.
 
 O checkout atual é anônimo: telefone/CPF/e-mail digitados não provam identidade. Antes de liberar o benefício ligar autenticação de cliente/OTP e associar pedidos validados (não basta reconhecer cadastro). Criar registro reservado/consumido de benefício em tabela privada, `UNIQUE(customer_id, month_brt)` e `UNIQUE(order_id)`; `month_brt` calculado da data na transação no banco. Bloquear role pública; adquirir lock de cliente e consultar pedidos pagos e válidos, subtotal após desconto, modalidade e distância da cotação assinada, tentativa idempotente, estado da reserva e cupom de mercadoria na mesma transação que grava o pedido. Um conflito de uso mensal deve devolver cotação sem desconto/requerer revisão pelo cliente, jamais cobrar valor divergente. Reserva é consumida após pagamento confirmado e liberada só após cancelamento/expiração comprovados, sem duplicar cobranças. Testar duas compras concorrentes, replay idempotente, mudança de mês, cancelamento/estorno e adulteração de identidade/cotação antes de qualquer ativação. Não há aplicação automática de frete grátis nesta PR.
+
+### Melhor Envio (provedor postal aprovado; rascunho)
+A integração passa a cotar PAC/SEDEX (IDs Melhor Envio 1 e 2) pela API v2
+`POST /api/v2/me/shipment/calculate`. Não compra etiquetas, não insere no
+carrinho Melhor Envio, não movimenta saldo. Usa peso real em kg, dimensões
+reais embaladas em cm, valor declarado autorizado, CEPs sem dados pessoais
+adicionais, e `custom_price/custom_delivery_time`. Valores ausentes,
+erros e serviços fora da lista não geram frete grátis. Não confundir IDs 1/2
+com códigos de cinco dígitos da API Correios direta.
+
+**Cadastro futuro de app** no painel Melhor Envio da ANAROSA:
+- Nome: Gestão ANAROSA.
+- Callback planejado (ainda não implantado):
+  `https://gpmbkptimjipqsayrvce.supabase.co/functions/v1/melhor-envio-oauth-callback`
+- Escopos OAuth: `shipping-calculate users-read` (identificação imutável
+  da conta via `/api/v2/me`); sem compra/etiquetas.
+- Host sandbox: `https://sandbox.melhorenvio.com.br`; produção:
+  `https://www.melhorenvio.com.br`. Contas, app, credenciais e stores distintos.
+- Segredos do servidor: ME_CLIENT_ID, ME_CLIENT_SECRET, ME_CALLBACK_URL,
+  ME_ENVIRONMENT, ME_EXPECTED_ACCOUNT_ID e ME_USER_AGENT (nome e contato técnico).
+  Não gravar em frontend, git, logs, chat, nem copiar de outro cliente.
+- Ainda faltam: endpoints admin autenticados de início/status, callback
+  com state de uso único consumido atomicamente em tabela privada isolada,
+  configuração do app/conta, store criptografado e lock distribuído para
+  refresh, botão de conexão na Gestão, integração do checkout, cotação assinada
+  e testes reais com origem e peso/dimensões confirmados. O adapter usa
+  interfaces de store para essas dependências; não é integração ativa.
+
+Referências: https://docs.melhorenvio.com.br/reference/calculo-de-fretes-por-produtos ,
+https://docs.melhorenvio.com.br/docs/autenticacao-1 ,
+https://docs.melhorenvio.com.br/reference/fluxo-de-autoriza%C3%A7%C3%A3o ,
+https://docs.melhorenvio.com.br/docs/permissao-autorizacao ,
+https://docs.melhorenvio.com.br/reference/introducao-api-melhor-envio .
