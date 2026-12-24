@@ -295,8 +295,9 @@
 @media(max-width:340px){.storefront .collection-tabs button{padding-inline:8px}.storefront .product-card .product-info{padding:7px}.storefront .product-card .product-card-cta{font-size:9px}.storefront .hero-actions .btn{font-size:8px}}
 
 @media(max-width:767px){
- .storefront .hero-campaign-controls { gap:6px; margin-bottom:13px; flex-wrap:nowrap; }
- .storefront .hero-campaign-controls button { min-height:44px; font-size:11px; padding:8px 10px; }
  .storefront .hero-media-festas img { object-position:center 32%; }
  .storefront .hero-actions .btn { min-height:44px; }
+ .storefront .hero-carousel-controls { right:12px; bottom:8px; gap:4px; padding:2px 3px 2px 8px; }
+ .storefront .hero-carousel-controls button { width:44px; height:44px; }
+ .storefront .hero-caption { max-width:calc(100% - 115px); white-space:normal; }
 }
