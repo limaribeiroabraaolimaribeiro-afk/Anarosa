@@ -6,6 +6,7 @@ import { json, methodNotAllowed } from './responses.ts';
 import { IntegrationError, ValidationError } from './errors.ts';
 import { syncProductById } from './sync-service.ts';
 import { runAdminMutation } from './admin-mutation.ts';
+import { runCreateMutation } from './admin-create-mutation.ts';
 
 export function productSave(update: boolean): Handler {
   return async (req, ctx) => {
@@ -21,7 +22,8 @@ export function productSave(update: boolean): Handler {
     if (update && !/^[1-9]\d{0,15}$/.test(body.blingId ?? '')) throw new ValidationError('Produto inválido.');
     // Validar a curadoria antes de qualquer escrita no Bling.
     const merchandising = validateMerchandising(body);
-    const saved = await runAdminMutation(ctx, {
+    const mutation = update ? runAdminMutation : runCreateMutation;
+    const saved = await mutation(ctx, {
       key: body.operationKey,
       resource: update ? `product:${body.blingId}` : `sku:${String(body.sku).trim().toLowerCase()}`,
       actor: admin.id,

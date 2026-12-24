@@ -108,6 +108,10 @@ async function requestAdmin(endpoint: string, token: string, params?: Args, body
     // Expor apenas mensagens já tratadas pelo endpoint admin.
     const msg = payload && typeof payload.message === 'string' ? payload.message : 'Erro no serviço administrativo (' + res.status + ').';
     const diagnostics:Record<string,unknown>={};
+    if(endpoint==='admin-product-create'){
+      if(typeof payload.error==='string'&&/^[a-z_]{1,64}$/.test(payload.error))diagnostics.errorCode=payload.error;
+      if(Array.isArray(payload.errors))diagnostics.errors=payload.errors.filter((v:unknown)=>typeof v==='string').slice(0,20).map((v:string)=>v.slice(0,300));
+    }
     if(endpoint==='mercadolivre-oauth-callback'||endpoint==='admin-marketplace-listings'){
       const clean=(v:unknown)=>typeof v==='string'?v.slice(0,500):undefined;
       const causes=(v:unknown)=>Array.isArray(v)?v.slice(0,15).map((c:any)=>({code:clean(c?.code),type:clean(c?.type),cause_id:Number.isInteger(c?.cause_id)?c.cause_id:undefined,message:clean(c?.message)})):[];
@@ -671,7 +675,7 @@ const actions: Record<string,Tool> = {
     action:(_,t)=>requestAdmin('admin-catalog-audit',t),
   },
   cadastrar_produto: {
-    description:'Cadastrar produto físico real no BLING pela mesma função segura da Gestão. Requer confirmação prévia do administrador e UUID de idempotência. Não invente dados fiscais, preços ou estoque.',
+    description:'Cadastrar produto físico real no BLING pela mesma função segura da Gestão. Requer confirmação prévia do administrador e UUID de idempotência. Reutilize a chave somente com os mesmos dados; se corrigir uma validação rejeitada antes do envio, use um novo UUID. Se o envio anterior for incerto, consulte o Bling e não repita. Não invente dados fiscais, preços ou estoque.',
     schema:properties({confirmar:S.bool('Confirmação explícita do administrador'),operationKey:S.str('UUID persistente para não duplicar requisição',40),nome:S.str('Nome real',120),sku:S.str('Código único',60),
       preco:S.number('Preço base confirmado em BRL'),marca:S.str('Marca comprovada',100),categoriaId:S.str('Categoria Bling numérica, previamente consultada',19),
       descricaoCurta:S.str('Descrição curta baseada em dados reais',500),descricaoComplementar:S.str('Descrição completa',7000),
@@ -684,8 +688,12 @@ const actions: Record<string,Tool> = {
       tributacao:properties({ncm:{type:'string',pattern:'^[0-9]{8}$',description:'NCM confirmado de 8 dígitos'},cest:{type:'string',pattern:'^[0-9]{7}$',description:'CEST confirmado de 7 dígitos'},origem:{type:'integer',minimum:0,maximum:8,description:'Código de origem fiscal confirmado'}}),
       dimensoes:properties({largura:{type:'number',minimum:0},altura:{type:'number',minimum:0},profundidade:{type:'number',minimum:0,description:'Comprimento/profundidade'},unidadeMedida:{type:'integer',enum:[1],description:'1 = centímetros; informe todas as medidas ao mudar unidade'}}),
     },['confirmar','operationKey','nome','sku','preco']),
-    action:(a,t)=>{yes(a);operationId(a);return requestAdmin('admin-product-create',t,undefined,
-      {...jsonParams(a,['nome','sku','preco','marca','categoriaId','descricaoCurta','descricaoComplementar','ativo','images','variacoes','gtin','unidade','tributacao','dimensoes','pesoLiquido','pesoBruto','volumes']),operationKey:a.operationKey});},
+    action:(a,t)=>{yes(a);const key=operationId(a);
+      const nome=requiredText(a,'nome',120);const sku=requiredText(a,'sku',60);
+      if(nome.trim().length<2)throw new Error('Nome real deve ter no mínimo 2 caracteres.');
+      if(typeof a.preco!=='number'||!Number.isFinite(a.preco)||a.preco<0)throw new Error('Informe o preço real confirmado como número maior ou igual a zero.');
+      return requestAdmin('admin-product-create',t,undefined,
+      {...jsonParams(a,['nome','sku','preco','marca','categoriaId','descricaoCurta','descricaoComplementar','ativo','images','variacoes','gtin','unidade','tributacao','dimensoes','pesoLiquido','pesoBruto','volumes']),nome,sku,operationKey:key});},
   },
   consultar_custo_unitario: {
     description:'Consultar custo unitário privado da Gestão por ID de produto ou variação, sem acessar Bling. null significa não cadastrado; zero é valor explícito. Retorna SKU e revisão de custo.',
