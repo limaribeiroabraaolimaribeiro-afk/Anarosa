@@ -377,6 +377,7 @@ test('homepage switches between offers and holiday campaign without activating c
   await expect.poll(() => photo.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await hero.getByRole('button', { name: 'Ofertas e cupons' }).click();
   await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
-  await hero.getByRole('link', { name: 'Ver ofertas' }).click();
-  await expect(page.locator('[data-active-filter-label]')).toContainText('Promoções');
+  await hero.getByRole('link', { name: 'Ver novidades' }).click();
+  await expect(page.locator('.product-card').first()).toBeVisible();
+  await expect(page.locator('[data-active-filters]')).toBeHidden();
 });
