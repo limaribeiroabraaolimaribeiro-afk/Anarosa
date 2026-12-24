@@ -361,3 +361,22 @@ test('buy now requires an available variation and opens checkout with the select
   expect(lines.find(i=>i.productId==='previous-pdp-item')).toMatchObject({quantity:1});
   await expect(page.locator('[data-checkout-subtotal]')).toContainText('245,00');
 });
+
+test('homepage switches between offers and holiday campaign without activating coupons', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('[data-hero-campaign]');
+  await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
+  await expect(hero.getByText('Em breve:', { exact: true })).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Conhecer o Clube VIP' })).toHaveAttribute('href', 'vip/');
+  const holiday = hero.getByRole('button', { name: 'Natal e Réveillon' });
+  await holiday.click();
+  await expect(holiday).toHaveAttribute('aria-pressed', 'true');
+  await expect(hero.getByRole('heading', { name: 'Celebre em grande estilo.' })).toBeVisible();
+  const photo = hero.locator('.hero-media-festas img');
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await hero.getByRole('button', { name: 'Ofertas e cupons' }).click();
+  await expect(hero.getByRole('heading', { name: 'Mais estilo, mais economia.' })).toBeVisible();
+  await hero.getByRole('link', { name: 'Ver ofertas' }).click();
+  await expect(page.locator('[data-active-filter-label]')).toContainText('Promoções');
+});

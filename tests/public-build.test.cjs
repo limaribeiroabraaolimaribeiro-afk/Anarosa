@@ -30,7 +30,8 @@ test('all local HTML, CSS and editorial image references exist in the artifact',
  }
  for(const slug of ['feminino-campanha','infantil-campanha','masculino-campanha','plus-size-campanha'])for(const size of [480,960])assert(fs.existsSync(path.join(root,`assets/img/optimized/${slug}-${size}.webp`)));
  for(const slug of ['bebe-editorial','infantil-editorial','masculino-editorial','feminino-editorial','juvenil-editorial','plus-size-editorial'])assert(fs.existsSync(path.join(root,`assets/img/optimized/${slug}-480.webp`)));
- assert.equal(files.filter(f=>f.endsWith('.webp')).length,22);assert.equal(files.filter(f=>f.endsWith('.woff2')).length,6);
+ for(const size of [640,880])assert(fs.existsSync(path.join(root,`assets/img/optimized/festas-2026-${size}.webp`)));
+ assert.equal(files.filter(f=>f.endsWith('.webp')).length,24);assert.equal(files.filter(f=>f.endsWith('.woff2')).length,6);
 });
 test('public checkout contract is preserved and new APIs are limited to product administration',()=>{
  const source=files.filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(f,'utf8')).join('\n');
