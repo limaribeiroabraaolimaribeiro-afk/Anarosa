@@ -27,12 +27,12 @@
   <link rel="icon" type="image/jpeg" href="assets/logo/logo-anarosa.jpg">
   <link rel="preload" href="assets/fonts/cormorant-garamond-4.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/dm-sans-6.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/img/optimized/familia-campanha-880.webp" imagesrcset="assets/img/optimized/familia-campanha-640.webp 640w, assets/img/optimized/familia-campanha-880.webp 880w" imagesizes="(max-width: 767px) 100vw, 62vw">
+  <link rel="preload" as="image" href="assets/img/optimized/cupom-ofertas.webp">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css?v=20261224-carousel">
-  <link rel="stylesheet" href="css/responsive.css?v=20261224-carousel">
+  <link rel="stylesheet" href="css/styles.css?v=20261224-marketcards">
+  <link rel="stylesheet" href="css/responsive.css?v=20261224-marketcards">
 </head>
 <body id="top" class="storefront">
   <a class="skip-link" href="#novidades">Pular para o catálogo</a>
@@ -81,30 +81,39 @@
     </div>
   </aside>
   <main>
-    <section class="hero" data-hero-campaign aria-labelledby="hero-title">
-      <div class="hero-media" data-campaign-pane="offers"><img src="assets/img/optimized/familia-campanha-880.webp" srcset="assets/img/optimized/familia-campanha-640.webp 640w, assets/img/optimized/familia-campanha-880.webp 880w" sizes="(max-width: 767px) 100vw, 62vw" alt="Campanha Anarosa: família reunida em um jardim ensolarado" width="880" height="805" fetchpriority="high" decoding="async"></div>
-      <div class="hero-media hero-media-festas" data-campaign-pane="festas" hidden><img src="assets/img/optimized/festas-2026-880.webp" srcset="assets/img/optimized/festas-2026-640.webp 640w, assets/img/optimized/festas-2026-880.webp 880w" sizes="(max-width: 767px) 100vw, 62vw" alt="Inspiração de fim de ano: família com looks em tons claros e verde junto à árvore de Natal" width="880" height="587" decoding="async" fetchpriority="low"></div>
-      <div class="container hero-inner"><div class="hero-copy">
-        <div class="hero-campaign-stack">
-        <div data-campaign-pane="offers">
-          <p class="eyebrow">Mais vantagens para você</p>
-          <h1 id="hero-title">Mais estilo,<br><em>mais economia.</em></h1>
-          <p class="hero-description"><strong>Em breve:</strong> novas ofertas, cupons de desconto e frete grátis na terceira compra elegível.</p>
-          <div class="hero-actions"><a href="#novidades" class="btn btn-primary" data-collection="new" data-offers-cta><span data-offers-label>Ver novidades</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="vip/" class="btn btn-outline">Conhecer o Clube VIP <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    <section class="marketplace-hero" data-hero-campaign aria-labelledby="hero-title">
+      <div class="container marketplace-wrap">
+        <div class="marketplace-slides">
+          <article class="marketplace-slide marketplace-offers" data-campaign-pane="offers">
+            <a href="vip/" class="marketplace-slide-link" data-offers-cta>
+              <div class="marketplace-coupon-art" aria-hidden="true">
+                <img class="marketplace-ticket marketplace-ticket-back" src="assets/img/optimized/cupom-fidelidade.webp" alt="" width="334" height="620" decoding="async">
+                <img class="marketplace-ticket marketplace-ticket-front" src="assets/img/optimized/cupom-ofertas.webp" alt="" width="334" height="620" fetchpriority="high" decoding="async">
+              </div>
+              <div class="marketplace-copy">
+                <span class="marketplace-kicker">EM BREVE · CLUBE VIP</span>
+                <h1 id="hero-title">Cupons <span>e ofertas</span></h1>
+                <p>Frete grátis na 3ª compra elegível.</p>
+                <span class="marketplace-cta" data-offers-label>Conhecer o Clube VIP</span>
+              </div>
+            </a>
+          </article>
+          <article class="marketplace-slide marketplace-holiday" data-campaign-pane="festas" hidden>
+            <a href="#novidades" class="marketplace-slide-link" data-view-all>
+              <div class="marketplace-holiday-art"><img src="assets/img/optimized/festas-2026-880.webp" srcset="assets/img/optimized/festas-2026-640.webp 640w, assets/img/optimized/festas-2026-880.webp 880w" sizes="(max-width: 767px) 55vw, 60vw" width="880" height="587" alt="Inspiração de fim de ano: família com looks em tons claros e verde junto à árvore de Natal" decoding="async" fetchpriority="low"></div>
+              <div class="marketplace-copy">
+                <span class="marketplace-kicker">CELEBRE COM ESTILO</span>
+                <h1 id="hero-festas-title">Natal <span>&amp; Réveillon</span></h1>
+                <p>Looks para toda a família.</p>
+                <span class="marketplace-cta">Ver coleção</span>
+              </div>
+            </a>
+          </article>
         </div>
-        <div data-campaign-pane="festas" hidden>
-          <p class="eyebrow">Natal 2026 · Réveillon 2027</p>
-          <h1 id="hero-festas-title">Celebre em<br><em>grande estilo.</em></h1>
-          <p class="hero-description">Do encontro de Natal à noite da virada, descubra looks para toda a família e viva momentos que merecem ser lembrados.</p>
-          <div class="hero-actions"><a href="#novidades" class="btn btn-primary" data-view-all>Ver coleção <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://wa.me/554730911041" class="btn btn-outline" data-whatsapp-link target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Comprar no WhatsApp</a></div>
+        <div class="hero-carousel-controls marketplace-carousel-controls" data-campaign-controls hidden>
+          <span class="hero-carousel-dots" aria-hidden="true"><i data-campaign-dot="offers" class="is-active"></i><i data-campaign-dot="festas"></i></span>
+          <button type="button" data-campaign-pause aria-label="Pausar rotação do banner" title="Pausar rotação do banner"><span aria-hidden="true">Ⅱ</span></button>
         </div>
-        </div>
-      </div></div>
-      <div class="hero-caption" data-campaign-pane="offers"><span class="caption-line"></span> Novidades e vantagens Anarosa</div>
-      <div class="hero-caption" data-campaign-pane="festas" hidden><span class="caption-line"></span> Celebre os melhores momentos</div>
-      <div class="hero-carousel-controls" data-campaign-controls hidden>
-        <span class="hero-carousel-dots" aria-hidden="true"><i data-campaign-dot="offers" class="is-active"></i><i data-campaign-dot="festas"></i></span>
-        <button type="button" data-campaign-pause aria-label="Pausar rotação do banner" title="Pausar rotação do banner"><span aria-hidden="true">Ⅱ</span></button>
       </div>
     </section>
     <section class="section universes" id="categorias" aria-labelledby="universes-title"><div class="container">
@@ -137,6 +146,6 @@
     <div class="cart-drawer-head"><div><p class="eyebrow">Suas escolhas</p><h2 id="cart-title">Meu carrinho <span data-cart-heading-count></span></h2></div><button type="button" class="icon-btn" data-cart-close aria-label="Fechar carrinho"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="cart-items" data-cart-items></div><div class="cart-drawer-summary"><div class="cart-subtotal-row"><span>Subtotal estimado</span><strong data-cart-subtotal>R$ 0,00</strong></div><p class="cart-estimate-note">Preço, estoque e entrega são confirmados na revisão do pedido.</p><a href="checkout.html" class="btn btn-primary" data-cart-checkout-link>Continuar para o checkout <svg class="icon"><use href="#i-arrow"/></svg></a><button type="button" class="text-link" data-cart-continue>Continuar escolhendo</button></div>
   </aside>
   <div class="variant-modal-overlay" data-variant-modal-overlay hidden></div>
-  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js?v=20261210-full-catalog"></script><script src="js/services/cart-service.js"></script><script src="js/app.js?v=20261224-carousel"></script>
+  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js?v=20261210-full-catalog"></script><script src="js/services/cart-service.js"></script><script src="js/app.js?v=20261224-marketcards"></script>
 </body>
 </html>

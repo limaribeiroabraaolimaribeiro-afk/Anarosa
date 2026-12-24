@@ -272,8 +272,9 @@
       const offersCta = $('[data-offers-cta]');
       if (offersCta) {
         const hasOffers = products.some(p => p.promotionalPrice != null && p.promotionalPrice < p.price && !unavailable(p));
-        offersCta.dataset.collection = hasOffers ? 'sale' : 'new';
-        offersCta.querySelector('[data-offers-label]').textContent = hasOffers ? 'Ver ofertas' : 'Ver novidades';
+        if (hasOffers) { offersCta.href = '#novidades'; offersCta.dataset.collection = 'sale'; }
+        else { offersCta.href = 'vip/'; delete offersCta.dataset.collection; }
+        offersCta.querySelector('[data-offers-label]').textContent = hasOffers ? 'Ver ofertas' : 'Conhecer o Clube VIP';
       }
       const categories = [...new Map(products.filter((p) => p.category).map((p) => [p.category, p.categoryName || p.category])).entries()];
       $('[data-filter-category]').innerHTML = '<option value="">Todas as peças</option>' + CATEGORIES.map((c) => `<option value="universe:${c.slug}">${c.name}</option>`).join('') + (categories.length ? `<optgroup label="Categorias do catálogo">${categories.map(([slug, name]) => `<option value="${escape(slug)}">${escape(name)}</option>`).join('')}</optgroup>` : '');
