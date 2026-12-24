@@ -1,3 +1,20 @@
+/** Manual campaign selection: no timer or automatic focus movement. */
+(function () {
+  'use strict';
+  const hero = document.querySelector('[data-hero-campaign]');
+  if (!hero) return;
+  const controls = hero.querySelector('[data-campaign-controls]');
+  const buttons = [...hero.querySelectorAll('[data-campaign-select]')];
+  const panes = [...hero.querySelectorAll('[data-campaign-pane]')];
+  function selectCampaign(key) {
+    if (key !== 'offers' && key !== 'festas') return;
+    for (const pane of panes) pane.hidden = pane.dataset.campaignPane !== key;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.campaignSelect === key));
+    hero.setAttribute('aria-labelledby', key === 'offers' ? 'hero-title' : 'hero-festas-title');
+  }
+  for (const button of buttons) button.addEventListener('click', () => selectCampaign(button.dataset.campaignSelect));
+  controls.hidden = false;
+})();
 /** Anarosa storefront. Editorial content is separate from the real catalog. */
 (function () {
   'use strict';
