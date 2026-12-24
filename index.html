@@ -31,8 +31,8 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css?v=20261224-festas">
-  <link rel="stylesheet" href="css/responsive.css?v=20261224-festas">
+  <link rel="stylesheet" href="css/styles.css?v=20261224-carousel">
+  <link rel="stylesheet" href="css/responsive.css?v=20261224-carousel">
 </head>
 <body id="top" class="storefront">
   <a class="skip-link" href="#novidades">Pular para o catálogo</a>
@@ -85,10 +85,7 @@
       <div class="hero-media" data-campaign-pane="offers"><img src="assets/img/optimized/familia-campanha-880.webp" srcset="assets/img/optimized/familia-campanha-640.webp 640w, assets/img/optimized/familia-campanha-880.webp 880w" sizes="(max-width: 767px) 100vw, 62vw" alt="Campanha Anarosa: família reunida em um jardim ensolarado" width="880" height="805" fetchpriority="high" decoding="async"></div>
       <div class="hero-media hero-media-festas" data-campaign-pane="festas" hidden><img src="assets/img/optimized/festas-2026-880.webp" srcset="assets/img/optimized/festas-2026-640.webp 640w, assets/img/optimized/festas-2026-880.webp 880w" sizes="(max-width: 767px) 100vw, 62vw" alt="Inspiração de fim de ano: família com looks em tons claros e verde junto à árvore de Natal" width="880" height="587" decoding="async" fetchpriority="low"></div>
       <div class="container hero-inner"><div class="hero-copy">
-        <div class="hero-campaign-controls" role="group" aria-label="Destaques da loja" data-campaign-controls hidden>
-          <button type="button" data-campaign-select="offers" aria-pressed="true">Ofertas e cupons</button>
-          <button type="button" data-campaign-select="festas" aria-pressed="false">Natal e Réveillon</button>
-        </div>
+        <div class="hero-campaign-stack">
         <div data-campaign-pane="offers">
           <p class="eyebrow">Mais vantagens para você</p>
           <h1 id="hero-title">Mais estilo,<br><em>mais economia.</em></h1>
@@ -101,9 +98,14 @@
           <p class="hero-description">Do encontro de Natal à noite da virada, descubra looks para toda a família e viva momentos que merecem ser lembrados.</p>
           <div class="hero-actions"><a href="#novidades" class="btn btn-primary" data-view-all>Ver coleção <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="https://wa.me/554730911041" class="btn btn-outline" data-whatsapp-link target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Comprar no WhatsApp</a></div>
         </div>
+        </div>
       </div></div>
       <div class="hero-caption" data-campaign-pane="offers"><span class="caption-line"></span> Novidades e vantagens Anarosa</div>
       <div class="hero-caption" data-campaign-pane="festas" hidden><span class="caption-line"></span> Celebre os melhores momentos</div>
+      <div class="hero-carousel-controls" data-campaign-controls hidden>
+        <span class="hero-carousel-dots" aria-hidden="true"><i data-campaign-dot="offers" class="is-active"></i><i data-campaign-dot="festas"></i></span>
+        <button type="button" data-campaign-pause aria-label="Pausar rotação do banner" title="Pausar rotação do banner"><span aria-hidden="true">Ⅱ</span></button>
+      </div>
     </section>
     <section class="section universes" id="categorias" aria-labelledby="universes-title"><div class="container">
       <div class="section-head"><div><p class="eyebrow">Nossos universos</p><h2 class="section-title" id="universes-title">Compre por categoria<span class="title-rule" aria-hidden="true"></span></h2></div><a class="text-link" href="#novidades" data-view-all>Ver todo o catálogo <svg class="icon"><use href="#i-arrow"/></svg></a></div><div class="universe-grid" data-universes></div>
@@ -135,6 +137,6 @@
     <div class="cart-drawer-head"><div><p class="eyebrow">Suas escolhas</p><h2 id="cart-title">Meu carrinho <span data-cart-heading-count></span></h2></div><button type="button" class="icon-btn" data-cart-close aria-label="Fechar carrinho"><svg class="icon"><use href="#i-close"/></svg></button></div><div class="cart-items" data-cart-items></div><div class="cart-drawer-summary"><div class="cart-subtotal-row"><span>Subtotal estimado</span><strong data-cart-subtotal>R$ 0,00</strong></div><p class="cart-estimate-note">Preço, estoque e entrega são confirmados na revisão do pedido.</p><a href="checkout.html" class="btn btn-primary" data-cart-checkout-link>Continuar para o checkout <svg class="icon"><use href="#i-arrow"/></svg></a><button type="button" class="text-link" data-cart-continue>Continuar escolhendo</button></div>
   </aside>
   <div class="variant-modal-overlay" data-variant-modal-overlay hidden></div>
-  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js?v=20261210-full-catalog"></script><script src="js/services/cart-service.js"></script><script src="js/app.js?v=20261224-festas-v2"></script>
+  <script src="js/config.js"></script><script src="js/services/ui-service.js"></script><script src="js/products.js"></script><script src="js/services/catalog-service.js?v=20261210-full-catalog"></script><script src="js/services/cart-service.js"></script><script src="js/app.js?v=20261224-carousel"></script>
 </body>
 </html>

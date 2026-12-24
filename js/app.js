@@ -1,19 +1,55 @@
-/** Manual campaign selection: no timer or automatic focus movement. */
+/** Automated banner with consent-aware pause, no automatic focus movement. */
 (function () {
   'use strict';
   const hero = document.querySelector('[data-hero-campaign]');
   if (!hero) return;
   const controls = hero.querySelector('[data-campaign-controls]');
-  const buttons = [...hero.querySelectorAll('[data-campaign-select]')];
+  const pause = hero.querySelector('[data-campaign-pause]');
+  const dots = [...hero.querySelectorAll('[data-campaign-dot]')];
   const panes = [...hero.querySelectorAll('[data-campaign-pane]')];
-  function selectCampaign(key) {
-    if (key !== 'offers' && key !== 'festas') return;
-    for (const pane of panes) pane.hidden = pane.dataset.campaignPane !== key;
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.campaignSelect === key));
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const delay = 7000;
+  let key = 'offers', timer, paused = reduced.matches, hovered = false, focused = false, touch = null;
+  function selectCampaign(next) {
+    if (next === key) return;
+    key = next;
+    hero.classList.add('is-rotating');
+    for (const pane of panes) {
+      const active = pane.dataset.campaignPane === key;
+      pane.hidden = !active;
+      pane.inert = !active;
+      if (active) pane.removeAttribute('aria-hidden'); else pane.setAttribute('aria-hidden','true');
+    }
+    for (const dot of dots) dot.classList.toggle('is-active', dot.dataset.campaignDot === key);
     hero.setAttribute('aria-labelledby', key === 'offers' ? 'hero-title' : 'hero-festas-title');
   }
-  for (const button of buttons) button.addEventListener('click', () => selectCampaign(button.dataset.campaignSelect));
-  controls.hidden = false;
+  function restart() {
+    clearTimeout(timer);
+    if (!paused && !hovered && !focused && !document.hidden) timer=setTimeout(() => {
+      selectCampaign(key === 'offers' ? 'festas' : 'offers');
+      restart();
+    },delay);
+  }
+  function updatePause() {
+    const label = paused ? 'Reproduzir rotação do banner' : 'Pausar rotação do banner';
+    pause.setAttribute('aria-label',label); pause.title=label;
+    pause.firstElementChild.textContent=paused?'▶':'Ⅱ';
+    restart();
+  }
+  for (const pane of panes) { if (pane.hidden) { pane.inert=true; pane.setAttribute('aria-hidden','true'); } }
+  pause.addEventListener('click',()=>{paused=!paused;updatePause()});
+  hero.addEventListener('mouseenter',()=>{if(finePointer.matches){hovered=true;restart()}});
+  hero.addEventListener('mouseleave',()=>{hovered=false;restart()});
+  hero.addEventListener('focusin',e=>{focused=e.target!==pause;restart()});
+  hero.addEventListener('focusout',e=>{if(!hero.contains(e.relatedTarget)){focused=false;restart()}});
+  hero.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+  hero.addEventListener('touchend',e=>{if(!touch)return; const t=e.changedTouches[0],dx=t.clientX-touch[0],dy=t.clientY-touch[1];touch=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5){selectCampaign(key==='offers'?'festas':'offers');restart()}},{passive:true});
+  hero.addEventListener('touchcancel',()=>{touch=null},{passive:true});
+  document.addEventListener('visibilitychange',restart);
+  reduced.addEventListener('change',e=>{paused=e.matches;updatePause()});
+  controls.hidden=false;
+  updatePause();
 })();
 /** Anarosa storefront. Editorial content is separate from the real catalog. */
 (function () {

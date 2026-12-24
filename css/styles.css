@@ -423,12 +423,19 @@ input[type=checkbox],input[type=radio] { accent-color:var(--brown-dark); }
 .drawer-hours-copy .drawer-hours-note{margin:8px 0 0;font-size:11px;line-height:1.45}
 @media(max-width:360px){.drawer-hours-list{font-size:12px}.drawer-hours-copy{gap:8px}.drawer-hours-copy .icon{width:21px;height:21px}}
 
-/* Vitrine: controles de campanha separados do catálogo e do checkout. */
+/* Vitrine: rotação automática suave, sem ocupar altura extra. */
 .hero [data-campaign-pane][hidden], .hero [data-campaign-controls][hidden] { display:none !important; }
-.hero-campaign-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:22px; }
-.hero-campaign-controls button { min-height:38px; padding:8px 12px; color:#543B23; background:transparent; border:1px solid #B5A18A; border-radius:4px; font:600 12px/1.3 var(--font-body); cursor:pointer; transition:background .18s,color .18s,border-color .18s; }
-.hero-campaign-controls button[aria-pressed="true"] { color:#FFF9F0; background:#543B23; border-color:#543B23; }
-.hero-campaign-controls button:focus-visible { outline:2px solid #543B23; outline-offset:3px; }
+.hero-campaign-stack { display:grid; grid-template-columns:minmax(0,1fr); }
+.hero-campaign-stack > [data-campaign-pane] { grid-area:1/1; }
+.hero-campaign-stack > [data-campaign-pane][hidden] { display:block !important; visibility:hidden; pointer-events:none; }
 .hero-media-festas img { object-position:center 35%; }
 .hero-description strong { font-weight:700; color:#543B23; }
-@media(prefers-reduced-motion:reduce){ .hero-campaign-controls button { transition:none; } }
+.hero-carousel-controls { position:absolute; z-index:2; right:clamp(18px,3.4vw,52px); bottom:15px; display:flex; align-items:center; gap:10px; padding:3px 7px 3px 11px; color:#543B23; background:rgb(248 243 236 / .9); border:1px solid rgb(84 59 35 / .18); border-radius:24px; }
+.hero-carousel-dots { display:flex; align-items:center; gap:5px; }
+.hero-carousel-dots i { display:block; width:7px; height:7px; border-radius:50%; background:#B09B82; transition:width .3s,background .3s; }
+.hero-carousel-dots i.is-active { width:20px; border-radius:6px; background:#543B23; }
+.hero-carousel-controls button { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:50%; background:transparent; color:#543B23; font:700 15px/1 var(--font-body); cursor:pointer; }
+.hero-carousel-controls button:focus-visible { outline:2px solid #543B23; outline-offset:2px; }
+.hero.is-rotating [data-campaign-pane]:not([hidden]) { animation:hero-campaign-reveal .45s ease both; }
+@keyframes hero-campaign-reveal { from { opacity:.1; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce){ .hero.is-rotating [data-campaign-pane]:not([hidden]) { animation:none; } .hero-carousel-dots i { transition:none; } }
