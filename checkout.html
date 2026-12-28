@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/checkout.css?v=20261223-recovery-compact">
+  <link rel="stylesheet" href="css/checkout.css?v=20261228-coupon-card">
 </head>
 <body class="purchase-page">
   <header class="checkout-header">
@@ -176,11 +176,34 @@
         <p data-review-payment></p>
       </div>
       <div class="checkout-coupon">
-        <label for="checkout-coupon">Tem um cupom ANAROSA?</label>
-        <div class="checkout-coupon-fields"><input id="checkout-coupon" data-coupon-input maxlength="24" autocomplete="off" placeholder="Digite seu código"><button type="button" class="btn btn-outline" data-coupon-apply>Aplicar</button><button type="button" class="btn btn-outline" data-coupon-remove hidden>Remover</button></div>
-        <details><summary>Tenho uma chave pessoal VIP</summary><label for="checkout-vip-key">Chave recebida individualmente</label><input id="checkout-vip-key" data-vip-coupon-key type="password" maxlength="64" autocomplete="off" placeholder="Cole sua chave VIP"></details>
-        <p data-coupon-status role="status"></p>
-        <div data-coupon-savings hidden><span>Desconto do cupom</span><strong data-coupon-value></strong></div>
+        <details class="checkout-coupon-card" data-coupon-panel>
+          <summary class="checkout-coupon-heading">
+            <span class="checkout-coupon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM10 5v2m0 3v4m0 3v2"/></svg></span>
+            <span class="checkout-coupon-copy"><strong>Adicione um cupom</strong><small>Economize na sua compra</small></span>
+            <svg class="checkout-coupon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="checkout-coupon-body">
+            <label for="checkout-coupon">Código do cupom</label>
+            <input id="checkout-coupon" data-coupon-input maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: VIP0101">
+            <p class="checkout-coupon-period" data-coupon-period hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg><span>Dia Duplo: válido em 01/01/2027, das 00h às 23h59.</span></p>
+            <details class="checkout-vip-details" data-coupon-vip>
+              <summary><span class="checkout-vip-star" aria-hidden="true">✦</span><span>Tenho uma chave VIP</span><svg class="checkout-coupon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+              <div class="checkout-vip-body">
+                <label for="checkout-vip-key">Chave pessoal do WhatsApp</label>
+                <div class="checkout-vip-input"><input id="checkout-vip-key" data-vip-coupon-key type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Cole sua chave aqui"><button type="button" data-vip-paste class="checkout-coupon-paste">Colar</button></div>
+                <small>Use a chave enviada pela ANAROSA ao seu WhatsApp cadastrado.</small>
+              </div>
+            </details>
+            <button type="button" class="btn checkout-coupon-apply" data-coupon-apply>Aplicar cupom</button>
+            <p data-coupon-status role="status" aria-live="polite"></p>
+          </div>
+        </details>
+        <div class="checkout-coupon-receipt" data-coupon-savings hidden role="status">
+          <span class="checkout-coupon-check" aria-hidden="true">✓</span>
+          <div><strong>Cupom aplicado</strong><small data-coupon-applied-code></small></div>
+          <strong data-coupon-value></strong>
+          <button type="button" data-coupon-remove class="checkout-coupon-remove" hidden>Remover</button>
+        </div>
       </div>
       <div class="checkout-review-total">
         <span>Total</span>
@@ -215,6 +238,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/services/cart-service.js"></script>
-  <script src="js/checkout.js?v=20261223-recovery-compact"></script>
+  <script src="js/checkout.js?v=20261228-coupon-card"></script>
 </body>
 </html>
