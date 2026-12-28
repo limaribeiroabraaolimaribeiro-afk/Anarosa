@@ -128,3 +128,7 @@ verify_jwt = false # dedicated hashed scheduler credential
 # Authenticated internally with the existing VIP worker credential.
 [functions.vip-group-publisher]
 verify_jwt = false
+
+# JWT session and current owner allowlist validated internally (same as vip-group-publisher).
+[functions.vip-campaign-media]
+verify_jwt = false

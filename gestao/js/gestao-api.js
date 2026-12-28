@@ -88,6 +88,8 @@
     vipGroupProbe: () => call('vip-group-publisher',{body:{action:'probe'},timeoutMs:30000}),
     vipGroupHistory: () => call('vip-group-publisher',{body:{action:'history'},timeoutMs:30000}),
     vipGroupPost: (body) => call('vip-group-publisher',{body,timeoutMs:120000}),
+    vipPrivatePlan: () => call('vip-campaign-media'),
+    vipPrivateSend: (body) => call('vip-campaign-media',{body,timeoutMs:120000}),
     getIntegrationStatus: () => call('admin-integration-status'),
     getCatalogAudit: () => call('admin-catalog-audit'),
     reconnectBling: () => call('admin-bling-reconnect', { method: 'POST' }),

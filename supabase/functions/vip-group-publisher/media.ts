@@ -9,7 +9,7 @@ async function readBoundedBytes(req:Request,limit:number):Promise<Uint8Array>{
  const bytes=new Uint8Array(total);let pos=0;for(const chunk of chunks){bytes.set(chunk,pos);pos+=chunk.byteLength;}
  return bytes;
 }
-export async function readBoundedForm(req:Request):Promise<FormData>{const bytes=await readBoundedBytes(req,MAX_BODY_BYTES);return new Response(bytes,{headers:{'content-type':req.headers.get('content-type')||''}}).formData();}
+export async function readBoundedForm(req:Request):Promise<FormData>{const bytes=await readBoundedBytes(req,MAX_BODY_BYTES);return new Response(new Uint8Array(bytes),{headers:{'content-type':req.headers.get('content-type')||''}}).formData();}
 export async function readBoundedJson(req:Request){return JSON.parse(new TextDecoder().decode(await readBoundedBytes(req,8192)));}
 export function validateMP4(bytes:Uint8Array):boolean{
  return bytes.byteLength>=12 && bytes.byteLength<=MAX_VIDEO_BYTES && String.fromCharCode(...bytes.slice(4,8))==='ftyp';
