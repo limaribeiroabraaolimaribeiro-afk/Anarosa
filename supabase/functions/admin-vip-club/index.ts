@@ -26,7 +26,10 @@ Deno.serve(async(req:Request)=>{
  const {error}=await db.from('vip_settings').update({group_url:group||null,enrollment_enabled:b.enabled===true,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;
  return json(req,{ok:true});
  }
- if(!['confirm','withdraw'].includes(b.action)||!/^\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b$/i.test(String(b.id)))return json(req,{ok:false,message:'Ação inválida.'},422);
+ if(!['confirm','withdraw','issue_coupon_key'].includes(b.action)||!/^\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b$/i.test(String(b.id)))return json(req,{ok:false,message:'Ação inválida.'},422);
+ if(b.action==='issue_coupon_key'){
+ if(b.verified!==true)return json(req,{ok:false,message:'Confirme a entrega privada ao WhatsApp cadastrado.'},422);
+ const {data,error}=await db.rpc('vip_coupon_issue',{p_member:b.id,p_issuer:admin.id});if(error)throw error;if(typeof data!=='string')return json(req,{ok:false,message:'Membro não está ativo ou confirmado.'},409);return json(req,{ok:true,key:data},200,{'Cache-Control':'no-store'});}
  if(b.action==='confirm'&&b.verified!==true)return json(req,{ok:false,message:'Confirme que recebeu a autorização do próprio número.'},422);
  const now=new Date().toISOString();
  let query=db.from('vip_members').update(b.action==='confirm'?{status:'active',confirmed_at:now,confirmed_by:admin.id}:{status:'withdrawn',withdrawn_at:now}).eq('id',b.id);

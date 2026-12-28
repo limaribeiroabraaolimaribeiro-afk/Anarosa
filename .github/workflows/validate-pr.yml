@@ -19,4 +19,6 @@ jobs:
       - run: node scripts/build-product-previews.cjs
       - run: node --test tests/public-build.test.cjs
       - run: npm run check
+      - run: cd supabase/functions && ../../node_modules/.bin/deno check admin-marketing/index.ts admin-vip-club/index.ts storefront-checkout/index.ts
       - run: npm run test
+      - run: npm run test:coupons

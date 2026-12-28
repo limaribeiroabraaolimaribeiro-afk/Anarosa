@@ -378,3 +378,40 @@ test('homepage retail banners rotate and link directly to campaigns', async ({ p
   await page.clock.runFor(14000);
   await expect(hero.getByRole('heading', { name: 'Cupons e ofertas' })).toBeVisible();
 });
+test('VIP coupon checkout sends personal proof and renders eligible discount only',async({page})=>{
+ await page.setViewportSize({width:360,height:640});
+ const fixture={...product,price:110,stock:2,variants:[]};
+ const key='a'.repeat(64);let quoteBody,orderBody;
+ await page.route('**/functions/v1/storefront-product?*',r=>r.fulfill({json:{ok:true,product:fixture}}));
+ await page.route('**/functions/v1/storefront-checkout',async r=>{
+   const b=r.request().postDataJSON();
+   if(b.quoteCoupon){quoteBody=b;if(b.vipToken!==key)return r.fulfill({status:422,json:{ok:false,message:'Cupom VIP: informe sua chave pessoal.'}});
+     return r.fulfill({json:{ok:true,subtotalCents:11000,eligibleCents:11000,discountCents:1100,totalCents:9900}});}
+   orderBody=b;
+   return r.fulfill({status:409,json:{ok:false,message:'Pedido de teste bloqueado.'}});
+ });
+ await page.goto('/');
+ await page.evaluate(p=>AnarosaCart.createCartService().addItem(p,null,1),fixture);
+ await page.goto('/checkout.html');
+ await page.locator('[data-next="cart"]').click();
+ await page.locator('[name="name"]').fill('Cliente teste');
+ await page.locator('[name="phone"]').fill('47999990000');
+ await page.locator('[data-next="customer"]').click();
+ await page.locator('[data-next="delivery"]').click();
+ await page.locator('input[name="paymentMethod"][value="whatsapp"]').check();
+ await page.locator('[data-next="payment"]').click();
+ await expect(page.locator('[data-coupon-apply]')).toBeEnabled();
+ await page.locator('[data-coupon-input]').fill('VIP');
+ await page.locator('[data-coupon-apply]').click();
+ await expect(page.locator('[data-coupon-status]')).toContainText('chave pessoal');
+ await page.locator('summary').filter({hasText:'Tenho uma chave pessoal VIP'}).click();
+ await page.locator('[data-vip-coupon-key]').fill(key);
+ await page.locator('[data-coupon-apply]').click();
+ await expect(page.locator('[data-review-total]')).toContainText('99,00');
+ expect(quoteBody.vipToken).toBe(key);
+ expect(quoteBody.phone).toBe('47999990000');
+ await page.locator('[data-confirm-order]').click();
+ await expect.poll(()=>orderBody?.vipToken).toBe(key);
+ expect(orderBody.expectedDiscountCents).toBe(1100);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
