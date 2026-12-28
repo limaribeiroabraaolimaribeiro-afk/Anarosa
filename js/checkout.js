@@ -314,25 +314,27 @@
   const couponInput=document.querySelector('[data-coupon-input]'),couponApply=document.querySelector('[data-coupon-apply]'),couponRemove=document.querySelector('[data-coupon-remove]'),couponStatus=document.querySelector('[data-coupon-status]');
   function clearCoupon(message=''){
     couponSequence++;coupon=null;
-    couponInput.disabled=false;couponApply.disabled=!reviewReady;couponRemove.hidden=true;
+    couponInput.disabled=false;vipKeyInput.disabled=false;couponApply.disabled=!reviewReady;couponRemove.hidden=true;
     document.querySelector('[data-coupon-savings]').hidden=true;
     document.querySelector('[data-review-total]').textContent=formatPrice(reviewSubtotal);
     couponStatus.textContent=message;
     if(reviewReady&&!confirmInFlight)document.querySelector('[data-confirm-order]').disabled=false;
   }
+  const vipKeyInput=document.querySelector('[data-vip-coupon-key]');
+  vipKeyInput.addEventListener('input',()=>clearCoupon());
   couponInput.addEventListener('input',()=>clearCoupon());
-  couponRemove.addEventListener('click',()=>{couponInput.value='';clearCoupon('Cupom removido.');});
+  couponRemove.addEventListener('click',()=>{couponInput.value='';vipKeyInput.value='';clearCoupon('Cupom removido.');});
   couponApply.addEventListener('click',async()=>{
     if(!reviewReady||confirmInFlight)return;
     const code=couponInput.value.trim().toUpperCase();if(!/^[A-Z0-9_-]{3,24}$/.test(code)){clearCoupon('Informe um código válido.');return;}
     clearCoupon();const seq=++couponSequence;couponApply.disabled=true;document.querySelector('[data-confirm-order]').disabled=true;couponStatus.textContent='Verificando cupom…';
     try{
       const items=cart.getItems().map(i=>({slug:i.slug,variantBlingId:i.variantBlingId||null,quantity:i.quantity}));
-      const r=await fetch(baseUrl+'/storefront-checkout',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({quoteCoupon:true,couponCode:code,items}),signal:AbortSignal.timeout(15000)});
+      const r=await fetch(baseUrl+'/storefront-checkout',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({quoteCoupon:true,couponCode:code,items,phone:draft.customer.phone,vipToken:vipKeyInput.value.trim().toLowerCase()}),signal:AbortSignal.timeout(15000)});
       const d=await r.json();if(seq!==couponSequence)return;if(!r.ok||!d.ok)throw Error(d.message||'Cupom indisponível.');
       if(!Number.isSafeInteger(d.subtotalCents)||!Number.isSafeInteger(d.discountCents)||d.discountCents<=0||d.totalCents!==d.subtotalCents-d.discountCents)throw Error('Resposta inválida.');
       if(d.subtotalCents!==Math.round(reviewSubtotal*100)){clearCoupon('O preço mudou. Revise o pedido e aplique novamente.');await runReview();return;}
-      coupon={code,subtotal:d.subtotalCents,discount:d.discountCents,key:'coupon-'+crypto.randomUUID()};couponInput.value=code;couponInput.disabled=true;couponRemove.hidden=false;
+      coupon={code,vipToken:vipKeyInput.value.trim().toLowerCase(),subtotal:d.subtotalCents,discount:d.discountCents,key:'coupon-'+crypto.randomUUID()};couponInput.value=code;couponInput.disabled=true;vipKeyInput.disabled=true;couponRemove.hidden=false;
       document.querySelector('[data-coupon-savings]').hidden=false;document.querySelector('[data-coupon-value]').textContent='− '+formatPrice(d.discountCents/100);document.querySelector('[data-review-total]').textContent=formatPrice(d.totalCents/100);couponStatus.textContent='Cupom aplicado. Desconto confirmado no fechamento.';
     }catch(e){if(seq===couponSequence)clearCoupon(e.message||'Não foi possível consultar o cupom.');}finally{if(seq===couponSequence){couponApply.disabled=!!coupon||!reviewReady;document.querySelector('[data-confirm-order]').disabled=!reviewReady;}}
   });
@@ -460,7 +462,7 @@
     confirmBtn.disabled = true;
     const originalLabel = confirmBtn.textContent;
     confirmBtn.textContent = 'Enviando pedido...';
-    couponApply.disabled=true;couponRemove.disabled=true;couponInput.disabled=true;
+    couponApply.disabled=true;couponRemove.disabled=true;couponInput.disabled=true;vipKeyInput.disabled=true;
 
     const items = cart.getItems().map((i) => ({ slug: i.slug, variantBlingId: i.variantBlingId || null, quantity: i.quantity }));
     const payload = {
@@ -468,7 +470,7 @@
       shipping: { method: draft.shipping.method, address: draft.shipping.address || null },
       payment: draft.payment,
       items,
-      ...(coupon?{couponCode:coupon.code,idempotencyKey:coupon.key,expectedSubtotalCents:coupon.subtotal,expectedDiscountCents:coupon.discount}:{}),
+      ...(coupon?{couponCode:coupon.code,vipToken:coupon.vipToken,idempotencyKey:coupon.key,expectedSubtotalCents:coupon.subtotal,expectedDiscountCents:coupon.discount}:{}),
     };
 
     try {

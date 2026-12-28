@@ -798,3 +798,34 @@ test('smart search finds parent and variant SKUs outside stock filters',async({p
  await expect(page.locator('[data-products-active]')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+test('marketing selects real catalog variants and stores VIP restrictions in draft',async({page})=>{
+ await page.setViewportSize({width:360,height:640});
+ let payload;
+ await page.route('**/admin-marketing**',async r=>{
+   if(r.request().method()==='POST'){payload=r.request().postDataJSON();return r.fulfill({json:{ok:true,id:'fixture'}});}
+   return r.fulfill({json:{ok:true,items:[],total:0}});
+ });
+ await page.goto('/gestao/#/marketing');
+ await page.locator('[data-mkt-new]').click();
+ const form=page.locator('[data-mkt-form]');
+ await form.locator('[name=title]').fill('Campanha teste');
+ await form.locator('[name=discount_kind]').selectOption('percent');
+ await form.locator('[name=coupon_code]').fill('TESTVIP');
+ await form.locator('[name=discount_value]').fill('10');
+ await form.locator('[name=minimum]').fill('50');
+ await form.locator('[name=maximum]').fill('30');
+ await form.locator('[name=planned_uses]').fill('10');
+ await form.locator('[name=vip_only]').check();
+ await form.locator('[name=scope_search]').fill('Bermuda');
+ await form.locator('[data-mkt-product-search]').click();
+ await form.getByRole('button',{name:'Adicionar Tamanho:M'}).click();
+ await expect(form.locator('[name=scope_mode]')).toHaveValue('selected');
+ await expect(form.locator('[name=eligible_variants]')).toHaveValue('202');
+ await form.getByRole('button',{name:'Salvar rascunho'}).click();
+ await expect.poll(()=>payload?.action).toBe('save');
+ expect(payload.campaign.vip_only).toBe(true);
+ expect(payload.campaign.eligible_product_ids).toEqual([]);
+ expect(payload.campaign.eligible_variant_ids).toEqual(['202']);
+ expect(payload.campaign.scope_mode).toBe('selected');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

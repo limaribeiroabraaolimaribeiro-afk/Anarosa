@@ -101,13 +101,14 @@ serve(async (req, ctx) => {
   const resolved = await ctx.repo.resolveOrderItems(itemRequests);
   const code = typeof body.couponCode==='string'?body.couponCode.trim().toUpperCase():'';
   if((body.couponCode!=null&&body.couponCode!==''&&!code)||(code&&!/^[A-Z0-9_-]{3,24}$/.test(code)))throw new ValidationError('Código de cupom inválido.');
+  const vipToken=typeof body.vipToken==='string'&&/^[0-9a-f]{64}$/.test(body.vipToken)?body.vipToken:null;
   if(body.quoteCoupon===true){
     if(!code)throw new ValidationError('Informe o cupom.');
     const subtotal=Math.round(resolved.reduce((n,r)=>n+r.unitPrice*r.quantity,0)*100);
-    const {data,error}=await ctx.db.rpc('coupon_quote',{p_code:code,p_subtotal:subtotal});
+    const {data,error}=await ctx.db.rpc('coupon_quote_scoped',{p_code:code,p_items:resolved,p_phone:typeof body.phone==='string'?body.phone.slice(0,40):'',p_vip_token:vipToken});
     if(error)throw new Error('coupon_quote_failed');
-    if(!data?.ok)return json(req,{ok:false,message:data?.minimum?'O pedido não atingiu o valor mínimo do cupom.':'Cupom indisponível, vencido ou sem utilizações restantes.'},422);
-    return json(req,{ok:true,couponCode:code,subtotalCents:subtotal,discountCents:data.discount,totalCents:data.total});
+    if(!data?.ok)return json(req,{ok:false,message:data?.vip_required?'Cupom VIP: informe sua chave pessoal recebida no WhatsApp cadastrado.':data?.minimum?'Os produtos elegíveis não atingiram o valor mínimo do cupom.':'Cupom indisponível, vencido ou sem utilizações restantes.'},422);
+    return json(req,{ok:true,couponCode:code,subtotalCents:subtotal,eligibleCents:data.eligible,discountCents:data.discount,totalCents:data.total});
   }
 
   // 2) valida/normaliza customer/shipping/payment e calcula totais a
@@ -136,8 +137,8 @@ serve(async (req, ctx) => {
     const key=typeof body.idempotencyKey==='string'?body.idempotencyKey:'';
     if(!/^coupon-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)||!Number.isSafeInteger(body.expectedSubtotalCents)||!Number.isSafeInteger(body.expectedDiscountCents))throw new ValidationError('Aplique o cupom novamente antes de confirmar.');
     if(!['infinitepay','whatsapp'].includes(order.payment.method??'')||!['pickup','delivery'].includes(order.shipping.method??'')||order.shippingCost!==0)throw new ValidationError('Revise os dados de entrega e pagamento.');
-    const fingerprint=await sha256Hex(JSON.stringify({code,customer:order.customer,shipping:order.shipping,payment:order.payment,items:order.items,notes:order.notes}));
-    const {data,error}=await ctx.db.rpc('coupon_create_order',{p_key:key,p_fingerprint:fingerprint,p_code:code,p_customer:order.customer,p_shipping:order.shipping,p_payment:order.payment,p_items:order.items,p_notes:order.notes,p_expected_subtotal:body.expectedSubtotalCents,p_expected_discount:body.expectedDiscountCents});
+    const fingerprint=await sha256Hex(JSON.stringify({code,...(vipToken?{vipProofHash:await sha256Hex(vipToken)}:{}),customer:order.customer,shipping:order.shipping,payment:order.payment,items:order.items,notes:order.notes}));
+    const {data,error}=await ctx.db.rpc('coupon_create_order_scoped',{p_key:key,p_fingerprint:fingerprint,p_code:code,p_customer:order.customer,p_shipping:order.shipping,p_payment:order.payment,p_items:order.items,p_notes:order.notes,p_expected_subtotal:body.expectedSubtotalCents,p_expected_discount:body.expectedDiscountCents,p_vip_token:vipToken});
     if(error)throw new Error('coupon_order_transaction_failed');
     if(!data?.ok)return json(req,{ok:false,message:data?.reason==='changed'?'O preço ou desconto mudou. Revise e aplique o cupom novamente.':data?.reason==='conflict'?'Esta tentativa corresponde a outro pedido. Revise o cupom.':'Cupom indisponível ou pedido inválido. Aplique novamente.'},409);
     return json(req,data,data.duplicate?200:201);

@@ -12,6 +12,7 @@
     "build:public": "node scripts/build-public.cjs",
     "test:public": "node scripts/build-public.cjs && node --test tests/public-build.test.cjs",
     "test:browser": "node scripts/build-public.cjs && node scripts/run-browser-tests.cjs",
+    "test:coupons": "node --test tests/coupon-scoped.test.cjs",
     "test:gestao:db": "node --test tests/gestao-operations.test.cjs"
   },
   "devDependencies": {
