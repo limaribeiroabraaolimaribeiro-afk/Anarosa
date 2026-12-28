@@ -1,6 +1,7 @@
 import assertNode from "node:assert/strict";
 import test from "node:test";
-const assert=assertNode.ok,assertEquals=assertNode.deepEqual;
+const assert: typeof assertNode.ok = assertNode.ok;
+const assertEquals: typeof assertNode.deepEqual = assertNode.deepEqual;
 import { sendCouponKey, couponMessage } from "../_shared/vip-coupon-dispatch.ts";
 const ids={campaign:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',member:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',actor:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'};
 const job={state:'sending',token:'a'.repeat(64),phone:'5547999999999',name:'Teste',code:'VIPTEST',title:'Bermuda teste',starts:'2027-01-01',ends:'2027-01-01',kind:'percent',value:10,minimum:9990,maximum:8991,uses:9,expires:'2027-01-04',revision:'2026-12-28T17:00:00Z'};
