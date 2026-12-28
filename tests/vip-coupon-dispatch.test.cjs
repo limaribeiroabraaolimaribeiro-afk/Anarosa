@@ -1,0 +1,45 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { PGlite } = require('@electric-sql/pglite');
+const { pgcrypto } = require('@electric-sql/pglite/contrib/pgcrypto');
+let db;
+const actor='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', member='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const cart=[{blingProductId:'101',variantBlingId:'202',name:'Bermuda elegível',quantity:1,unitPrice:99.90},{blingProductId:'102',variantBlingId:'203',name:'Outra peça',quantity:1,unitPrice:100}];
+const quote=async(code,items=cart,phone='',token=null)=>(await db.query('select public.coupon_quote_scoped($1,$2,$3,$4) value',[code,JSON.stringify(items),phone,token])).rows[0].value;
+let campaign;
+before(async()=>{
+ db=new PGlite({extensions:{pgcrypto}});
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+ create schema extensions;create extension pgcrypto schema extensions;
+ create table public.store_products(id uuid primary key);
+ create table public.store_product_variants(id uuid primary key);
+ `);
+ const dir=path.resolve(__dirname,'../supabase/migrations');
+ const load=s=>fs.readFileSync(path.join(dir,fs.readdirSync(dir).find(x=>x.endsWith(s))),'utf8');
+ const schema=load('_bling_integration_initial.sql');
+ await db.exec(schema.slice(schema.indexOf('create table if not exists public.store_orders'),schema.indexOf('create trigger trg_store_orders_updated_at'))+schema.slice(schema.indexOf('create table if not exists public.store_order_items'),schema.indexOf('create index if not exists idx_store_order_items_order')));
+ await db.exec('alter table public.store_orders add column public_token text not null default encode(extensions.gen_random_bytes(20),\'hex\');grant select,insert,update on public.store_orders,public.store_order_items to service_role;grant usage on schema extensions to service_role;');
+ for(const s of ['_create_vip_club_private_enrollment.sql','_marketing_campaign_drafts.sql','_coupon_atomic_checkout.sql','_scoped_vip_coupons.sql'])await db.exec(load(s));
+ await db.exec('create table public.vip_whatsapp_config(id integer primary key, enabled boolean not null); insert into vip_whatsapp_config values(1,true); update vip_settings set enrollment_enabled=true where id=1;');
+ await db.exec(load('_vip_coupon_private_dispatch.sql'));
+ await db.query(`insert into vip_members(id,name,phone,city,source,status,confirmed_at) values ($1,'Cliente teste','5547999999999','Teste','site','active',now())`,[member]);
+ for(const [code,products,variants,vip,kind,val] of [['GENERAL',[],[],false,'percent',10],['SCOPED',['101'],[],false,'percent',10],['VARIANT',[],['202'],false,'fixed',15000],['VIP',[],['202'],true,'percent',10]])await db.query(`insert into marketing_campaigns(title,channel,starts_on,ends_on,coupon_code,discount_kind,discount_value,minimum_cents,max_discount_cents,planned_uses,created_by,coupon_enabled,eligible_product_ids,eligible_variant_ids,vip_only) values('Teste','site',current_date-1,current_date+1,$1,$2,$3,200,20000,20,$4,true,$5,$6,$7)`,[code,kind,val,actor,products,variants,vip]);
+});
+after(async()=>db?.close());
+test('claim is one-time, never persists plaintext, validates consent, prevents rotation and revalidates changes',async()=>{
+ campaign=(await db.query("select id from marketing_campaigns where coupon_code='VIP'")).rows[0].id;
+ const claim=async()=> (await db.query('select public.vip_coupon_dispatch_claim($1,$2,$3) value',[campaign,member,actor])).rows[0].value;
+ await db.exec("update vip_members set consent_version='other'");
+ assert.equal((await claim()).state,'ineligible');
+ await db.exec("update vip_members set consent_version='vip-v1'");
+ const first=await claim(); assert.equal(first.state,'sending');assert.match(first.token,/^[a-f0-9]{64}$/);
+ const duplicate=await claim();assert.equal(duplicate.duplicate,true);assert.equal(duplicate.token,undefined);
+ assert.equal((await db.query('select vip_coupon_issue($1,$2) value',[member,actor])).rows[0].value,null);
+ const stored=(await db.query('select * from vip_coupon_dispatch')).rows[0]; assert(!JSON.stringify(stored).includes(first.token));
+ const hash=(await db.query("select encode(extensions.digest($1,'sha256'),'hex') value",[first.token])).rows[0].value;
+ const ready=async()=> (await db.query('select vip_coupon_dispatch_ready($1,$2,$3,$4,$5) value',[campaign,member,hash,first.phone,first.revision])).rows[0].value;
+ assert.equal(await ready(),true);await db.exec("update vip_members set status='withdrawn'");assert.equal(await ready(),false);
+ for(const role of ['anon','authenticated']){await db.exec('set role '+role);await assert.rejects(()=>db.query('select * from vip_coupon_dispatch'));await assert.rejects(claim);await db.exec('reset role');}
+});
