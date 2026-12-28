@@ -23,3 +23,5 @@ jobs:
       - run: npm run test
       - run: npm run test:coupons
       - run: node --test tests/vip-coupon-dispatch.test.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --grep "VIP coupon checkout" --project=mobile

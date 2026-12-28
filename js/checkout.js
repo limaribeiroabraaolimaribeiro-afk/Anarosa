@@ -312,31 +312,53 @@
 
   let coupon=null,reviewSubtotal=0,couponSequence=0,reviewReady=false;
   const couponInput=document.querySelector('[data-coupon-input]'),couponApply=document.querySelector('[data-coupon-apply]'),couponRemove=document.querySelector('[data-coupon-remove]'),couponStatus=document.querySelector('[data-coupon-status]');
-  function clearCoupon(message=''){
-    couponSequence++;coupon=null;
-    couponInput.disabled=false;vipKeyInput.disabled=false;couponApply.disabled=!reviewReady;couponRemove.hidden=true;
+  const couponPanel=document.querySelector('[data-coupon-panel]'),vipPanel=document.querySelector('[data-coupon-vip]'),couponPeriod=document.querySelector('[data-coupon-period]'),vipPaste=document.querySelector('[data-vip-paste]');
+  const vipKeyInput=document.querySelector('[data-vip-coupon-key]');
+  const codeValue=()=>couponInput.value.trim().toUpperCase();
+  const vipCode=()=>/^VIP/i.test(codeValue());
+  function setCouponStatus(message='',kind='info'){couponStatus.textContent=message;couponStatus.dataset.kind=kind;}
+  function refreshCouponHint(){couponPeriod.hidden=codeValue()!=='VIP0101';if(vipCode())vipPanel.open=true;}
+  function clearCoupon(message='',kind='info'){
+    const wasApplied=!!coupon;couponSequence++;coupon=null;if(wasApplied)couponPanel.open=true;
+    couponPanel.hidden=false;couponInput.disabled=false;vipKeyInput.disabled=false;vipPaste.disabled=false;couponApply.disabled=!reviewReady;couponRemove.hidden=true;couponRemove.disabled=false;
     document.querySelector('[data-coupon-savings]').hidden=true;
     document.querySelector('[data-review-total]').textContent=formatPrice(reviewSubtotal);
-    couponStatus.textContent=message;
+    setCouponStatus(message,kind);
     if(reviewReady&&!confirmInFlight)document.querySelector('[data-confirm-order]').disabled=false;
   }
-  const vipKeyInput=document.querySelector('[data-vip-coupon-key]');
   vipKeyInput.addEventListener('input',()=>clearCoupon());
-  couponInput.addEventListener('input',()=>clearCoupon());
-  couponRemove.addEventListener('click',()=>{couponInput.value='';vipKeyInput.value='';clearCoupon('Cupom removido.');});
+  couponInput.addEventListener('input',()=>{clearCoupon();refreshCouponHint();});
+  vipKeyInput.addEventListener('paste',event=>{
+    const raw=event.clipboardData?.getData('text')||'',key=raw.replace(/\s/g,'').toLowerCase();
+    if(!/^[0-9a-f]{64}$/.test(key))return;
+    event.preventDefault();vipKeyInput.value=key;clearCoupon();
+  });
+  vipPaste.addEventListener('click',async()=>{
+    if(confirmInFlight||vipKeyInput.disabled)return;
+    const seq=couponSequence;
+    try {
+      const key=(await navigator.clipboard.readText()).replace(/\s/g,'').toLowerCase();
+      if(confirmInFlight||vipKeyInput.disabled||seq!==couponSequence)return;
+      if(!/^[0-9a-f]{64}$/.test(key)){setCouponStatus('Copie a chave completa do WhatsApp e cole aqui.','error');vipKeyInput.focus();return;}
+      vipKeyInput.value=key;clearCoupon();vipKeyInput.focus();
+    }catch{vipKeyInput.focus();setCouponStatus('Toque e segure no campo para colar a chave.');}
+  });
+  [couponInput,vipKeyInput].forEach(input=>input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();couponApply.click();}}));
+  couponRemove.addEventListener('click',()=>{couponInput.value='';vipKeyInput.value='';vipPanel.open=false;clearCoupon();refreshCouponHint();couponPanel.open=true;couponInput.focus();});
   couponApply.addEventListener('click',async()=>{
     if(!reviewReady||confirmInFlight)return;
-    const code=couponInput.value.trim().toUpperCase();if(!/^[A-Z0-9_-]{3,24}$/.test(code)){clearCoupon('Informe um código válido.');return;}
-    clearCoupon();const seq=++couponSequence;couponApply.disabled=true;document.querySelector('[data-confirm-order]').disabled=true;couponStatus.textContent='Verificando cupom…';
+    const code=codeValue();if(!/^[A-Z0-9_-]{3,24}$/.test(code)){clearCoupon('Informe um código válido.','error');couponInput.focus();return;}
+    if(code==='VIP0101'&&!/^[a-f0-9]{64}$/i.test(vipKeyInput.value.trim())){vipPanel.open=true;setCouponStatus('Cole a chave pessoal recebida no WhatsApp.','error');vipKeyInput.focus();return;}
+    clearCoupon();const seq=++couponSequence;couponApply.disabled=true;document.querySelector('[data-confirm-order]').disabled=true;setCouponStatus('Verificando cupom…');
     try{
       const items=cart.getItems().map(i=>({slug:i.slug,variantBlingId:i.variantBlingId||null,quantity:i.quantity}));
       const r=await fetch(baseUrl+'/storefront-checkout',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({quoteCoupon:true,couponCode:code,items,phone:draft.customer.phone,vipToken:vipKeyInput.value.trim().toLowerCase()}),signal:AbortSignal.timeout(15000)});
       const d=await r.json();if(seq!==couponSequence)return;if(!r.ok||!d.ok)throw Error(d.message||'Cupom indisponível.');
       if(!Number.isSafeInteger(d.subtotalCents)||!Number.isSafeInteger(d.discountCents)||d.discountCents<=0||d.totalCents!==d.subtotalCents-d.discountCents)throw Error('Resposta inválida.');
       if(d.subtotalCents!==Math.round(reviewSubtotal*100)){clearCoupon('O preço mudou. Revise o pedido e aplique novamente.');await runReview();return;}
-      coupon={code,vipToken:vipKeyInput.value.trim().toLowerCase(),subtotal:d.subtotalCents,discount:d.discountCents,key:'coupon-'+crypto.randomUUID()};couponInput.value=code;couponInput.disabled=true;vipKeyInput.disabled=true;couponRemove.hidden=false;
-      document.querySelector('[data-coupon-savings]').hidden=false;document.querySelector('[data-coupon-value]').textContent='− '+formatPrice(d.discountCents/100);document.querySelector('[data-review-total]').textContent=formatPrice(d.totalCents/100);couponStatus.textContent='Cupom aplicado. Desconto confirmado no fechamento.';
-    }catch(e){if(seq===couponSequence)clearCoupon(e.message||'Não foi possível consultar o cupom.');}finally{if(seq===couponSequence){couponApply.disabled=!!coupon||!reviewReady;document.querySelector('[data-confirm-order]').disabled=!reviewReady;}}
+      coupon={code,vipToken:vipKeyInput.value.trim().toLowerCase(),subtotal:d.subtotalCents,discount:d.discountCents,key:'coupon-'+crypto.randomUUID()};couponInput.value=code;couponInput.disabled=true;vipKeyInput.disabled=true;couponRemove.hidden=false;vipPaste.disabled=true;
+      document.querySelector('[data-coupon-savings]').hidden=false;document.querySelector('[data-coupon-value]').textContent='− '+formatPrice(d.discountCents/100);document.querySelector('[data-review-total]').textContent=formatPrice(d.totalCents/100);document.querySelector('[data-coupon-applied-code]').textContent=code;setCouponStatus();couponPanel.open=false;couponPanel.hidden=true;
+    }catch(e){if(seq===couponSequence){let message=e.message||'Não foi possível consultar o cupom.';if(/chave pessoal|chave VIP|cupom VIP/i.test(message))vipPanel.open=true;if(code==='VIP0101'&&/cupom indisponível, vencido ou sem utilizações restantes/i.test(message))message='Confira a data da oferta: VIP0101 vale somente em 01/01/2027, enquanto houver resgates disponíveis.';clearCoupon(message,'error');}}finally{if(seq===couponSequence){couponApply.disabled=!!coupon||!reviewReady;document.querySelector('[data-confirm-order]').disabled=!reviewReady;}}
   });
   async function runReview() {
     reviewReady=false;clearCoupon();couponApply.disabled=true;
@@ -462,7 +484,7 @@
     confirmBtn.disabled = true;
     const originalLabel = confirmBtn.textContent;
     confirmBtn.textContent = 'Enviando pedido...';
-    couponApply.disabled=true;couponRemove.disabled=true;couponInput.disabled=true;vipKeyInput.disabled=true;
+    couponApply.disabled=true;couponRemove.disabled=true;couponInput.disabled=true;vipKeyInput.disabled=true;vipPaste.disabled=true;
 
     const items = cart.getItems().map((i) => ({ slug: i.slug, variantBlingId: i.variantBlingId || null, quantity: i.quantity }));
     const payload = {
@@ -534,14 +556,14 @@
       confirmBtn.disabled = false;
       confirmInFlight = false;
       // Preserve the applied coupon/key for payment-link retry. Never create a second order.
-      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
+      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;vipKeyInput.disabled=!!coupon;vipPaste.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
     } catch (err) {
       errEl.textContent = 'Falha de conexão. Verifique sua internet e tente novamente.';
       errEl.hidden = false;
       confirmBtn.textContent = originalLabel;
       confirmBtn.disabled = false;
       confirmInFlight = false;
-      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
+      couponRemove.disabled=!!coupon;couponInput.disabled=!!coupon;vipKeyInput.disabled=!!coupon;vipPaste.disabled=!!coupon;couponApply.disabled=!!coupon||!reviewReady;
       console.error('[Anarosa checkout] falha ao confirmar pedido:', err);
     }
   });
