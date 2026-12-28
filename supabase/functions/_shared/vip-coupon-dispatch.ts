@@ -7,10 +7,11 @@ const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency
 const clean=(v:string)=>v.replace(/[\r\n\u0000-\u001f]/g,' ').trim().slice(0,100);
 export function couponMessage(j:Job){
  if(!validPhone(j.phone)||!/^[a-f0-9]{64}$/.test(j.token)||!/^[A-Z0-9_-]{3,24}$/.test(j.code)||!['fixed','percent'].includes(j.kind))throw Error('invalid_job');
- const grafite=j.code==='VIP0101'&&j.kind==='percent'&&j.value===10&&j.minimum===9990&&j.product_ids?.length===1&&j.product_ids[0]==='16754273746'&&j.variant_ids?.length===0&&j.starts==='2027-01-01'&&j.ends==='2027-01-01';
+ const grafite=j.code==='VIP0101'&&j.kind==='percent'&&j.value===10&&j.minimum===9990&&j.maximum===8991&&j.uses===9&&j.product_ids?.length===1&&j.product_ids[0]==='16754273746'&&j.variant_ids?.length===0&&j.starts==='2027-01-01'&&j.ends==='2027-01-01';
  const link=grafite?'https://www.lojaanarosa.com.br/p/bermuda-ogochi-resort-casual-masculina-cinza-grafite.html':'https://www.lojaanarosa.com.br/';
  const value=j.kind==='percent'?j.value+'%':money(j.value);
- return 'Olá, '+clean(j.name).split(' ')[0]+'! 🤎 Aqui é a ANAROSA.\n\nOferta VIP: '+clean(j.title)+'\n'+value+' de desconto nos itens elegíveis, de '+date(j.starts)+' a '+date(j.ends)+', horário de Brasília. Compra mínima elegível '+money(j.minimum)+', desconto máximo '+money(j.maximum)+'. Limite de '+j.uses+' pedidos com cupom, enquanto houver estoque.\n\nCupom: '+j.code+'\nSua chave pessoal: '+j.token+'\n\nUse o mesmo WhatsApp cadastrado no checkout: '+link+'\nA chave expira em até 7 dias; a promoção vale apenas no período indicado. Não compartilhe sua chave. Se quiser sair do Clube VIP, fale com a loja.';
+ const offer=grafite?'Bermuda OGOCHI Resort Cinza Grafite — de R$ 99,90 por R$ 89,91.\nVálido somente no dia 01/01/2027, das 00h às 23h59 (horário de Brasília).':clean(j.title)+'\n'+value+' de desconto nos itens elegíveis, de '+date(j.starts)+' a '+date(j.ends)+', horário de Brasília.';
+ return 'Olá, '+clean(j.name).split(' ')[0]+'! 🤎 Aqui é a ANAROSA.\n\nOferta VIP: '+offer+'\nCompra mínima elegível '+money(j.minimum)+', desconto máximo '+money(j.maximum)+'. Limite de '+j.uses+' pedidos com cupom, enquanto houver estoque.\n\nCupom: '+j.code+'\nSua chave pessoal: '+j.token+'\n\nUse o mesmo WhatsApp cadastrado no checkout: '+link+'\nA chave expira em até 7 dias; a promoção vale apenas no período indicado. Não compartilhe sua chave. Se quiser sair do Clube VIP, fale com a loja.';
 }
 export async function sendCouponKey(db:Db,input:{campaign:string;member:string;actor:string},apiKey:string,request:typeof fetch=fetch):Promise<{state:string;duplicate?:boolean}>{
  if(!apiKey)return {state:'key_missing'};
