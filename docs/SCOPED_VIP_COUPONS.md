@@ -7,7 +7,7 @@
 - Não publicar chave, compartilhá-la ou reutilizá-la como credencial geral. Solicitar nova emissão se perdida. A chave é uma credencial de posse: encaminhá-la com o telefone quebra a confidencialidade. Esta entrega não implementa OTP/identidade Meta nem detecção automática de quem saiu do grupo.
 - A regra de limite existente conta pedidos reservados (não somente pagos), preservada sem alteração.
 
-## Implantação controlada (ainda não executada)
+## Implantação controlada (campanha permanece desativada)
 1. Validar PR e migração em ambiente separado, incluindo serviço autenticado, políticas e catálogo real. Não ativar campanhas.
 2. Aplicar migração antes das Edge Functions; RPC legado continua funcionando para cupons gerais, mas falha fechado para qualquer restrição nova.
 3. Implantar Edge Functions admin-marketing, admin-vip-club e storefront-checkout, então frontend. Confirmar cache/versões, autorização e visibilidade mobile. Não habilitar cupons restritos durante janela mista.
@@ -18,3 +18,10 @@
 - `node --test tests/coupon-scoped.test.cjs`: Postgres embutido PGlite + pgcrypto reais, schema fixture de pedidos e migrações reais VIP/marketing/cupom. Cobertura: compatibilidade legado, carrinho misto, variante, teto desconto fixo, chave/telefone, rotação, expiração, revogação, privacidade, transação, idempotência.
 - `npm run test:browser -- --grep 'VIP coupon checkout|marketing selects real catalog'`: interface real checkout e Gestão, backend simulado por rotas Playwright isoladas, sem pedidos/disparos reais.
 - A entrega não prova integração de produção nem acesso de usuário de produção; não houve ativação/promessa de campanha VIP0101.
+
+### Implantação de backend em 28/12/2026
+- Migração aplicada ao projeto ANAROSA com versão registrada 20261228165948; arquivo renomeado sem alteração SQL para reconciliar histórico.
+- PostgreSQL 17.6 nativo em base descartável: validações de escopo, credencial, pedido atômico, idempotência, rotação, expiração, revogação e ACL executadas; interface e regras PGlite previamente verificadas.
+- Edge Functions: admin-marketing v3, admin-vip-club v4, storefront-checkout v13. Os arquivos compartilhados efetivamente publicados foram preservados e os três bundles passaram deno check; leitura posterior confirmou igualdade de conteúdo.
+- RLS ativo, anon sem leitura de credenciais/execução da RPC restrita; endpoint público rejeitou VIP0101 inexistente (422), endpoints administrativos rejeitaram requisição não autenticada (401). Nenhum pedido ou cobrança de teste real, disparo ou ativação de campanha.
+- Ainda requer checkout e fluxo administrativo autenticados em execução real antes de liberar VIP0101.
