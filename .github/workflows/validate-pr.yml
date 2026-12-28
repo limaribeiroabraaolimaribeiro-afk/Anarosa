@@ -21,6 +21,8 @@ jobs:
       - run: npm run check
       - run: cd supabase/functions && ../../node_modules/.bin/deno check admin-marketing/index.ts admin-vip-club/index.ts storefront-checkout/index.ts
       - run: npm run test
+      - run: cd supabase/functions && ../../node_modules/.bin/deno check vip-campaign-media/index.ts
+      - run: node --test tests/vip-campaign-media.test.cjs
       - run: npm run test:coupons
       - run: node --test tests/vip-coupon-dispatch.test.cjs
       - run: npx playwright install --with-deps chromium
