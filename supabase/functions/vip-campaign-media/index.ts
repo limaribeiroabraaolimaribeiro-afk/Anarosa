@@ -2,13 +2,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { requireAdminUser } from '../_shared/vip-admin-auth.ts';
 import { corsHeaders,handlePreflight } from '../_shared/cors.ts';
 import { MAX_VIDEO_BYTES,readBoundedForm,validateMP4 } from '../vip-group-publisher/media.ts';
-import { dispatch,uuid,MEDIA_SHA } from './dispatch.ts';
+import { dispatch,uuid,MEDIA_SHA,reconcileUncertain } from './dispatch.ts';
 Deno.serve(async req=>{
  const pre=handlePreflight(req);if(pre)return pre;
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store',...corsHeaders(req)}});
  const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
  let admin;try{admin=await requireAdminUser(req,db);if(!['owner','legacy_admin'].includes(admin.role))return reply(403,{ok:false});}catch{return reply(401,{ok:false});}
  if(req.method==='GET'){
+  await reconcileUncertain(db,Deno.env.get('ANAROSA_EVOLUTION_INSTANCE_KEY')?.trim()||'');
   const {data,error}=await db.rpc('vip_campaign_media_plan');if(error||!data?.ok)return reply(409,{ok:false,status:'roster_changed'});
   return reply(200,{ok:true,items:data.items,mediaSha256:MEDIA_SHA});
  }
